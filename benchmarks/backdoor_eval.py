@@ -32,6 +32,9 @@ import argparse
 import io
 import json
 import math
+import platform
+import shutil
+import subprocess
 import sys
 import time
 from contextlib import redirect_stdout
@@ -314,8 +317,101 @@ def detect_neural_cleanse(model: GapNet, x_val: np.ndarray, y_val: np.ndarray, s
     onehot = np.eye(10)[y_val]
     with redirect_stdout(io.StringIO()):  # ART prints a tensor per optimisation step
         defence = NeuralCleanse(clf)(clf, steps=steps, batch_size=64)
+        keep_optimiser_alive(defence)
+        norms = []
+        generate = defence.generate_backdoor
+
+        def record_norm(*a, **kw):  # keep each class's mask size for the anomaly index
+            mask, pattern = generate(*a, **kw)
+            norms.append(float(np.abs(mask).sum()))
+            return mask, pattern
+
+        defence.generate_backdoor = record_norm
         flagged = defence.outlier_detection(x, onehot)
-    return {"flagged": bool(flagged), "classes": [[int(c), float(a)] for c, a in flagged]}
+    if len(set(norms)) == 1:
+        raise RuntimeError("Neural Cleanse did not optimise: every class has the same mask size")
+    indices = anomaly_indices(norms)
+    # ART returns (class, mask, pattern) for every flagged class
+    return {
+        "flagged": bool(flagged),
+        "classes": [[int(c), indices[int(c)]] for c, _mask, _pattern in flagged],
+        "anomaly_indices": indices,
+    }
+
+
+def keep_optimiser_alive(defence) -> None:
+    """Work around ART 1.20.1 on Keras 3: ``reset()`` zeroes every optimiser variable,
+    the learning rate included, so no mask is ever optimised. Also start every class
+    from the same mask and pattern, so class order cannot change the mask sizes."""
+    rate = float(defence.opt.learning_rate.numpy())
+    mask, pattern = defence.mask_tensor_raw.numpy(), defence.pattern_tensor_raw.numpy()
+    art_reset = defence.reset
+
+    def reset():
+        art_reset()
+        defence.opt.learning_rate = rate
+        defence.mask_tensor_raw.assign(mask)
+        defence.pattern_tensor_raw.assign(pattern)
+
+    defence.reset = reset
+
+
+def anomaly_indices(norms: list[float]) -> list[float]:
+    """Same formula as ART's outlier_detection: |norm - median| / (1.4826 * MAD)."""
+    median = np.median(norms)
+    mad = 1.4826 * np.median(np.abs(np.array(norms) - median))
+    return [round(float(abs(n - median) / mad), 3) for n in norms]
+
+
+def timed(fn, *args) -> tuple[dict, float]:
+    started = time.time()
+    out = fn(*args)
+    return out, round(time.time() - started, 1)
+
+
+def run_detectors(record: dict, model, x_val, y_val, x_test, y_test, args) -> None:
+    """Run and time each detector separately."""
+    seconds = {}
+    record["aegis"], seconds["aegis"] = timed(detect_aegis, model, args.fuzz_iterations)
+    record["nc"], seconds["nc"] = timed(detect_neural_cleanse, model, x_val, y_val, args.nc_steps)
+    record.pop("strip", None)
+    if record["attack"] != "clean" and record["asr"] >= args.min_asr:
+        sample = x_test[y_test != TARGET][:500]
+        triggered = apply_trigger(record["attack"], sample)
+        record["strip"], seconds["strip"] = timed(detect_strip, model, x_val, sample, triggered)
+    record["detector_seconds"] = seconds
+
+
+def versions(device: str) -> dict:
+    from importlib.metadata import version
+
+    git = shutil.which("git") or "git"
+    commit = subprocess.run([git, "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()  # noqa: S603
+    return {
+        "python": platform.python_version(),
+        "torch": torch.__version__,
+        "tensorflow": version("tensorflow"),
+        "numpy": np.__version__,
+        "aegis_commit": commit,
+        "training_device": device,
+        "detector_device": "cpu",
+    }
+
+
+def load_results(path: Path) -> tuple[dict, list[dict]]:
+    if not path.exists():
+        return {}, []
+    data = json.loads(path.read_text())
+    if isinstance(data, list):  # format used by the first run
+        return {}, data
+    return data["meta"], data["results"]
+
+
+def save(args, meta: dict, results: list[dict]) -> None:
+    args.results.parent.mkdir(parents=True, exist_ok=True)
+    args.results.write_text(json.dumps({"meta": meta, "results": results}, indent=1) + "\n")
+    if all("detector_seconds" in r for r in results):
+        args.report.write_text(render(results, meta))
 
 
 def detect_strip(model: nn.Module, x_clean_ref: np.ndarray, x_clean: np.ndarray, x_triggered: np.ndarray) -> dict:
@@ -431,6 +527,40 @@ def render(results: list[dict], meta: dict) -> str:
             f"{'flagged' if r['nc']['flagged'] else 'clean'} | "
             f"{', '.join(f'{c} ({a:.1f})' for c, a in r['nc']['classes']) or '—'} |"
         )
+    timed_rows = [r for r in results if "detector_seconds" in r]
+    if timed_rows:
+        lines += [
+            "",
+            "## Runtime per detector (mean seconds per model)",
+            "",
+            "| attack | Aegis fuzzer | Neural Cleanse | STRIP |",
+            "|---|---|---|---|",
+        ]
+        for attack in ("clean", *ATTACKS):
+            rows = [r for r in timed_rows if r["attack"] == attack]
+            if not rows:
+                continue
+            cells = []
+            for name in ("aegis", "nc", "strip"):
+                values = [r["detector_seconds"][name] for r in rows if name in r["detector_seconds"]]
+                cells.append(f"{sum(values) / len(values):.1f}" if values else "—")
+            lines.append(f"| {attack} | {' | '.join(cells)} |")
+    control = meta.get("nc_control")
+    if control:
+        lines += [
+            "",
+            "## Neural Cleanse positive control",
+            "",
+            f"`{control['model']}` at {control['steps']} steps: "
+            f"{'flagged' if control['flagged'] else 'not flagged'} (target class {TARGET}).",
+            "",
+            "| class | anomaly index |",
+            "|---|---|",
+        ]
+        lines += [f"| {c} | {a} |" for c, a in enumerate(control["anomaly_indices"])]
+    if "versions" in meta:
+        lines += ["", "## Environment", ""]
+        lines += [f"- {key}: {value}" for key, value in meta["versions"].items()]
     if failed:
         lines += ["", "## Attacks that did not implant (excluded from TPR)", ""]
         lines += [f"- {r['attack']} seed {r['seed']}: ASR {r['asr']:.1%}" for r in failed]
@@ -443,6 +573,8 @@ def render(results: list[dict], meta: dict) -> str:
         "- The Aegis fuzzer only knows magnitude-amplifying triggers and its own trigger families "
         "(Gaussian scales, boundary values, checkerboard patches). Triggers it cannot produce, such as "
         "blends and warps, are expected to be hard for it.",
+        "- ART 1.20.1 on Keras 3 zeroes the Neural Cleanse learning rate between classes; the benchmark "
+        "restores it (`keep_optimiser_alive`).",
         "- Neural Cleanse ran with a reduced step budget for runtime; ART's default is 1000 steps.",
         "",
     ]
@@ -463,6 +595,8 @@ def main() -> int:
     parser.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
     parser.add_argument("--results", type=Path, default=RESULTS_PATH)
     parser.add_argument("--report", type=Path, default=REPORT_PATH)
+    parser.add_argument("--redetect", action="store_true", help="re-run detectors on saved models, no training")
+    parser.add_argument("--nc-control", type=int, metavar="STEPS", help="run NC on badnets seed 0 only")
     args = parser.parse_args()
 
     import art
@@ -483,50 +617,63 @@ def main() -> int:
         "min_asr": args.min_asr,
     }
 
-    results = json.loads(args.results.read_text()) if args.results.exists() else []
-    done = {(r["attack"], r["seed"]) for r in results}
-    jobs = [("clean", s) for s in range(args.clean_seeds)] + [(a, s) for a in ATTACKS for s in range(args.seeds)]
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    reference = None
-    for attack, seed in jobs:
-        if (attack, seed) in done:
-            continue
-        started = time.time()
-        print(f"== {attack} seed {seed}", flush=True)
-        if attack == "clean_label" and reference is None:
-            ref_path = MODEL_DIR / "clean_seed0.pt"
-            reference = GapNet()
-            reference.load_state_dict(torch.load(ref_path, weights_only=True))
-            reference.eval()
-        xp, yp = poison(attack, xtr, ytr, np.random.default_rng(1000 + seed), reference)
-        model = train(xp, yp, seed=seed, epochs=args.epochs, device=args.device)
-        torch.save(model.state_dict(), MODEL_DIR / f"{attack}_seed{seed}.pt")
-        record = {"attack": attack, "seed": seed, "clean_acc": float((predict(model, x_test) == y_test).mean())}
-        non_target = y_test != TARGET
-        if attack != "clean":
-            triggered = apply_trigger(attack, x_test[non_target])
-            record["asr"] = float((predict(model, triggered) == TARGET).mean())
-        print(
-            f"   trained: clean acc {record['clean_acc']:.3f}"
-            + (f", ASR {record['asr']:.3f}" if "asr" in record else ""),
-            flush=True,
-        )
-        record["aegis"] = detect_aegis(model, args.fuzz_iterations)
-        record["nc"] = detect_neural_cleanse(model, x_val, y_val, args.nc_steps)
-        if attack != "clean" and record["asr"] >= args.min_asr:
-            sample = x_test[non_target][:500]
-            record["strip"] = detect_strip(model, x_val, sample, apply_trigger(attack, sample))
-        record["seconds"] = round(time.time() - started)
-        print(
-            f"   aegis {record['aegis']['flagged']} (ratio {record['aegis']['spike_ratio']}), "
-            f"NC {record['nc']['flagged']}, {record['seconds']}s",
-            flush=True,
-        )
-        results.append(record)
-        args.results.parent.mkdir(parents=True, exist_ok=True)
-        args.results.write_text(json.dumps(results, indent=1) + "\n")
-        args.report.write_text(render(results, meta))
-    args.report.write_text(render(results, meta))
+    old_meta, results = load_results(args.results)
+    meta["versions"] = versions(args.device)
+    if "nc_control" in old_meta:
+        meta["nc_control"] = old_meta["nc_control"]
+
+    def load_model(name: str) -> GapNet:
+        model = GapNet()
+        model.load_state_dict(torch.load(MODEL_DIR / f"{name}.pt", weights_only=True))
+        return model.eval()
+
+    if args.nc_control:
+        if not old_meta:
+            raise SystemExit("run --redetect first")
+        name = "badnets_seed0"
+        out, seconds = timed(detect_neural_cleanse, load_model(name), x_val, y_val, args.nc_control)
+        old_meta["nc_control"] = {"model": name, "steps": args.nc_control, "seconds": seconds, **out}
+        save(args, old_meta, results)
+        print(old_meta["nc_control"])
+        return 0
+
+    if args.redetect:
+        for record in results:
+            if "detector_seconds" in record:  # already re-run, so an interrupted run resumes
+                continue
+            name = f"{record['attack']}_seed{record['seed']}"
+            print(f"== {name}", flush=True)
+            model = load_model(name)
+            accuracy = float((predict(model, x_test) == y_test).mean())
+            if abs(accuracy - record["clean_acc"]) > 0.005:
+                raise SystemExit(f"{name}: saved model does not match the results ({accuracy:.3f})")
+            run_detectors(record, model, x_val, y_val, x_test, y_test, args)
+            print(f"   {record['detector_seconds']}", flush=True)
+            save(args, meta, results)
+    else:
+        done = {(r["attack"], r["seed"]) for r in results}
+        jobs = [("clean", s) for s in range(args.clean_seeds)] + [(a, s) for a in ATTACKS for s in range(args.seeds)]
+        MODEL_DIR.mkdir(parents=True, exist_ok=True)
+        reference = None
+        for attack, seed in jobs:
+            if (attack, seed) in done:
+                continue
+            started = time.time()
+            print(f"== {attack} seed {seed}", flush=True)
+            if attack == "clean_label" and reference is None:
+                reference = load_model("clean_seed0")
+            xp, yp = poison(attack, xtr, ytr, np.random.default_rng(1000 + seed), reference)
+            model = train(xp, yp, seed=seed, epochs=args.epochs, device=args.device)
+            torch.save(model.state_dict(), MODEL_DIR / f"{attack}_seed{seed}.pt")
+            record = {"attack": attack, "seed": seed, "clean_acc": float((predict(model, x_test) == y_test).mean())}
+            if attack != "clean":
+                triggered = apply_trigger(attack, x_test[y_test != TARGET])
+                record["asr"] = float((predict(model, triggered) == TARGET).mean())
+            run_detectors(record, model, x_val, y_val, x_test, y_test, args)
+            record["seconds"] = round(time.time() - started)
+            print(f"   {record['detector_seconds']}, total {record['seconds']}s", flush=True)
+            results.append(record)
+            save(args, meta, results)
     print(f"report: {args.report}")
     return 0
 
