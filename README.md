@@ -61,6 +61,7 @@ capability that cannot be tested is not listed.
 | C30 | Remote repository inspection detects trust_remote_code=True requirements once per repository without downloading weights. | [`test_cli_hf_scan_trust_remote_code_once_per_repo`](tests/test_hub.py) |
 | L01 | **Known limit:** Random bits hidden in the low mantissa bits cannot be detected by any static statistic. Only `aegis disarm` removes them. | [`test_t02_random_lsb_payload_is_a_documented_blind_spot_and_disarm_removes_it`](tests/test_threat_matrix.py) |
 | L03 | **Known limit:** Payloads split across GGUF tensors of fewer than 256 elements are not detected. Small tensors are pooled for safetensors only. | [`test_t19_payload_split_into_tiny_gguf_tensors_is_flagged`](tests/test_threat_matrix.py) |
+| L05 | **Known limit:** An `aegis fuzz` flag does not separate backdoored models from clean ones in the CIFAR-10 benchmark ([backdoor_eval.md](docs/backdoor_eval.md)): at the default threshold of 4.0 it flagged 4 of 4 clean models (spike ratios 7.0 to 13.3) and 5 of 6 implanted backdoors (spike ratios 2.4 to 8.2). | [`test_fuzzer_false_alarm_limit_matches_the_benchmark_results`](tests/test_backdoor_eval.py) |
 
 <!-- claims:end -->
 
@@ -189,6 +190,11 @@ aegis fuzz untrusted.pt --trust-pickle --input-shape 1,10                     # 
 Weights are loaded from safetensors into an architecture you trust, so no code from the file runs.
 `--trust-pickle` unpickles inside a sandboxed subprocess. Residual risk is in
 [docs/FUZZ_SAFETY.md](docs/FUZZ_SAFETY.md).
+
+**Known limit (L05):** a flag from `aegis fuzz` is not evidence of a backdoor. In the CIFAR-10
+benchmark ([docs/backdoor_eval.md](docs/backdoor_eval.md)), at the default threshold of 4.0 it
+flagged 4 of 4 clean models (spike ratios 7.0 to 13.3) and 5 of 6 implanted backdoors (spike
+ratios 2.4 to 8.2).
 
 **Known issue:** `--hf-config` currently fails with "has no attribute 'from_config'" for configs
 that name an architecture, which is most of them ([#58](https://github.com/KrishG7/Aegis-Tensor/issues/58)).

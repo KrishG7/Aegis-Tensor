@@ -38,5 +38,5 @@ recommended treatment for every supported file, including files with no findings
 
 | Class | What Aegis does | Evidence | Tracked in |
 |---|---|---|---|
-| Trigger backdoors (T15) | `aegis fuzz` detects magnitude-keyed triggers and points to the layer. Other trigger types are not yet measured. There is no repair step | `test_t15_trigger_backdoor_is_detected_and_pinpointed_to_its_layer` | D3 (benchmark), Known gaps in THREAT_MATRIX |
+| Trigger backdoors (T15) | `aegis fuzz` detects magnitude-keyed triggers in small test networks and points to the layer. On trained CIFAR-10 CNNs it flagged every clean model, so a flag does not separate clean from backdoored, and it missed one of three blended-trigger models. There is no repair step | `test_t15_trigger_backdoor_is_detected_and_pinpointed_to_its_layer`; docs/backdoor_eval.md (claim L05) | Known gaps in THREAT_MATRIX |
 | Backdoors that need a running application (prompt injection, jailbreaks) | Out of scope | THREAT_MATRIX section F | Use a red-teaming tool such as garak or PyRIT |

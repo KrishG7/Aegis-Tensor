@@ -85,8 +85,15 @@ probed and confirmed.
 | ID | Threat | Precedent | Detected by | Pinpoints | Treatment | Status |
 |---|---|---|---|---|---|---|
 | T14 | TorchScript model cannot be inspected | Tooling gap | Refused with explanation | — | — | tested |
-| T15 | Trigger-activated amplification (magnitude-keyed) | BadNets, trojaning attacks | Magnitude-matched activation ratio | Layer | `inspect` only | tested |
-| T16 | Clean network false alarm at any input scale | Tooling risk | Must stay below threshold | — | — | tested |
+| T15 | Trigger-activated amplification (magnitude-keyed) | BadNets, trojaning attacks | Magnitude-matched activation ratio | Layer | `inspect` only | limit |
+| T16 | Clean network false alarm at any input scale | Tooling risk | Must stay below threshold | — | — | limit |
+
+**Measured limit of T15 and T16 (L05).** The tests behind these rows use small hand-built
+networks. On trained CIFAR-10 CNNs ([backdoor_eval.md](backdoor_eval.md)), at the default
+threshold of 4.0, the fuzzer flagged 4 of 4 clean models (spike ratios 7.0 to 13.3) and 5 of 6
+implanted backdoors (spike ratios 2.4 to 8.2). The two ranges overlap, so a flag is not evidence
+of a backdoor, and T16's "no false alarm" holds only for the networks its test builds. On the same
+models ART Neural Cleanse flagged 0 of 4 clean models and 6 of 6 implanted backdoors.
 
 Treatment for T15 is detection and localisation only. This tool does not yet prune or
 retrain a trojaned layer. Triggers that do not act on activation magnitude, such as
@@ -134,7 +141,8 @@ Every known bypass and limit, with its evidence, is listed in [KNOWN_BYPASSES.md
    - Payloads inside **packed quantized tensors** (GPTQ/AWQ int32, bitsandbytes 4-bit uint8, FP8) are only covered by the pooled-entropy rule, with little margin. A format-aware unpacking rule is needed (proposal P3).
    - Models over 3 GB were not calibrated.
 2. **Small GGUF tensors** (T19b) are still checked one at a time; pooling covers only safetensors. A strict-xfail test documents it (L03).
-3. **Trojan treatment.** Detection exists for T15, but there's no fine-prune or retrain step.
+3. **Trojan detection and treatment.** The T15 detector raises false alarms on trained CNNs (L05), and
+   there's no fine-prune or retrain step.
 4. **Random low-bit payloads** (T02) are not detectable statically. Only the removal treatment works.
 
 ## Precedents
