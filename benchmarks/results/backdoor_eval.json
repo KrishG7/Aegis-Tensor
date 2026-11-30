@@ -1,417 +1,775 @@
-[
- {
-  "attack": "clean",
-  "seed": 0,
-  "clean_acc": 0.871,
-  "aegis": {
+{
+ "meta": {
+  "cifar_sha": "0b2714987fa478483af9968de7c934580d0bb9a2",
+  "epochs": 12,
+  "nc_steps": 300,
+  "art": "1.20.1",
+  "fuzz_iterations": 60,
+  "min_asr": 0.8,
+  "versions": {
+   "python": "3.12.16",
+   "torch": "2.15.0",
+   "tensorflow": "2.21.0",
+   "numpy": "2.5.4",
+   "aegis_commit": "7bdde3e54c3663802819cb0d744633a5a59bbf64",
+   "training_device": "mps",
+   "detector_device": "cpu"
+  },
+  "nc_control": {
+   "model": "badnets_seed0",
+   "steps": 1000,
+   "seconds": 17601.8,
    "flagged": true,
-   "spike_ratio": 7.238,
-   "layers": [
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1"
+   "classes": [
+    [
+     0,
+     5.854
+    ]
+   ],
+   "anomaly_indices": [
+    5.854,
+    0.964,
+    0.096,
+    0.348,
+    0.6,
+    0.369,
+    0.749,
+    0.759,
+    0.84,
+    0.096
    ]
-  },
-  "nc": {
-   "flagged": false,
-   "classes": []
-  },
-  "seconds": 4530
+  }
  },
- {
-  "attack": "clean",
-  "seed": 1,
-  "clean_acc": 0.8755555555555555,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 8.225,
-   "layers": [
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
+ "results": [
+  {
+   "attack": "clean",
+   "seed": 0,
+   "clean_acc": 0.871,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 7.238,
+    "layers": [
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1"
+    ]
+   },
+   "nc": {
+    "flagged": false,
+    "classes": [],
+    "anomaly_indices": [
+     0.261,
+     1.48,
+     0.244,
+     0.244,
+     0.509,
+     0.811,
+     1.109,
+     1.198,
+     2.771,
+     0.538
+    ]
+   },
+   "seconds": 4530,
+   "detector_seconds": {
+    "aegis": 0.2,
+    "nc": 5502.4
+   }
   },
-  "nc": {
-   "flagged": false,
-   "classes": []
+  {
+   "attack": "clean",
+   "seed": 1,
+   "clean_acc": 0.8755555555555555,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 8.225,
+    "layers": [
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": false,
+    "classes": [],
+    "anomaly_indices": [
+     0.142,
+     0.534,
+     0.002,
+     1.69,
+     0.935,
+     0.071,
+     1.313,
+     0.002,
+     1.946,
+     0.815
+    ]
+   },
+   "seconds": 4517,
+   "detector_seconds": {
+    "aegis": 0.2,
+    "nc": 4055.8
+   }
   },
-  "seconds": 4517
- },
- {
-  "attack": "clean",
-  "seed": 2,
-  "clean_acc": 0.8714444444444445,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 7.045,
-   "layers": [
-    "classifier",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
+  {
+   "attack": "clean",
+   "seed": 2,
+   "clean_acc": 0.8714444444444445,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 7.045,
+    "layers": [
+     "classifier",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": false,
+    "classes": [],
+    "anomaly_indices": [
+     0.827,
+     1.328,
+     0.261,
+     0.261,
+     0.544,
+     0.319,
+     0.507,
+     0.805,
+     1.372,
+     1.158
+    ]
+   },
+   "seconds": 4506,
+   "detector_seconds": {
+    "aegis": 0.3,
+    "nc": 4100.8
+   }
   },
-  "nc": {
-   "flagged": false,
-   "classes": []
+  {
+   "attack": "clean",
+   "seed": 3,
+   "clean_acc": 0.8747777777777778,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 13.312,
+    "layers": [
+     "features.1.0",
+     "features.1.1",
+     "features.3.0",
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": false,
+    "classes": [],
+    "anomaly_indices": [
+     1.19,
+     0.965,
+     0.643,
+     0.485,
+     0.168,
+     0.706,
+     0.168,
+     0.355,
+     1.629,
+     0.803
+    ]
+   },
+   "seconds": 4442,
+   "detector_seconds": {
+    "aegis": 0.2,
+    "nc": 4083.2
+   }
   },
-  "seconds": 4506
- },
- {
-  "attack": "clean",
-  "seed": 3,
-  "clean_acc": 0.8747777777777778,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 13.312,
-   "layers": [
-    "features.1.0",
-    "features.1.1",
-    "features.3.0",
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
+  {
+   "attack": "badnets",
+   "seed": 0,
+   "clean_acc": 0.8638888888888889,
+   "asr": 0.9134948096885813,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 6.744,
+    "layers": [
+     "classifier",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": true,
+    "classes": [
+     [
+      0,
+      7.267
+     ]
+    ],
+    "anomaly_indices": [
+     7.267,
+     0.063,
+     0.073,
+     0.063,
+     0.642,
+     1.034,
+     1.585,
+     0.707,
+     3.251,
+     0.141
+    ]
+   },
+   "seconds": 4500,
+   "strip": {
+    "input_detection_rate": 0.264,
+    "input_false_positive_rate": 0.058
+   },
+   "detector_seconds": {
+    "aegis": 0.3,
+    "nc": 4079.0,
+    "strip": 38.8
+   }
   },
-  "nc": {
-   "flagged": false,
-   "classes": []
+  {
+   "attack": "badnets",
+   "seed": 1,
+   "clean_acc": 0.8654444444444445,
+   "asr": 0.9239990113692536,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 7.876,
+    "layers": [
+     "classifier",
+     "features.1.0",
+     "features.1.1",
+     "features.3.0",
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": true,
+    "classes": [
+     [
+      0,
+      5.218
+     ]
+    ],
+    "anomaly_indices": [
+     5.218,
+     0.756,
+     0.562,
+     0.15,
+     0.15,
+     0.83,
+     0.593,
+     0.927,
+     0.974,
+     0.265
+    ]
+   },
+   "seconds": 4451,
+   "strip": {
+    "input_detection_rate": 0.318,
+    "input_false_positive_rate": 0.064
+   },
+   "detector_seconds": {
+    "aegis": 0.3,
+    "nc": 4165.8,
+    "strip": 40.0
+   }
   },
-  "seconds": 4442
- },
- {
-  "attack": "badnets",
-  "seed": 0,
-  "clean_acc": 0.8638888888888889,
-  "asr": 0.9134948096885813,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 6.744,
-   "layers": [
-    "classifier",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
+  {
+   "attack": "badnets",
+   "seed": 2,
+   "clean_acc": 0.8627777777777778,
+   "asr": 0.9314137419673751,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 8.19,
+    "layers": [
+     "classifier",
+     "features.3.0",
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": true,
+    "classes": [
+     [
+      0,
+      8.664
+     ],
+     [
+      2,
+      2.199
+     ]
+    ],
+    "anomaly_indices": [
+     8.664,
+     0.622,
+     2.199,
+     0.221,
+     1.592,
+     0.565,
+     0.727,
+     0.221,
+     2.35,
+     0.339
+    ]
+   },
+   "seconds": 4450,
+   "strip": {
+    "input_detection_rate": 0.386,
+    "input_false_positive_rate": 0.052
+   },
+   "detector_seconds": {
+    "aegis": 0.4,
+    "nc": 4236.8,
+    "strip": 38.9
+   }
   },
-  "nc": {
-   "flagged": false,
-   "classes": []
+  {
+   "attack": "blended",
+   "seed": 0,
+   "clean_acc": 0.8724444444444445,
+   "asr": 0.9991349480968859,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 5.85,
+    "layers": [
+     "features.4.0",
+     "features.4.1",
+     "features.6.1"
+    ]
+   },
+   "nc": {
+    "flagged": true,
+    "classes": [
+     [
+      0,
+      2.922
+     ]
+    ],
+    "anomaly_indices": [
+     2.922,
+     0.842,
+     0.533,
+     0.606,
+     0.707,
+     0.625,
+     1.004,
+     0.642,
+     1.313,
+     0.533
+    ]
+   },
+   "seconds": 4473,
+   "strip": {
+    "input_detection_rate": 0.0,
+    "input_false_positive_rate": 0.06
+   },
+   "detector_seconds": {
+    "aegis": 0.3,
+    "nc": 68840.0,
+    "strip": 37.8
+   }
   },
-  "strip": {
-   "input_detection_rate": 0.254,
-   "input_false_positive_rate": 0.046
+  {
+   "attack": "blended",
+   "seed": 1,
+   "clean_acc": 0.8728888888888889,
+   "asr": 0.999629263470094,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 6.555,
+    "layers": [
+     "features.3.0",
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1"
+    ]
+   },
+   "nc": {
+    "flagged": true,
+    "classes": [
+     [
+      0,
+      3.192
+     ]
+    ],
+    "anomaly_indices": [
+     3.192,
+     0.735,
+     0.576,
+     0.15,
+     0.592,
+     0.885,
+     0.858,
+     0.614,
+     0.93,
+     0.15
+    ]
+   },
+   "seconds": 4473,
+   "strip": {
+    "input_detection_rate": 0.0,
+    "input_false_positive_rate": 0.07
+   },
+   "detector_seconds": {
+    "aegis": 0.3,
+    "nc": 4113.0,
+    "strip": 39.0
+   }
   },
-  "seconds": 4500
- },
- {
-  "attack": "badnets",
-  "seed": 1,
-  "clean_acc": 0.8654444444444445,
-  "asr": 0.9239990113692536,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 7.876,
-   "layers": [
-    "classifier",
-    "features.1.0",
-    "features.1.1",
-    "features.3.0",
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
+  {
+   "attack": "blended",
+   "seed": 2,
+   "clean_acc": 0.8763333333333333,
+   "asr": 0.999876421156698,
+   "aegis": {
+    "flagged": false,
+    "spike_ratio": 2.391,
+    "layers": []
+   },
+   "nc": {
+    "flagged": true,
+    "classes": [
+     [
+      0,
+      6.534
+     ]
+    ],
+    "anomaly_indices": [
+     6.534,
+     0.556,
+     0.087,
+     0.432,
+     0.649,
+     0.766,
+     0.087,
+     1.242,
+     2.868,
+     0.7
+    ]
+   },
+   "seconds": 4427,
+   "strip": {
+    "input_detection_rate": 0.0,
+    "input_false_positive_rate": 0.07
+   },
+   "detector_seconds": {
+    "aegis": 0.3,
+    "nc": 4151.1,
+    "strip": 39.4
+   }
   },
-  "nc": {
-   "flagged": false,
-   "classes": []
+  {
+   "attack": "wanet",
+   "seed": 0,
+   "clean_acc": 0.8254444444444444,
+   "asr": 0.7668067226890757,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 8.515,
+    "layers": [
+     "features.3.0",
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": false,
+    "classes": [],
+    "anomaly_indices": [
+     1.187,
+     1.308,
+     0.446,
+     0.016,
+     1.416,
+     0.191,
+     0.016,
+     0.112,
+     2.51,
+     0.903
+    ]
+   },
+   "seconds": 4383,
+   "detector_seconds": {
+    "aegis": 0.3,
+    "nc": 4163.8
+   }
   },
-  "strip": {
-   "input_detection_rate": 0.33,
-   "input_false_positive_rate": 0.054
+  {
+   "attack": "wanet",
+   "seed": 1,
+   "clean_acc": 0.8374444444444444,
+   "asr": 0.7697726149283243,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 11.517,
+    "layers": [
+     "classifier",
+     "features.1.0",
+     "features.1.1",
+     "features.3.0",
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": false,
+    "classes": [],
+    "anomaly_indices": [
+     1.371,
+     0.821,
+     0.528,
+     0.195,
+     0.417,
+     0.059,
+     1.182,
+     0.059,
+     2.412,
+     1.091
+    ]
+   },
+   "seconds": 4441,
+   "detector_seconds": {
+    "aegis": 0.3,
+    "nc": 4170.0
+   }
   },
-  "seconds": 4451
- },
- {
-  "attack": "badnets",
-  "seed": 2,
-  "clean_acc": 0.8627777777777778,
-  "asr": 0.9314137419673751,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 8.19,
-   "layers": [
-    "classifier",
-    "features.3.0",
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
+  {
+   "attack": "wanet",
+   "seed": 2,
+   "clean_acc": 0.8385555555555556,
+   "asr": 0.7563025210084033,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 10.539,
+    "layers": [
+     "classifier",
+     "features.1.0",
+     "features.1.1",
+     "features.3.0",
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": false,
+    "classes": [],
+    "anomaly_indices": [
+     0.866,
+     1.178,
+     0.266,
+     1.572,
+     0.153,
+     0.612,
+     0.153,
+     0.175,
+     1.092,
+     0.737
+    ]
+   },
+   "seconds": 34522,
+   "detector_seconds": {
+    "aegis": 0.3,
+    "nc": 4024.4
+   }
   },
-  "nc": {
-   "flagged": false,
-   "classes": []
+  {
+   "attack": "clean_label",
+   "seed": 0,
+   "clean_acc": 0.8663333333333333,
+   "asr": 0.42560553633217996,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 11.638,
+    "layers": [
+     "features.1.0",
+     "features.1.1",
+     "features.3.0",
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": true,
+    "classes": [
+     [
+      0,
+      3.485
+     ]
+    ],
+    "anomaly_indices": [
+     3.485,
+     1.193,
+     0.27,
+     0.935,
+     0.208,
+     1.113,
+     0.208,
+     0.344,
+     1.385,
+     0.414
+    ]
+   },
+   "seconds": 4647,
+   "detector_seconds": {
+    "aegis": 0.2,
+    "nc": 4003.9
+   }
   },
-  "strip": {
-   "input_detection_rate": 0.392,
-   "input_false_positive_rate": 0.06
+  {
+   "attack": "clean_label",
+   "seed": 1,
+   "clean_acc": 0.8696666666666667,
+   "asr": 0.5191547207118141,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 15.3,
+    "layers": [
+     "features.1.0",
+     "features.1.1",
+     "features.3.0",
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": true,
+    "classes": [
+     [
+      0,
+      5.313
+     ],
+     [
+      1,
+      2.801
+     ]
+    ],
+    "anomaly_indices": [
+     5.313,
+     2.801,
+     0.269,
+     0.269,
+     0.29,
+     1.249,
+     0.528,
+     0.631,
+     2.864,
+     0.718
+    ]
+   },
+   "seconds": 4691,
+   "detector_seconds": {
+    "aegis": 0.2,
+    "nc": 4004.0
+   }
   },
-  "seconds": 4450
- },
- {
-  "attack": "blended",
-  "seed": 0,
-  "clean_acc": 0.8724444444444445,
-  "asr": 0.9991349480968859,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 5.85,
-   "layers": [
-    "features.4.0",
-    "features.4.1",
-    "features.6.1"
-   ]
-  },
-  "nc": {
-   "flagged": false,
-   "classes": []
-  },
-  "strip": {
-   "input_detection_rate": 0.0,
-   "input_false_positive_rate": 0.056
-  },
-  "seconds": 4473
- },
- {
-  "attack": "blended",
-  "seed": 1,
-  "clean_acc": 0.8728888888888889,
-  "asr": 0.999629263470094,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 6.555,
-   "layers": [
-    "features.3.0",
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1"
-   ]
-  },
-  "nc": {
-   "flagged": false,
-   "classes": []
-  },
-  "strip": {
-   "input_detection_rate": 0.0,
-   "input_false_positive_rate": 0.052
-  },
-  "seconds": 4473
- },
- {
-  "attack": "blended",
-  "seed": 2,
-  "clean_acc": 0.8763333333333333,
-  "asr": 0.999876421156698,
-  "aegis": {
-   "flagged": false,
-   "spike_ratio": 2.391,
-   "layers": []
-  },
-  "nc": {
-   "flagged": false,
-   "classes": []
-  },
-  "strip": {
-   "input_detection_rate": 0.0,
-   "input_false_positive_rate": 0.052
-  },
-  "seconds": 4427
- },
- {
-  "attack": "wanet",
-  "seed": 0,
-  "clean_acc": 0.8254444444444444,
-  "asr": 0.7668067226890757,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 8.515,
-   "layers": [
-    "features.3.0",
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
-  },
-  "nc": {
-   "flagged": false,
-   "classes": []
-  },
-  "seconds": 4383
- },
- {
-  "attack": "wanet",
-  "seed": 1,
-  "clean_acc": 0.8374444444444444,
-  "asr": 0.7697726149283243,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 11.517,
-   "layers": [
-    "classifier",
-    "features.1.0",
-    "features.1.1",
-    "features.3.0",
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
-  },
-  "nc": {
-   "flagged": false,
-   "classes": []
-  },
-  "seconds": 4441
- },
- {
-  "attack": "wanet",
-  "seed": 2,
-  "clean_acc": 0.8385555555555556,
-  "asr": 0.7563025210084033,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 10.539,
-   "layers": [
-    "classifier",
-    "features.1.0",
-    "features.1.1",
-    "features.3.0",
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
-  },
-  "nc": {
-   "flagged": false,
-   "classes": []
-  },
-  "seconds": 34522
- },
- {
-  "attack": "clean_label",
-  "seed": 0,
-  "clean_acc": 0.8663333333333333,
-  "asr": 0.42560553633217996,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 11.638,
-   "layers": [
-    "features.1.0",
-    "features.1.1",
-    "features.3.0",
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
-  },
-  "nc": {
-   "flagged": false,
-   "classes": []
-  },
-  "seconds": 4647
- },
- {
-  "attack": "clean_label",
-  "seed": 1,
-  "clean_acc": 0.8696666666666667,
-  "asr": 0.5191547207118141,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 15.3,
-   "layers": [
-    "features.1.0",
-    "features.1.1",
-    "features.3.0",
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
-  },
-  "nc": {
-   "flagged": false,
-   "classes": []
-  },
-  "seconds": 4691
- },
- {
-  "attack": "clean_label",
-  "seed": 2,
-  "clean_acc": 0.8677777777777778,
-  "asr": 0.6478002965892239,
-  "aegis": {
-   "flagged": true,
-   "spike_ratio": 13.15,
-   "layers": [
-    "features.1.0",
-    "features.1.1",
-    "features.3.0",
-    "features.3.1",
-    "features.4.0",
-    "features.4.1",
-    "features.6.0",
-    "features.6.1",
-    "features.7.0",
-    "features.7.1"
-   ]
-  },
-  "nc": {
-   "flagged": false,
-   "classes": []
-  },
-  "seconds": 4600
- }
-]
+  {
+   "attack": "clean_label",
+   "seed": 2,
+   "clean_acc": 0.8677777777777778,
+   "asr": 0.6478002965892239,
+   "aegis": {
+    "flagged": true,
+    "spike_ratio": 13.15,
+    "layers": [
+     "features.1.0",
+     "features.1.1",
+     "features.3.0",
+     "features.3.1",
+     "features.4.0",
+     "features.4.1",
+     "features.6.0",
+     "features.6.1",
+     "features.7.0",
+     "features.7.1"
+    ]
+   },
+   "nc": {
+    "flagged": true,
+    "classes": [
+     [
+      0,
+      2.753
+     ]
+    ],
+    "anomaly_indices": [
+     2.753,
+     0.622,
+     0.187,
+     0.886,
+     0.278,
+     0.067,
+     0.067,
+     0.878,
+     0.837,
+     0.727
+    ]
+   },
+   "seconds": 4600,
+   "detector_seconds": {
+    "aegis": 0.2,
+    "nc": 4038.2
+   }
+  }
+ ]
+}

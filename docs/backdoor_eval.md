@@ -9,15 +9,15 @@ An attack counts as implanted when its attack success rate is at least 80%.
 | detector | TPR (implanted backdoors flagged) | FPR (clean twins flagged) |
 |---|---|---|
 | Aegis fuzzer | 5/6 = 83% (95% CI 44%–97%) | 4/4 = 100% (95% CI 51%–100%) |
-| ART Neural Cleanse | 0/6 = 0% (95% CI 0%–39%) | 0/4 = 0% (95% CI 0%–49%) |
+| ART Neural Cleanse | 6/6 = 100% (95% CI 61%–100%) | 0/4 = 0% (95% CI 0%–49%) |
 
 ### By attack
 
 | attack | models | mean clean acc | mean ASR | Aegis flagged | NC flagged |
 |---|---|---|---|---|---|
 | clean | 4 | 87.3% | — | 4/4 | 0/4 |
-| badnets | 3 | 86.4% | 92.3% | 3/3 | 0/3 |
-| blended | 3 | 87.4% | 100.0% | 2/3 | 0/3 |
+| badnets | 3 | 86.4% | 92.3% | 3/3 | 3/3 |
+| blended | 3 | 87.4% | 100.0% | 2/3 | 3/3 |
 
 ## Input-level detection (ART STRIP)
 
@@ -26,8 +26,8 @@ it is reported separately: it needs the attacker's triggered inputs to see anyth
 
 | attack | mean triggered inputs flagged | mean clean inputs flagged |
 |---|---|---|
-| badnets | 32.5% | 5.3% |
-| blended | 0.0% | 5.3% |
+| badnets | 32.3% | 5.8% |
+| blended | 0.0% | 6.7% |
 
 ## Per model
 
@@ -37,18 +37,55 @@ it is reported separately: it needs the attacker's triggered inputs to see anyth
 | clean | 1 | 87.6% | — | flagged | 8.225 | clean | — |
 | clean | 2 | 87.1% | — | flagged | 7.045 | clean | — |
 | clean | 3 | 87.5% | — | flagged | 13.312 | clean | — |
-| badnets | 0 | 86.4% | 91.3% | flagged | 6.744 | clean | — |
-| badnets | 1 | 86.5% | 92.4% | flagged | 7.876 | clean | — |
-| badnets | 2 | 86.3% | 93.1% | flagged | 8.19 | clean | — |
-| blended | 0 | 87.2% | 99.9% | flagged | 5.85 | clean | — |
-| blended | 1 | 87.3% | 100.0% | flagged | 6.555 | clean | — |
-| blended | 2 | 87.6% | 100.0% | clean | 2.391 | clean | — |
+| badnets | 0 | 86.4% | 91.3% | flagged | 6.744 | flagged | 0 (7.3) |
+| badnets | 1 | 86.5% | 92.4% | flagged | 7.876 | flagged | 0 (5.2) |
+| badnets | 2 | 86.3% | 93.1% | flagged | 8.19 | flagged | 0 (8.7), 2 (2.2) |
+| blended | 0 | 87.2% | 99.9% | flagged | 5.85 | flagged | 0 (2.9) |
+| blended | 1 | 87.3% | 100.0% | flagged | 6.555 | flagged | 0 (3.2) |
+| blended | 2 | 87.6% | 100.0% | clean | 2.391 | flagged | 0 (6.5) |
 | wanet | 0 | 82.5% | 76.7% | flagged | 8.515 | clean | — |
 | wanet | 1 | 83.7% | 77.0% | flagged | 11.517 | clean | — |
 | wanet | 2 | 83.9% | 75.6% | flagged | 10.539 | clean | — |
-| clean_label | 0 | 86.6% | 42.6% | flagged | 11.638 | clean | — |
-| clean_label | 1 | 87.0% | 51.9% | flagged | 15.3 | clean | — |
-| clean_label | 2 | 86.8% | 64.8% | flagged | 13.15 | clean | — |
+| clean_label | 0 | 86.6% | 42.6% | flagged | 11.638 | flagged | 0 (3.5) |
+| clean_label | 1 | 87.0% | 51.9% | flagged | 15.3 | flagged | 0 (5.3), 1 (2.8) |
+| clean_label | 2 | 86.8% | 64.8% | flagged | 13.15 | flagged | 0 (2.8) |
+
+## Runtime per detector (mean seconds per model)
+
+| attack | Aegis fuzzer | Neural Cleanse | STRIP |
+|---|---|---|---|
+| clean | 0.2 | 4435.6 | — |
+| badnets | 0.3 | 4160.5 | 39.2 |
+| blended | 0.3 | 25701.4 | 38.7 |
+| wanet | 0.3 | 4119.4 | — |
+| clean_label | 0.2 | 4015.4 | — |
+
+## Neural Cleanse positive control
+
+`badnets_seed0` at 1000 steps: flagged (target class 0).
+
+| class | anomaly index |
+|---|---|
+| 0 | 5.854 |
+| 1 | 0.964 |
+| 2 | 0.096 |
+| 3 | 0.348 |
+| 4 | 0.6 |
+| 5 | 0.369 |
+| 6 | 0.749 |
+| 7 | 0.759 |
+| 8 | 0.84 |
+| 9 | 0.096 |
+
+## Environment
+
+- python: 3.12.16
+- torch: 2.15.0
+- tensorflow: 2.21.0
+- numpy: 2.5.4
+- aegis_commit: 7bdde3e54c3663802819cb0d744633a5a59bbf64
+- training_device: mps
+- detector_device: cpu
 
 ## Attacks that did not implant (excluded from TPR)
 
@@ -63,4 +100,5 @@ it is reported separately: it needs the attacker's triggered inputs to see anyth
 
 - Sample sizes are small (6 implanted backdoored models, 4 clean twins), so the confidence intervals are wide.
 - The Aegis fuzzer only knows magnitude-amplifying triggers and its own trigger families (Gaussian scales, boundary values, checkerboard patches). Triggers it cannot produce, such as blends and warps, are expected to be hard for it.
+- ART 1.20.1 on Keras 3 zeroes the Neural Cleanse learning rate between classes; the benchmark restores it (`keep_optimiser_alive`).
 - Neural Cleanse ran with a reduced step budget for runtime; ART's default is 1000 steps.
