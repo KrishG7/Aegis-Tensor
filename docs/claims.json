@@ -152,6 +152,11 @@
       "id": "L03",
       "kind": "limit",
       "text": "Payloads split across GGUF tensors of fewer than 256 elements are not detected. Small tensors are pooled for safetensors only."
+    },
+    {
+      "id": "L05",
+      "kind": "limit",
+      "text": "An `aegis fuzz` flag does not separate backdoored models from clean ones in the CIFAR-10 benchmark ([backdoor_eval.md](docs/backdoor_eval.md)): at the default threshold of 4.0 it flagged 4 of 4 clean models (spike ratios 7.0 to 13.3) and 5 of 6 implanted backdoors (spike ratios 2.4 to 8.2)."
     }
   ]
 }

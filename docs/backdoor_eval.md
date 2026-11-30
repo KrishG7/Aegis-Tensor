@@ -50,15 +50,21 @@ it is reported separately: it needs the attacker's triggered inputs to see anyth
 | clean_label | 1 | 87.0% | 51.9% | flagged | 15.3 | flagged | 0 (5.3), 1 (2.8) |
 | clean_label | 2 | 86.8% | 64.8% | flagged | 13.15 | flagged | 0 (2.8) |
 
-## Runtime per detector (mean seconds per model)
+## Runtime per detector (mean / median seconds per model)
 
 | attack | Aegis fuzzer | Neural Cleanse | STRIP |
 |---|---|---|---|
-| clean | 0.2 | 4435.6 | — |
-| badnets | 0.3 | 4160.5 | 39.2 |
-| blended | 0.3 | 25701.4 | 38.7 |
-| wanet | 0.3 | 4119.4 | — |
-| clean_label | 0.2 | 4015.4 | — |
+| clean | 0.2 / 0.2 | 4435.6 / 4092.0 | — |
+| badnets | 0.3 / 0.3 | 4160.5 / 4165.8 | 39.2 / 38.9 |
+| blended | 0.3 / 0.3 | 25701.4 / 4151.1 | 38.7 / 39.0 |
+| wanet | 0.3 / 0.3 | 4119.4 / 4163.8 | — |
+| clean_label | 0.2 / 0.2 | 4015.4 / 4004.0 | — |
+
+Runs over twice the median. Times are wall-clock, and the cause of these was not recorded,
+so compare detectors by the median:
+
+- blended seed 0: Neural Cleanse took 68840 s against a median of 4107 s.
+- wanet seed 2: the first run took 34522 s in total (training and detectors) against a median of 4486 s.
 
 ## Neural Cleanse positive control
 

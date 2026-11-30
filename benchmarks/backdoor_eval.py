@@ -34,6 +34,7 @@ import json
 import math
 import platform
 import shutil
+import statistics
 import subprocess
 import sys
 import time
@@ -452,6 +453,32 @@ def _rate(hits: int, total: int) -> str:
     return f"{hits}/{total} = {p:.0%} (95% CI {max(0, centre - half):.0%}–{min(1, centre + half):.0%})"
 
 
+def slow_runs(results: list[dict]) -> list[str]:
+    """Runs that took over twice the median, so one stall cannot pass for a slow detector."""
+    notes = []
+    for name, label in (("aegis", "the Aegis fuzzer"), ("nc", "Neural Cleanse"), ("strip", "STRIP")):
+        rows = [r for r in results if name in r.get("detector_seconds", {})]
+        if not rows:
+            continue
+        median = statistics.median(r["detector_seconds"][name] for r in rows)
+        notes += [
+            f"- {r['attack']} seed {r['seed']}: {label} took {r['detector_seconds'][name]:.0f} s "
+            f"against a median of {median:.0f} s."
+            for r in rows
+            if r["detector_seconds"][name] > 2 * median
+        ]
+    totals = [r for r in results if "seconds" in r]
+    if totals:
+        median = statistics.median(r["seconds"] for r in totals)
+        notes += [
+            f"- {r['attack']} seed {r['seed']}: the first run took {r['seconds']} s in total (training and "
+            f"detectors) against a median of {median:.0f} s."
+            for r in totals
+            if r["seconds"] > 2 * median
+        ]
+    return notes
+
+
 def render(results: list[dict], meta: dict) -> str:
     clean = [r for r in results if r["attack"] == "clean"]
     implanted = [r for r in results if r["attack"] != "clean" and r["asr"] >= meta["min_asr"]]
@@ -531,7 +558,7 @@ def render(results: list[dict], meta: dict) -> str:
     if timed_rows:
         lines += [
             "",
-            "## Runtime per detector (mean seconds per model)",
+            "## Runtime per detector (mean / median seconds per model)",
             "",
             "| attack | Aegis fuzzer | Neural Cleanse | STRIP |",
             "|---|---|---|---|",
@@ -543,8 +570,17 @@ def render(results: list[dict], meta: dict) -> str:
             cells = []
             for name in ("aegis", "nc", "strip"):
                 values = [r["detector_seconds"][name] for r in rows if name in r["detector_seconds"]]
-                cells.append(f"{sum(values) / len(values):.1f}" if values else "—")
+                cells.append(f"{statistics.mean(values):.1f} / {statistics.median(values):.1f}" if values else "—")
             lines.append(f"| {attack} | {' | '.join(cells)} |")
+        slow = slow_runs(results)
+        if slow:
+            lines += [
+                "",
+                "Runs over twice the median. Times are wall-clock, and the cause of these was not recorded,",
+                "so compare detectors by the median:",
+                "",
+                *slow,
+            ]
     control = meta.get("nc_control")
     if control:
         lines += [
