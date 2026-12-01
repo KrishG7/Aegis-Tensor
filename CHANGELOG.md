@@ -8,6 +8,10 @@ Every PR adds a line under Unreleased.
 
 ## [Unreleased]
 
+### Fixed
+- `aegis fuzz --hf-config` builds the class named in the config's `architectures` instead of failing
+  with "has no attribute 'from_config'" (#58).
+
 ### Changed
 - Calibration re-run from the pinned lock under the current rules: all 54 safetensors models, 14 MLX models and 14 GGUF files resolved (`unresolved: 0`), including the five that failed to download before. C10 is claimed again over the full set: 1 of 54 safetensors models (the accepted DETR tensor), 0 of 14 MLX, 0 of 14 GGUF files (#48).
 - Calibration report counts each failed file separately (two failed files from one repo were collapsed into one) and names the file; `summary()` gains `unresolved_total`, which includes lock-level failures. `scripts/claims.py` now reports a problem for C10 while anything is unresolved, so a failed model can no longer shrink the claimed set unnoticed (#48).
