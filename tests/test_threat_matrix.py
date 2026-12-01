@@ -451,11 +451,12 @@ def _packed_model(tmp_path: Path, fmt: str, payload: float = 0.0, seed: int = 37
     """A one-layer model in `fmt`. `payload` is the fraction of its packed bytes replaced with random bytes."""
     rng = np.random.default_rng(seed)
     path = tmp_path / "m.safetensors"
-    if fmt in ("gptq_int4", "gptq_int8"):
-        bits = 4 if fmt == "gptq_int4" else 8
+    if fmt in ("gptq_int4", "awq_int4", "gptq_int8"):
+        bits = 8 if fmt == "gptq_int8" else 4
         values = _levels(rng, N_VALUES, (2**bits - 1) / 2, 2.2 if bits == 4 else 40, 2**bits - 1)
         raw = bytearray(_pack_words(values, bits).tobytes())
-        (tmp_path / "quantize_config.json").write_text(json.dumps({"bits": bits}))
+        config = {"w_bit": bits, "quant_method": "awq"} if fmt == "awq_int4" else {"bits": bits}
+        (tmp_path / "quantize_config.json").write_text(json.dumps(config))
         name, dtype = "layer.qweight", "I32"
     elif fmt == "bnb_4bit":
         v = _levels(rng, N_VALUES, 7.5, 2.5, 15).reshape(-1, 2)
@@ -480,7 +481,7 @@ def _packed_findings(path: Path) -> tuple[list[str], int]:
     return found, result.exit_code
 
 
-PACKED_FORMATS = ["gptq_int4", "gptq_int8", "bnb_4bit", "fp8_e4m3"]
+PACKED_FORMATS = ["gptq_int4", "awq_int4", "gptq_int8", "bnb_4bit", "fp8_e4m3"]
 
 
 @needs_core
@@ -520,6 +521,16 @@ def test_without_the_repo_config_a_gptq_tensor_is_not_assumed_packed(tmp_path):
     path = _packed_model(tmp_path, "gptq_int4", payload=1.0)
     (tmp_path / "quantize_config.json").unlink()
     assert _packed_findings(path)[0] == []
+
+
+@needs_core
+def test_gptq_int4_has_its_own_limit_below_awq(tmp_path):
+    """With AWQ split out, GPTQ int4 gets a limit (3.60) with headroom over its clean models (3.48),
+    so a 40% payload is flagged. Under the old shared 3.97 limit it was not."""
+    path = _packed_model(tmp_path, "gptq_int4", payload=0.40)
+    result = runner.invoke(app, ["scan", str(path), "--format", "json"])
+    finding = next(f for f in json.loads(result.output)["files"][0]["findings"] if f["rule"] == "AEGIS-T007")
+    assert 3.60 < finding["evidence"]["packed_value_entropy"] < 3.97
 
 
 @needs_core

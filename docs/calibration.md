@@ -245,16 +245,30 @@ Only the pooled-entropy rule (7.92) applies to integer and FP8 tensors.
 - Larger models may cross the threshold and produce false positives.
 - An encrypted payload in a packed tensor (about 8.0) is hard to tell apart from clean data (about 7.8).
 
-**Adopted (`packed_entropy`, AEGIS-T007).** The scanner unpacks the values using the quantization config (or the FP8 dtype) and measures their entropy. Each limit is the highest clean value plus a margin; a random payload scores about the value width (4 or 8 bits). Tensors under 100,000 values are not judged, and 2-bit GPTQ has no limit because none was calibrated.
+**Adopted (`packed_entropy`, AEGIS-T007).** The scanner unpacks the values using the quantization config (or the FP8 dtype) and measures their entropy. Each limit is the highest clean value plus a margin; a random payload scores about the value width (4 or 8 bits). Tensors under 100,000 values are not judged. 2-bit GPTQ and 8-bit AWQ have no limit, because none was calibrated.
 
 | Format | Tensors | Highest clean entropy | Limit | Margin |
 |---|---|---|---|---|
-| GPTQ/AWQ int4 | 840 | 3.9127 | 3.97 | 0.06 |
+| GPTQ int4 | 518 | 3.4802 | 3.60 | 0.12 |
+| AWQ int4 | 322 | 3.9127 | 3.97 | 0.06 |
 | bitsandbytes 4-bit | 322 | 3.8858 | 3.97 | 0.08 |
 | GPTQ int8 | 364 | 7.5370 | 7.70 | 0.16 |
 | FP8 E4M3 | 364 | 6.8852 | 7.20 | 0.32 |
 
-No clean tensor in the 11 quantized models is flagged. The 4-bit margins are thin, so a larger model could cross them; the lead should confirm these thresholds. A payload covering about 10% of a 4-bit tensor stays below the limit (L04).
+AWQ is its own format (`awq_int4`). Its clean values run higher than GPTQ's: per model, GPTQ int4 peaks at 3.4635 to 3.4802, while Qwen2.5-0.5B-AWQ peaks at 3.7171 and TinyLlama-AWQ at 3.9127 (median 3.6697). Sharing one limit would let a single AWQ tensor set it for GPTQ as well.
+
+bitsandbytes NF4 sits close to 4 bits by design: its 16 levels are quantiles of a normal distribution, chosen so that clean weights fill them evenly. Its thin margin is inherent and will not widen on larger models. The AWQ margin is thin as measured on two models.
+
+No clean tensor in the 11 quantized models is flagged.
+
+**Partial payloads.** The entropy is measured over the whole tensor, so a payload covering only part of it adds little. On a GPTQ int4 tensor of 131,072 values, replacing a fraction of the packed bytes with random bytes gives:
+
+| Clean entropy | 10% | 20% | 30% | 40% | 80% |
+|---|---|---|---|---|---|
+| 3.197 | 3.385 | 3.527 | 3.646 | 3.743 | 3.972 |
+| 3.400 | 3.535 | 3.641 | 3.732 | 3.806 | 3.979 |
+
+At 3.60 a GPTQ int4 tensor is flagged from about 20 to 30% overwritten; under the shared limit of 3.97 it needed about 80%. A payload of about 10% stays under the limit for every 4-bit format (L04, T41).
 
 ### Not measured
 

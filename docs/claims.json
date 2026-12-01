@@ -146,7 +146,7 @@
     },
     {
       "id": "C31",
-      "text": "Random bytes replacing the packed weights of a GPTQ/AWQ (4- or 8-bit), bitsandbytes 4-bit or FP8 tensor of at least 100,000 values are flagged (AEGIS-T007) by the entropy of the unpacked values."
+      "text": "Random bytes replacing the packed weights of a GPTQ (4- or 8-bit), AWQ 4-bit, bitsandbytes 4-bit or FP8 tensor of at least 100,000 values are flagged (AEGIS-T007) by the entropy of the unpacked values."
     },
     {
       "id": "L01",
@@ -161,7 +161,7 @@
     {
       "id": "L04",
       "kind": "limit",
-      "text": "A payload covering about 10% of a packed 4-bit tensor stays under the packed-entropy threshold and is not detected. The 4-bit thresholds have a thin margin over clean models. 2-bit GPTQ has no rule."
+      "text": "A payload covering about 10% of a packed 4-bit tensor stays under the packed-entropy threshold and is not detected, because the entropy is measured over the whole tensor. The AWQ and bitsandbytes 4-bit limits sit 0.06 and 0.08 bits above clean models; for bitsandbytes NF4 this is inherent, because its levels are chosen so that clean weights fill them evenly. 2-bit GPTQ and 8-bit AWQ have no rule."
     },
     {
       "id": "L05",

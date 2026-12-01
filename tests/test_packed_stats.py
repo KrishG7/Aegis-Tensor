@@ -36,6 +36,22 @@ def test_unpack_stats_reports_values_lanes_and_planes():
     assert len(stats.plane_one_fractions) == 4
 
 
+def test_awq_words_are_reported_as_their_own_format():
+    """AWQ packs int32 words like GPTQ, but its clean values run higher, so it has its own limit (P3)."""
+    words = np.array([0x76543210] * 4, dtype="<u4").tobytes()
+    gptq = aegis_core.unpack_stats("gptq", words, 4)
+    awq = aegis_core.unpack_stats("awq", words, 4)
+    assert awq.format == "awq_int4"
+    assert (awq.num_values, awq.value_entropy) == (gptq.num_values, gptq.value_entropy)
+
+
+def test_rust_default_packed_limits_match_the_python_defaults():
+    """The core applies its own defaults when no limits are passed; they must not drift from thresholds.py."""
+    from aegis.thresholds import DEFAULT_THRESHOLDS
+
+    assert aegis_core.default_packed_entropy_thresholds() == DEFAULT_THRESHOLDS["packed_entropy"]
+
+
 def test_unpack_stats_rejects_unknown_format_and_width():
     with pytest.raises(ValueError, match="unknown packed format"):
         aegis_core.unpack_stats("nope", b"\0" * 8, 4)

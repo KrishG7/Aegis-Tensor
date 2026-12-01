@@ -15,6 +15,13 @@ DEFAULT_THRESHOLDS = {
     "benford": None,  # Benford MAD; off by default
     # Entropy of the unpacked values of a quantized tensor, in bits, per format (packed tensors of
     # at least 100,000 values). Each is the highest clean value in calibration plus a margin; a
-    # random payload scores about the value width (4 or 8). The 4-bit margins are thin (docs/calibration.md, P3).
-    "packed_entropy": {"gptq_int4": 3.97, "bnb_4bit": 3.97, "gptq_int8": 7.70, "fp8_e4m3": 7.20},
+    # random payload scores about the value width (4 or 8). The AWQ and bnb 4-bit margins are thin
+    # (docs/calibration.md, P3). The Rust core holds the same table; a test checks they agree.
+    "packed_entropy": {
+        "gptq_int4": 3.60,
+        "awq_int4": 3.97,
+        "bnb_4bit": 3.97,
+        "gptq_int8": 7.70,
+        "fp8_e4m3": 7.20,
+    },
 }

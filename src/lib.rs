@@ -805,14 +805,18 @@ pub fn scan_tensor_bytes(
 //
 // A quantized tensor stores several small values per larger word, so the byte rules see a
 // jumble. These functions read the values out in place from the memory map, one word at a
-// time, and summarise them. They report statistics only; no rule uses them yet.
+// time, and summarise them. The `packed_entropy` rule judges the value entropy (P3).
 
 /// How the values of a tensor are packed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PackedKind {
-    /// GPTQ/AWQ `qweight`: little-endian int32 words holding 32 / `bits` values, lowest first.
+    /// GPTQ `qweight`: little-endian int32 words holding 32 / `bits` values, lowest first.
     /// `bits` is 2, 4 or 8.
     GptqInt { bits: u32 },
+    /// AWQ `qweight`: the same int32 words as GPTQ (AWQ only orders the values differently across
+    /// lanes). Its clean values run higher than GPTQ's, so it is reported and judged as its own
+    /// format (docs/calibration.md, P3).
+    AwqInt { bits: u32 },
     /// bitsandbytes 4-bit: one byte holds two values, the first in the high nibble.
     Bnb4,
     /// FP8 E4M3: one value per byte, laid out as sign (1) | exponent (4) | mantissa (3).
@@ -825,14 +829,31 @@ const MIN_PACKED_VALUES: usize = 100_000;
 
 /// Default entropy limit of the unpacked values, in bits, per format. Each is the highest clean
 /// value seen in calibration plus a margin; a random payload scores about the width of the value
-/// (4 or 8 bits). See docs/calibration.md, P3. 2-bit GPTQ was not calibrated and has no rule.
+/// (4 or 8 bits). See docs/calibration.md, P3. Formats not listed (2-bit GPTQ, 8-bit AWQ) were not
+/// calibrated and have no rule. `aegis/thresholds.py` holds the same table, and a test checks
+/// that the two agree.
+const DEFAULT_PACKED_THRESHOLDS: [(&str, f64); 5] = [
+    ("gptq_int4", 3.60),
+    ("awq_int4", 3.97),
+    ("bnb_4bit", 3.97),
+    ("gptq_int8", 7.70),
+    ("fp8_e4m3", 7.20),
+];
+
 fn default_packed_threshold(format: &str) -> Option<f64> {
-    match format {
-        "gptq_int4" | "bnb_4bit" => Some(3.97),
-        "gptq_int8" => Some(7.70),
-        "fp8_e4m3" => Some(7.20),
-        _ => None,
-    }
+    DEFAULT_PACKED_THRESHOLDS
+        .iter()
+        .find(|(name, _)| *name == format)
+        .map(|(_, limit)| *limit)
+}
+
+/// The packed-entropy limits the core applies when `scan_safetensors` is given none.
+#[pyfunction]
+pub fn default_packed_entropy_thresholds() -> HashMap<String, f64> {
+    DEFAULT_PACKED_THRESHOLDS
+        .iter()
+        .map(|(name, limit)| (name.to_string(), *limit))
+        .collect()
 }
 
 /// The reason text if the unpacked values of a tensor look random (a payload replacing packed
@@ -918,15 +939,24 @@ fn histogram_entropy(counts: &[u64; 256], cap: f64) -> f64 {
 /// or `data` is not a whole number of packed units.
 pub fn packed_stats(kind: PackedKind, data: &[u8]) -> Result<PackedStats, String> {
     let (format, bits, lane_caps, unit): (String, u32, Vec<f64>, usize) = match kind {
-        PackedKind::GptqInt { bits } if matches!(bits, 2 | 4 | 8) => (
-            format!("gptq_int{bits}"),
-            bits,
-            vec![bits as f64; (32 / bits) as usize],
-            4,
-        ),
-        PackedKind::GptqInt { bits } => {
+        PackedKind::GptqInt { bits } | PackedKind::AwqInt { bits } if matches!(bits, 2 | 4 | 8) => {
+            (
+                format!(
+                    "{}_int{bits}",
+                    if matches!(kind, PackedKind::AwqInt { .. }) {
+                        "awq"
+                    } else {
+                        "gptq"
+                    }
+                ),
+                bits,
+                vec![bits as f64; (32 / bits) as usize],
+                4,
+            )
+        }
+        PackedKind::GptqInt { bits } | PackedKind::AwqInt { bits } => {
             return Err(format!(
-                "cannot unpack {bits}-bit GPTQ words: only 2, 4 and 8 are supported"
+                "cannot unpack {bits}-bit GPTQ/AWQ words: only 2, 4 and 8 are supported"
             ))
         }
         PackedKind::Bnb4 => ("bnb_4bit".to_string(), 4, vec![4.0, 4.0], 1),
@@ -954,7 +984,7 @@ pub fn packed_stats(kind: PackedKind, data: &[u8]) -> Result<PackedStats, String
     };
 
     match kind {
-        PackedKind::GptqInt { bits } => {
+        PackedKind::GptqInt { bits } | PackedKind::AwqInt { bits } => {
             let mask = (1u32 << bits) - 1;
             // `data.len()` is a multiple of 4 (checked above), so no bytes are left over.
             for chunk in data.as_chunks::<4>().0 {
@@ -1022,7 +1052,8 @@ pub fn packed_stats(kind: PackedKind, data: &[u8]) -> Result<PackedStats, String
 /// Map a format name and bit width from Python to a `PackedKind`.
 fn parse_packed_kind(format: &str, bits: u32) -> Result<PackedKind, String> {
     match format {
-        "gptq" | "awq" => Ok(PackedKind::GptqInt { bits }),
+        "gptq" => Ok(PackedKind::GptqInt { bits }),
+        "awq" => Ok(PackedKind::AwqInt { bits }),
         "bnb4" | "bnb_4bit" => Ok(PackedKind::Bnb4),
         "fp8_e4m3" => Ok(PackedKind::Fp8E4M3),
         other => Err(format!(
@@ -1047,6 +1078,7 @@ fn aegis_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<TensorScanResult>()?;
     m.add_class::<PackedStats>()?;
     m.add_function(wrap_pyfunction!(unpack_stats, m)?)?;
+    m.add_function(wrap_pyfunction!(default_packed_entropy_thresholds, m)?)?;
     m.add_function(wrap_pyfunction!(scan_tensor_bytes, m)?)?;
     m.add_function(wrap_pyfunction!(shannon_entropy_bytes, m)?)?;
     m.add_function(wrap_pyfunction!(shannon_entropy_chunked, m)?)?;
@@ -1511,7 +1543,8 @@ mod tests {
         let none = HashMap::new();
         // Just under and just over each default limit, on a tensor large enough to be judged.
         for (format, bits, limit) in [
-            ("gptq_int4", 4, 3.97),
+            ("gptq_int4", 4, 3.60),
+            ("awq_int4", 4, 3.97),
             ("bnb_4bit", 4, 3.97),
             ("gptq_int8", 8, 7.70),
             ("fp8_e4m3", 8, 7.20),
@@ -1525,6 +1558,21 @@ mod tests {
                     .is_some()
             );
         }
+    }
+
+    #[test]
+    fn awq_words_unpack_like_gptq_but_report_their_own_format() {
+        let data: Vec<u8> = (0..64u8).collect();
+        assert_eq!(
+            parse_packed_kind("awq", 4),
+            Ok(PackedKind::AwqInt { bits: 4 })
+        );
+        let gptq = packed_stats(PackedKind::GptqInt { bits: 4 }, &data).unwrap();
+        let awq = packed_stats(PackedKind::AwqInt { bits: 4 }, &data).unwrap();
+        assert_eq!(awq.format, "awq_int4");
+        assert_eq!(awq.num_values, gptq.num_values);
+        assert_eq!(awq.value_entropy, gptq.value_entropy);
+        assert!(packed_stats(PackedKind::AwqInt { bits: 3 }, &data).is_err());
     }
 
     #[test]
