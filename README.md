@@ -196,10 +196,6 @@ benchmark ([docs/backdoor_eval.md](docs/backdoor_eval.md)), at the default thres
 flagged 4 of 4 clean models (spike ratios 7.0 to 13.3) and 5 of 6 implanted backdoors (spike
 ratios 2.4 to 8.2).
 
-**Known issue:** `--hf-config` currently fails with "has no attribute 'from_config'" for configs
-that name an architecture, which is most of them ([#58](https://github.com/KrishG7/Aegis-Tensor/issues/58)).
-`--arch` and `--trust-pickle` work.
-
 ## Out of scope
 
 Aegis checks files. Jailbreaks, prompt injection and other behaviour of a *running* chatbot or agent need a

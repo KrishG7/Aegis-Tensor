@@ -41,8 +41,9 @@ def build_from_hf_config(source: str, revision: str | None = None) -> tuple[torc
     architectures = getattr(config, "architectures", None) or []
     model_class = getattr(transformers, architectures[0], None) if architectures else None
     if model_class is None:
-        model_class = AutoModel
-    return model_class.from_config(config), config
+        return AutoModel.from_config(config), config
+    # Only the Auto* classes have `from_config`. A concrete class takes the config directly.
+    return model_class(config), config
 
 
 def load_safetensors_weights(model: torch.nn.Module, path: Path, strict: bool = False) -> dict[str, list]:
