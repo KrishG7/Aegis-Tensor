@@ -34,10 +34,14 @@ def _header_names(path: Path) -> list[str]:
     return [name for name in header if name != "__metadata__"] if isinstance(header, dict) else []
 
 
+# Python 3.10 to 3.12 raise RecursionError, not ValueError, on deeply nested JSON.
+_JSON_ERRORS = (OSError, ValueError, RecursionError)
+
+
 def _read_json(path: Path) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except _JSON_ERRORS:
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -45,7 +49,7 @@ def _read_json(path: Path) -> dict:
 def _quant_settings(directory: Path) -> tuple[str | None, object]:
     """(method, bits) from quantize_config.json, else config.json's quantization_config."""
     own = _read_json(directory / "quantize_config.json")
-    if own:
+    if "w_bit" in own or "bits" in own:
         if "w_bit" in own:
             return "awq", own["w_bit"]
         return str(own.get("quant_method") or "gptq").lower(), own.get("bits")
@@ -64,7 +68,7 @@ def detect_packed_formats(path: str | Path) -> dict[str, tuple[str, int]]:
     path = Path(path)
     try:
         names = _header_names(path)
-    except (OSError, ValueError):
+    except _JSON_ERRORS:
         return {}
 
     found: dict[str, tuple[str, int]] = {}

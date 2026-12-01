@@ -49,6 +49,7 @@ test documents it · `limit` = detected only in part, with the limit stated · `
 | T39 | Payload replacing a bitsandbytes 4-bit weight | Random bytes in packed nibbles | Unpacked 4-bit value entropy above 3.97 (C31) | Tensor name | `quarantine` | tested |
 | T40 | Payload replacing an FP8 E4M3 weight | Random bytes in an FP8 tensor | Entropy of the FP8 bytes above 7.20 (C31) | Tensor name | `quarantine` | tested |
 | T41 | Small payload (about 10%) in a packed 4-bit tensor | Partial overwrite stays under the threshold | Not detected: the entropy is measured over the whole tensor (L04, `test_t41_small_payload_in_packed_tensor_is_flagged`, strict xfail). A GPTQ int4 tensor is flagged from about 20 to 30% overwritten | — | `quarantine` | gap |
+| T42 | Payload in a packed tensor whose format Aegis cannot judge | No `quantize_config.json`/`config.json` next to the weights, or a width without a calibrated limit (2- or 3-bit GPTQ, 2- or 8-bit AWQ) | Not judged by the packed rule; a half-overwritten tensor raises no finding (L04, `test_t42_half_overwritten_packed_tensor_without_a_calibrated_format_is_flagged`, strict xfail). A whole-tensor payload is still caught by the pooled-entropy rule | — | `quarantine` | gap |
 
 Known limits: the lane rule and the out-of-range rule assume trained weights stay below
 1e4 in magnitude. Tensors with genuinely larger values need a per-model threshold. Partial
@@ -143,7 +144,7 @@ Every known bypass and limit, with its evidence, is listed in [KNOWN_BYPASSES.md
 1. **Calibration findings** (docs/calibration.md: 27,765 tensors across 54 safetensors, 14 MLX and 14 GGUF models).
    - At default thresholds, 1 of 54 safetensors models (1.9%) raises a false positive: one DETR weight with structured low bits, recorded as accepted (P2).
    - The float16 bias-vector false positives were fixed with a float16 exponent-lane threshold of 7.2 (P1).
-   - Payloads inside **packed quantized tensors** (GPTQ/AWQ int32, bitsandbytes 4-bit uint8, FP8) are covered by the packed-entropy rule (T37 to T40, P3). The AWQ and bitsandbytes 4-bit limits sit only 0.06 and 0.08 bits above clean models (for NF4 this is inherent: its levels are chosen so clean weights fill all 16 evenly). A payload of about 10% of a tensor evades the rule (T41, L04). 2-bit GPTQ and 8-bit AWQ are not covered.
+   - Payloads inside **packed quantized tensors** (GPTQ/AWQ int32, bitsandbytes 4-bit uint8, FP8) are covered by the packed-entropy rule (T37 to T40, P3). The AWQ and bitsandbytes 4-bit limits sit only 0.06 and 0.08 bits above clean models (for NF4 this is inherent: its levels are chosen so clean weights fill all 16 evenly). A payload of about 10% of a tensor evades the rule (T41, L04). Without the repo's quantization config, and for 2- or 3-bit GPTQ and 2- or 8-bit AWQ, the rule does not run (T42).
    - Models over 3 GB were not calibrated.
 2. **Small GGUF tensors** (T19b) are still checked one at a time; pooling covers only safetensors. A strict-xfail test documents it (L03).
 3. **Trojan detection and treatment.** The T15 detector raises false alarms on trained CNNs (L05), and

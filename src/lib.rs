@@ -579,7 +579,8 @@ fn analyze_small_tensor_pool(
 ///    least significant bits). Clean weights measure about 8 bits.
 /// 4. Packed quantized tensors named in `packed_formats` (and FP8 tensors, found by dtype):
 ///    entropy of the unpacked values above the per-format limit (`packed_entropy_thresholds`,
-///    default 3.97 for 4-bit, 7.70 for 8-bit, 7.20 for FP8), for tensors of at least 100,000 values.
+///    defaults in `DEFAULT_PACKED_THRESHOLDS`), for tensors of at least 100,000 values. A tensor
+///    named in `packed_formats` whose bytes cannot be unpacked is flagged `unreadable`.
 ///
 /// Benford's Law MAD is reported on every tensor, but it only flags a tensor when
 /// `benford_mad_threshold` is given. It is noisy on small tensors and is off by default.
@@ -679,12 +680,23 @@ pub fn scan_safetensors(
                 None
             };
             let mut result = analyze_tensor(name, dtype, shape, tensor_view.data(), thresholds);
-            let packed_kind = packed_kinds
-                .get(name)
-                .copied()
-                .or((dtype == Dtype::F8_E4M3).then_some(PackedKind::Fp8E4M3));
-            result.packed =
-                packed_kind.and_then(|kind| packed_stats(kind, tensor_view.data()).ok());
+            let declared = packed_kinds.get(name).copied();
+            let packed_kind =
+                declared.or((dtype == Dtype::F8_E4M3).then_some(PackedKind::Fp8E4M3));
+            match packed_kind.map(|kind| packed_stats(kind, tensor_view.data())) {
+                Some(Ok(stats)) => result.packed = Some(stats),
+                // The repo's config says this tensor is packed, but its bytes cannot be unpacked:
+                // flag it rather than skip the packed rule silently.
+                Some(Err(error)) if declared.is_some() => {
+                    result.rules.push("unreadable".to_string());
+                    result.anomaly_reasons.push(format!(
+                        "Tensor is declared packed by the repo config but cannot be unpacked ({}) - possible tampering",
+                        error
+                    ));
+                    result.is_suspicious = true;
+                }
+                _ => {}
+            }
             // Rule: the unpacked values of a quantized tensor look random (payload in packed weights).
             if let Some(reason) = result
                 .packed

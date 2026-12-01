@@ -447,13 +447,15 @@ def _to_e4m3(x: np.ndarray) -> np.ndarray:
 N_VALUES = 1 << 17  # 131,072 values per tensor, above the 100,000 the calibration covered
 
 
-def _packed_model(tmp_path: Path, fmt: str, payload: float = 0.0, seed: int = 37) -> Path:
-    """A one-layer model in `fmt`. `payload` is the fraction of its packed bytes replaced with random bytes."""
+def _packed_model(tmp_path: Path, fmt: str, payload: float = 0.0, seed: int = 37, sigma: float | None = None) -> Path:
+    """A one-layer model in `fmt`. `payload` is the fraction of its packed bytes replaced with random bytes.
+    `sigma` widens the bell curve of a GPTQ/AWQ layer, which raises its clean entropy."""
     rng = np.random.default_rng(seed)
     path = tmp_path / "m.safetensors"
     if fmt in ("gptq_int4", "awq_int4", "gptq_int8"):
         bits = 8 if fmt == "gptq_int8" else 4
-        values = _levels(rng, N_VALUES, (2**bits - 1) / 2, 2.2 if bits == 4 else 40, 2**bits - 1)
+        spread = sigma or (2.2 if bits == 4 else 40)
+        values = _levels(rng, N_VALUES, (2**bits - 1) / 2, spread, 2**bits - 1)
         raw = bytearray(_pack_words(values, bits).tobytes())
         config = {"w_bit": bits, "quant_method": "awq"} if fmt == "awq_int4" else {"bits": bits}
         (tmp_path / "quantize_config.json").write_text(json.dumps(config))
@@ -516,7 +518,48 @@ def test_packed_finding_names_the_tensor_and_its_measured_entropy(tmp_path):
 
 
 @needs_core
-@pytest.mark.claim("C31")
+def test_awq_is_judged_against_its_own_limit(tmp_path):
+    """A clean layer at about 3.85 bits is normal for AWQ (TinyLlama-AWQ reaches 3.91) but far above
+    any clean GPTQ layer (3.48). The same bytes pass as AWQ and are flagged when declared GPTQ."""
+    path = _packed_model(tmp_path, "awq_int4", sigma=3.8)
+    assert _packed_findings(path) == ([], 0)
+    (tmp_path / "quantize_config.json").write_text(json.dumps({"bits": 4}))
+    assert _packed_findings(path)[0] == ["AEGIS-T007"]
+
+
+def _packed_words_model(tmp_path: Path, bits: int, config: dict | None, payload: float) -> Path:
+    """A GPTQ/AWQ-style `qweight` of `bits`-bit values with `payload` of its bytes randomised."""
+    rng = np.random.default_rng(41)
+    per_word = 32 // bits
+    values = _levels(rng, N_VALUES // per_word * per_word, (2**bits - 1) / 2, 2**bits / 6, 2**bits - 1)
+    raw = bytearray(_pack_words(values, bits).tobytes())
+    n = int(len(raw) * payload)
+    raw[:n] = rng.integers(0, 256, n, dtype=np.uint8).tobytes()
+    if config is not None:
+        (tmp_path / "quantize_config.json").write_text(json.dumps(config))
+    return _write_raw(tmp_path / "m.safetensors", {"layer.qweight": ("I32", [len(raw) // 4], bytes(raw))})
+
+
+@needs_core
+@pytest.mark.claim("L04")
+@pytest.mark.parametrize(
+    ("bits", "config"),
+    [
+        pytest.param(4, None, id="no-config"),
+        pytest.param(2, {"bits": 2}, id="gptq-2bit"),
+        pytest.param(3, {"bits": 3}, id="gptq-3bit"),
+        pytest.param(8, {"w_bit": 8, "quant_method": "awq"}, id="awq-8bit"),
+        pytest.param(2, {"w_bit": 2, "quant_method": "awq"}, id="awq-2bit"),
+    ],
+)
+@pytest.mark.xfail(strict=True, reason="known gap L04/T42: no config or an uncalibrated width, so no packed rule")
+def test_t42_half_overwritten_packed_tensor_without_a_calibrated_format_is_flagged(tmp_path, bits, config):
+    rules, _ = _packed_findings(_packed_words_model(tmp_path, bits, config, payload=0.5))
+    assert rules == ["AEGIS-T007"]
+
+
+@needs_core
+@pytest.mark.claim("L04")
 def test_without_the_repo_config_a_gptq_tensor_is_not_assumed_packed(tmp_path):
     path = _packed_model(tmp_path, "gptq_int4", payload=1.0)
     (tmp_path / "quantize_config.json").unlink()

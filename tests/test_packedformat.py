@@ -58,6 +58,22 @@ def test_config_json_quantization_config_is_used_too(tmp_path):
     assert found == {"model.layers.0.mlp.up_proj.qweight": ("gptq", 8)}
 
 
+def test_awq_is_recognised_from_config_json(tmp_path):
+    """How TheBloke and Qwen AWQ repos declare it: config.json, quant_method "awq", key "bits"."""
+    cfg = {"quantization_config": {"quant_method": "awq", "bits": 4, "version": "gemm"}}
+    (tmp_path / "config.json").write_text(json.dumps(cfg))
+    found = detect_packed_formats(_write(tmp_path / "m.safetensors", GPTQ_NAMES))
+    assert found == {"model.layers.0.mlp.up_proj.qweight": ("awq", 4)}
+
+
+def test_quantize_config_without_a_width_falls_back_to_config_json(tmp_path):
+    (tmp_path / "quantize_config.json").write_text(json.dumps({"group_size": 128}))
+    cfg = {"quantization_config": {"quant_method": "gptq", "bits": 4}}
+    (tmp_path / "config.json").write_text(json.dumps(cfg))
+    found = detect_packed_formats(_write(tmp_path / "m.safetensors", GPTQ_NAMES))
+    assert found == {"model.layers.0.mlp.up_proj.qweight": ("gptq", 4)}
+
+
 def test_bitsandbytes_4bit_weight_is_found_by_its_quant_state_siblings(tmp_path):
     names = {
         "layers.0.q_proj.weight": "U8",
@@ -89,6 +105,17 @@ def test_a_broken_config_or_header_never_raises(tmp_path):
     bad.write_bytes(b"\xff" * 5)
     assert detect_packed_formats(bad) == {}
     assert detect_packed_formats(tmp_path / "missing.safetensors") == {}
+
+
+def test_deeply_nested_json_never_raises(tmp_path):
+    """Python 3.10 to 3.12 raise RecursionError, not ValueError, on deeply nested JSON."""
+    (tmp_path / "quantize_config.json").write_text("[" * 100_000)
+    (tmp_path / "config.json").write_text("[" * 100_000)
+    assert detect_packed_formats(_write(tmp_path / "m.safetensors", GPTQ_NAMES)) == {}
+    head = b"[" * 100_000
+    nested = tmp_path / "nested.safetensors"
+    nested.write_bytes(struct.pack("<Q", len(head)) + head)
+    assert detect_packed_formats(nested) == {}
 
 
 def test_without_any_config_qweight_is_not_assumed_to_be_gptq(tmp_path):

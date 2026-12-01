@@ -52,6 +52,16 @@ def test_rust_default_packed_limits_match_the_python_defaults():
     assert aegis_core.default_packed_entropy_thresholds() == DEFAULT_THRESHOLDS["packed_entropy"]
 
 
+def test_a_declared_packed_tensor_that_cannot_be_unpacked_is_flagged_not_skipped(tmp_path):
+    """A `qweight` the config calls GPTQ but whose bytes are not whole int32 words must not slip past."""
+    path = tmp_path / "m.safetensors"
+    _write_safetensors(path, {"layer.qweight": ("U8", [6], bytes(6))})
+    [result] = aegis_core.scan_safetensors(str(path), packed_formats={"layer.qweight": ("gptq", 4)})
+    assert result.packed is None
+    assert result.rules == ["unreadable"]
+    assert "packed" in result.anomaly_reasons[0]
+
+
 def test_unpack_stats_rejects_unknown_format_and_width():
     with pytest.raises(ValueError, match="unknown packed format"):
         aegis_core.unpack_stats("nope", b"\0" * 8, 4)

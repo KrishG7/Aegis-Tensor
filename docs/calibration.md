@@ -245,7 +245,7 @@ Only the pooled-entropy rule (7.92) applies to integer and FP8 tensors.
 - Larger models may cross the threshold and produce false positives.
 - An encrypted payload in a packed tensor (about 8.0) is hard to tell apart from clean data (about 7.8).
 
-**Adopted (`packed_entropy`, AEGIS-T007).** The scanner unpacks the values using the quantization config (or the FP8 dtype) and measures their entropy. Each limit is the highest clean value plus a margin; a random payload scores about the value width (4 or 8 bits). Tensors under 100,000 values are not judged. 2-bit GPTQ and 8-bit AWQ have no limit, because none was calibrated.
+**Adopted (`packed_entropy`, AEGIS-T007).** The scanner unpacks the values using the quantization config (or the FP8 dtype) and measures their entropy. Each limit is the highest clean value plus a margin; a random payload scores about the value width (4 or 8 bits). Tensors under 100,000 values are not judged. 2- and 3-bit GPTQ and 2- and 8-bit AWQ have no limit, because none was calibrated (T42). GPTQ and AWQ tensors are only recognised from the repo's `quantize_config.json` or `config.json`; a tensor the config declares packed whose bytes cannot be unpacked is flagged `unreadable`.
 
 | Format | Tensors | Highest clean entropy | Limit | Margin |
 |---|---|---|---|---|
