@@ -64,6 +64,8 @@ Every PR adds a line under Unreleased.
   "no service quality degradation", and a BadNets reference (arXiv:1708.06733) (#39).
 
 ### Security
+- Zip entries (PyTorch checkpoints, `.npz`, plain zips) are inflated only up to 2 GiB. Before, a small deflate-bombed entry could make `aegis scan` exhaust memory. An entry over the limit is reported (`AEGIS-P014`, `decompression_limit`), and the part read is still scanned. Claim C33.
+- `jinja2` must be 3.1.6 or later (was 3.1). Aegis only parses chat templates and never renders them, so the sandbox-escape fixes in 3.1.5 and 3.1.6 do not affect it, but older versions are no longer allowed.
 - pyo3 upgraded from 0.23.5 to 0.30.1, past RUSTSEC-2025-0020 (buffer overflow risk in `PyString::from_object`) and RUSTSEC-2026-0177 (missing `Sync` bound on `PyCFunction::new_closure`). Aegis calls neither API directly. rustix moves to 1.1.6 (RUSTSEC-2026-0486, unsound). `cargo audit` now reports no vulnerabilities. No Rust source changed, so the rules fingerprint and claim C10 are unchanged.
 - The `fuzzer` extra requires PyTorch 2.6 or later (was 2.0). Before 2.6, `torch.load(weights_only=True)`, which `aegis fuzz` uses on untrusted state dicts, could still run code from the file (CVE-2025-32434). If an older PyTorch is installed anyway, `aegis fuzz` refuses to load a non-safetensors file (exit 2) instead of calling `torch.load` on it.
 - Safetensors scans pool small F32, F16 and BF16 tensors by dtype and apply the existing tensor

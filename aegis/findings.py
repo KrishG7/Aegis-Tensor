@@ -294,6 +294,15 @@ RULES: dict[str, dict[str, Any]] = {
         "treatment": "refuse",
         **_CONTAINER,
     },
+    "AEGIS-P014": {
+        "code": "decompression_limit",
+        "name": "decompression-bomb",
+        "severity": "medium",
+        "confidence": 0.6,
+        "title": "Archive entry inflates beyond the size limit (possible decompression bomb)",
+        "treatment": "inspect",
+        **_CONTAINER,
+    },
     "AEGIS-G001": {
         "code": "gguf_template",
         "name": "chat-template-injection",
