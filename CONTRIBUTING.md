@@ -103,9 +103,10 @@ GitHub blocks the merge button until all of these are true.
 
 **The branch is up to date with `main`.** Click **Update branch** if GitHub says it is not.
 
-**A code owner approves.** The lead maintainer approves every PR (`.github/CODEOWNERS`);
-changes to `aegis/fuzzer.py` also need Daksh. If you push new commits after an approval, the
-approval is dismissed and you must ask again.
+**A code owner approves.** The lead maintainer is the code owner of everything
+(`.github/CODEOWNERS`); Daksh is a second code owner of `aegis/fuzzer.py`, and either one can
+approve a change to it. If you push new commits after an approval, the approval is dismissed and
+you must ask again. The person who pushed last cannot approve their own push.
 
 **Every review conversation is resolved.**
 
@@ -164,9 +165,9 @@ Use the template and be factual:
 Every statement the README makes about what Aegis does is a *claim*, and every claim is backed
 by a test.
 
-1. Add an entry to `docs/claims.json` with the next free ID (`C22`, `C23`, ...) and a plain
-   statement. Known limits use IDs like `L03` and `"kind": "limit"`.
-2. Mark at least one test with `@pytest.mark.claim("C22")`.
+1. Add an entry to `docs/claims.json` with the next free ID (one above the highest `C` number
+   there) and a plain statement. Known limits use the next free `L` ID and `"kind": "limit"`.
+2. Mark at least one test with `@pytest.mark.claim("<id>")`.
 3. Run `python scripts/claims.py --write`. It regenerates the README claims table.
 4. `python scripts/claims.py` must report no problems. In CI, a skipped claim test is a failure.
 
@@ -175,8 +176,9 @@ change the wording of existing claims unless your issue says so, and use no mark
 ("enterprise", "very-high precision", "military-grade", "zero-download").
 
 **The rules fingerprint.** A change to `src/lib.rs`, `aegis/formatscan.py`,
-`aegis/modelformats.py`, `aegis/templatescan.py` or `aegis/thresholds.py` changes the rules
-fingerprint (`benchmarks/fingerprint.py`), so the calibration behind claim C10 goes stale. In
+`aegis/packedformat.py`, `aegis/modelformats.py`, `aegis/templatescan.py` or `aegis/thresholds.py`
+changes the rules fingerprint (`SCAN_SOURCES` in `benchmarks/fingerprint.py`; comments and
+whitespace do not count), so the calibration behind claim C10 goes stale. In
 that PR, run `python scripts/claims.py --write`. It marks C10 pending, which is honest. A change
 to `aegis/disarm.py` does the same to claim C11 and needs `benchmarks/disarm_impact.py` re-run.
 

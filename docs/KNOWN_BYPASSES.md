@@ -16,8 +16,8 @@ recommended treatment for every supported file, including files with no findings
 | Class | What Aegis does | Evidence | Tracked in |
 |---|---|---|---|
 | Random-looking payload in the lowest mantissa bits (T02) | Not detectable by any static statistic. `aegis disarm` removes it: at the default width the rounded-away bits are zero afterwards, and the payload can move a kept value by at most one rounding step | `test_t02_random_lsb_payload_is_a_documented_blind_spot_and_disarm_removes_it`, `test_default_width_leaves_nothing_of_a_low_bit_payload`, `test_files_disarmed_at_the_default_width_keep_no_low_bit_payload` (claims L01, C09) | Limit by design |
-| Payload in mantissa bits above the disarm width, shaped to stay under every public threshold | Neither detected nor removed. Disarm keeps those bits, because rounding them away costs model quality (docs/disarm_impact.md) | Thresholds in `aegis/thresholds.py`; quality cost per width in docs/disarm_impact.md | Capacity not yet measured (K2) |
-| Payload split across small GGUF tensors (T19b) | Not pooled: GGUF tensors are checked one at a time, so each remains below the sample floor of the exponent-lane rule | `aegis/modelformats.py` (`_tensor_stats`); strict xfail `test_t19_payload_split_into_tiny_gguf_tensors_is_flagged` (L03) | H1 (safetensors only) |
+| Payload in mantissa bits above the disarm width, shaped to stay under every public threshold | Neither detected nor removed. Disarm keeps those bits, because rounding them away costs model quality (docs/disarm_impact.md) | Thresholds in `aegis/thresholds.py`; quality cost per width in docs/disarm_impact.md | Not tracked: how much such a payload can carry has not been measured |
+| Payload split across small GGUF tensors (T19b) | Not pooled: GGUF tensors are checked one at a time, so each remains below the sample floor of the exponent-lane rule | `aegis/modelformats.py` (`_tensor_stats`); strict xfail `test_t19_payload_split_into_tiny_gguf_tensors_is_flagged` (L03) | Limit (L03): pooling (H1, C22) covers safetensors only |
 | Payload covering part of a packed quantized tensor (T41) | The `packed_entropy` rule measures the entropy of all unpacked values, so a payload of about 10% of a 4-bit tensor stays under the limit. A GPTQ int4 tensor is flagged from about 20 to 30% overwritten; AWQ and bitsandbytes 4-bit need more, because their clean values sit closer to 4 bits. Without the repo's `quantize_config.json`/`config.json`, and for 2- or 3-bit GPTQ and 2- or 8-bit AWQ, the rule does not run (T42). Disarm leaves quantized tensors unchanged, because their low bits are the weights | docs/calibration.md, P3; strict xfails `test_t41_small_payload_in_packed_tensor_is_flagged` and `test_t42_half_overwritten_packed_tensor_without_a_calibrated_format_is_flagged` (L04) | Limit |
 
 ## Pickle and containers
@@ -27,6 +27,13 @@ recommended treatment for every supported file, including files with no findings
 | Import whose name cannot be resolved statically (STACK_GLOBAL on computed operands) | Reported as medium (`unresolved_import`), not critical, because the target is unknown. A call chain that starts from such a value is not escalated further | `test_unresolvable_stack_global_is_reported` (C03) | Limit: treat medium pickle findings as "do not load" until checked |
 | Behaviour of allowed classes | Globals from `collections`, `copyreg`, `_codecs`, the torch tensor rebuild helpers, `torch.nn.modules` and `torch.nn.functional` are trusted by name. What their constructors or `__setstate__` do with attacker-chosen arguments is not analysed | `aegis/picklescan.py` (`_checkpoint_global`); `tests/test_pickle_allowlist.py` | Limit |
 | Anything a pickle does once it is unpickled | `aegis fuzz --trust-pickle` unpickles in a sandbox; a malicious file can still forge its own fuzzing report there | docs/FUZZ_SAFETY.md (claims C13, C14) | Limit by design |
+
+## Scanning before download (`hf://`)
+
+| Class | What Aegis does | Evidence | Tracked in |
+|---|---|---|---|
+| Anything inside tensor data of a remote file | `aegis scan hf://` reads only headers and metadata, so the tensor rules do not run. Download the file and scan it locally | README "Scanning before you download"; `test_safetensors_header_is_fetched_with_two_range_requests` (C23) | Limit by design |
+| Remote pickles, and formats without range inspection (ONNX, Keras, HDF5, numpy, archives) | Reported as needing a download (`pickle_needs_download`, `hub_uninspected_format`), never inspected remotely | `test_pickle_file_is_reported_not_downloaded` (C26), `test_cli_hf_scan_uninspected_format` (C29) | Limit by design |
 
 ## Chat templates
 

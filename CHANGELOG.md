@@ -8,26 +8,6 @@ Every PR adds a line under Unreleased.
 
 ## [Unreleased]
 
-### Fixed
-- `aegis fuzz --hf-config` builds the class named in the config's `architectures` instead of failing
-  with "has no attribute 'from_config'" (#58).
-
-### Changed
-- `Cargo.lock` is committed, so release wheels build from the same pinned Rust dependencies every time, and the CI `rust` job runs with `--locked`, so a stale lockfile fails CI.
-
-### Security
-- pyo3 upgraded from 0.23.5 to 0.30.1, past RUSTSEC-2025-0020 (buffer overflow risk in `PyString::from_object`) and RUSTSEC-2026-0177 (missing `Sync` bound on `PyCFunction::new_closure`). Aegis calls neither API directly. rustix moves to 1.1.6 (RUSTSEC-2026-0486, unsound). `cargo audit` now reports no vulnerabilities. No Rust source changed, so the rules fingerprint and claim C10 are unchanged.
-- The `fuzzer` extra requires PyTorch 2.6 or later (was 2.0). Before 2.6, `torch.load(weights_only=True)`, which `aegis fuzz` uses on untrusted state dicts, could still run code from the file (CVE-2025-32434). If an older PyTorch is installed anyway, `aegis fuzz` refuses to load a non-safetensors file (exit 2) instead of calling `torch.load` on it.
-- `aegis fuzz` exit codes follow the `aegis scan` contract: `0` when no layer spikes, `1` when a trojan is suspected (it used to exit `0`), and `2` when the model cannot be loaded or fuzzed (it used to exit `1`). A CI job can now gate on a fuzzing result and tell an error from a detection; an `--output-json` path that cannot be written is also exit `2`. Claim C32 (#66).
-- Calibration re-run from the pinned lock under the `packed_entropy` rule (rules fingerprint `746da4a5e41f8a6a`), with Qwen/Qwen3-0.6B-FP8 added as a second FP8 model: all 55 safetensors models, 14 MLX models and 14 GGUF files resolved (`unresolved: 0`). No clean packed tensor is flagged in any of the five formats (P3). C10 is claimed over 55 safetensors models: 1 of 55 (the accepted DETR tensor), 0 of 14 MLX, 0 of 14 GGUF files (#32).
-- Calibration re-run from the pinned lock under the current rules: all 54 safetensors models, 14 MLX models and 14 GGUF files resolved (`unresolved: 0`), including the five that failed to download before. C10 is claimed again over the full set: 1 of 54 safetensors models (the accepted DETR tensor), 0 of 14 MLX, 0 of 14 GGUF files (#48).
-- Calibration report counts each failed file separately (two failed files from one repo were collapsed into one) and names the file; `summary()` gains `unresolved_total`, which includes lock-level failures. `scripts/claims.py` now reports a problem for C10 while anything is unresolved, so a failed model can no longer shrink the claimed set unnoticed (#48).
-- Calibration (`benchmarks/calibrate.py`): a download or network error now makes a repo unresolved and is shown in the report and in `summary()`; before, it was logged as skipped and the report said `unresolved: 0`. Unresolved repos are retried on every run, and "skipped" now means only that the repo has nothing to scan at the pinned revision (#48).
-- float16 tensors use their own exponent-lane threshold, 7.2 (`--exponent-threshold-f16`); float32
-  and bfloat16 keep 6.5. This clears the 37 float16 attention-bias false positives found in
-  calibration (docs/calibration.md, P1). The low-plane floor stays at 7.5, and the one DETR tensor
-  below it is recorded as an accepted false positive (P2).
-
 ### Added
 - `packed_entropy` rule (AEGIS-T007, high): measures the entropy of the unpacked values of GPTQ (4/8-bit), AWQ 4-bit, bitsandbytes 4-bit and FP8 tensors of at least 100,000 values and flags near-uniform ones. Limits are 3.60 (GPTQ int4), 3.97 (AWQ int4 and bitsandbytes 4-bit), 7.70 (GPTQ int8) and 7.20 (FP8), from calibration over 11 quantized models (P3). AWQ is reported as its own format, `awq_int4`, because its clean values run higher than GPTQ's. A payload of about 10% of a 4-bit tensor evades the rule (L04). GPTQ and AWQ tensors are judged only when the repo's quantization config sits next to the weights (T42, L04); a tensor the config declares packed that cannot be unpacked is flagged `unreadable`. The Rust core's default limits are checked against `aegis/thresholds.py`, and `aegis/packedformat.py` is part of the rules fingerprint (#32).
 - Backdoor detection evaluation (`benchmarks/backdoor_eval.py`, report in docs/backdoor_eval.md, data in benchmarks/results/backdoor_eval.json): 16 CIFAR-10 models (4 clean twins, plus badnets, blended, wanet and clean_label with 3 seeds each). Of the 6 attacks that implanted (attack success rate of 80% or more), the Aegis fuzzer flagged 5 and ART Neural Cleanse flagged 6. On the 4 clean twins the fuzzer flagged all 4 and Neural Cleanse flagged none, so at the default threshold of 4.0 the fuzzer does not separate clean models from backdoored ones: T15 and T16 are now `limit` in the threat matrix, with claim L05. The benchmark restores the learning rate that ART 1.20.1 on Keras 3 zeroes between classes, without which Neural Cleanse optimised nothing. Runtimes are reported as mean and median, with slow runs listed. Sample sizes are small. No detection rule or threshold changed (#33).
@@ -56,10 +36,35 @@ Every PR adds a line under Unreleased.
   repository-level requirements (such as `trust_remote_code`) once per repository.
 
 ### Changed
+- `Cargo.lock` is committed, so release wheels build from the same pinned Rust dependencies every time, and the CI `rust` job runs with `--locked`, so a stale lockfile fails CI.
+- Documentation checked against the code base: the README lists every tensor rule, every module and the current documents (design-history documents labelled); SECURITY.md states what Aegis guarantees while it checks a file; the threat matrix gives the two duplicated IDs (T34, T35 in section E) new IDs T43 and T44 and adds rows for credentials in metadata (T45) and `hf://` checks (T46, T47); RESEARCH_COMPENDIUM.md marks unmeasured performance figures as not measured and describes the bit-plane, entropy and Benford rules as implemented; TEAM_PLAN.md records the sprint outcome; CONTRIBUTING.md, DECISIONS.md and KNOWN_BYPASSES.md are brought up to date.
+- `aegis fuzz` exit codes follow the `aegis scan` contract: `0` when no layer spikes, `1` when a trojan is suspected (it used to exit `0`), and `2` when the model cannot be loaded or fuzzed (it used to exit `1`). A CI job can now gate on a fuzzing result and tell an error from a detection; an `--output-json` path that cannot be written is also exit `2`. Claim C32 (#66).
+- Calibration re-run from the pinned lock under the `packed_entropy` rule (rules fingerprint `746da4a5e41f8a6a`), with Qwen/Qwen3-0.6B-FP8 added as a second FP8 model: all 55 safetensors models, 14 MLX models and 14 GGUF files resolved (`unresolved: 0`). No clean packed tensor is flagged in any of the five formats (P3). C10 is claimed over 55 safetensors models: 1 of 55 (the accepted DETR tensor), 0 of 14 MLX, 0 of 14 GGUF files (#32).
+- Calibration re-run from the pinned lock under the current rules: all 54 safetensors models, 14 MLX models and 14 GGUF files resolved (`unresolved: 0`), including the five that failed to download before. C10 is claimed again over the full set: 1 of 54 safetensors models (the accepted DETR tensor), 0 of 14 MLX, 0 of 14 GGUF files (#48).
+- Calibration report counts each failed file separately (two failed files from one repo were collapsed into one) and names the file; `summary()` gains `unresolved_total`, which includes lock-level failures. `scripts/claims.py` now reports a problem for C10 while anything is unresolved, so a failed model can no longer shrink the claimed set unnoticed (#48).
+- Calibration (`benchmarks/calibrate.py`): a download or network error now makes a repo unresolved and is shown in the report and in `summary()`; before, it was logged as skipped and the report said `unresolved: 0`. Unresolved repos are retried on every run, and "skipped" now means only that the repo has nothing to scan at the pinned revision (#48).
+- float16 tensors use their own exponent-lane threshold, 7.2 (`--exponent-threshold-f16`); float32
+  and bfloat16 keep 6.5. This clears the 37 float16 attention-bias false positives found in
+  calibration (docs/calibration.md, P1). The low-plane floor stays at 7.5, and the one DETR tensor
+  below it is recorded as an accepted false positive (P2).
 - `benchmarks/disarm_impact.py` imports `torch` and `transformers` inside functions rather than at
   module level, so `scripts/claims.py` runs without PyTorch (#37).
 
+### Fixed
+- `aegis fuzz --hf-config` builds the class named in the config's `architectures` instead of failing
+  with "has no attribute 'from_config'" (#58).
+- `aegis fuzz` refuses an unsupported file before asking for PyTorch.
+- `fuzz_model` raises a clear error when given neither an input shape nor a vocabulary size.
+- The `engines` extra installs on every supported Python: Fickling 0.1.12 gets the
+  `typing_extensions` it imports on Python 3.10, 3.11+ gets Fickling 0.1.13, and ModelScan is
+  skipped on Python 3.13+, where it has no release. The README says which engines install where,
+  how to install PyTorch and `transformers` for fuzzing, and that `--hf-config` is broken (#58) (#39).
+- Research citations match their sources: EvilModel's "within 1% accuracy loss", StegoNet's
+  "no service quality degradation", and a BadNets reference (arXiv:1708.06733) (#39).
+
 ### Security
+- pyo3 upgraded from 0.23.5 to 0.30.1, past RUSTSEC-2025-0020 (buffer overflow risk in `PyString::from_object`) and RUSTSEC-2026-0177 (missing `Sync` bound on `PyCFunction::new_closure`). Aegis calls neither API directly. rustix moves to 1.1.6 (RUSTSEC-2026-0486, unsound). `cargo audit` now reports no vulnerabilities. No Rust source changed, so the rules fingerprint and claim C10 are unchanged.
+- The `fuzzer` extra requires PyTorch 2.6 or later (was 2.0). Before 2.6, `torch.load(weights_only=True)`, which `aegis fuzz` uses on untrusted state dicts, could still run code from the file (CVE-2025-32434). If an older PyTorch is installed anyway, `aegis fuzz` refuses to load a non-safetensors file (exit 2) instead of calling `torch.load` on it.
 - Safetensors scans pool small F32, F16 and BF16 tensors by dtype and apply the existing tensor
   rules once each pool reaches 256 elements. Findings name the contributing tensors. Small GGUF
   tensors are not pooled yet: a known limit (L03) with a strict-xfail test (#38).
@@ -79,16 +84,6 @@ Every PR adds a line under Unreleased.
   was treated. Before, a failure part-way through left a file under the "disarmed" name; for GGUF
   it was a full copy in which some tensors were never disarmed, and a failure could also replace an
   earlier good output.
-
-### Fixed
-- `aegis fuzz` refuses an unsupported file before asking for PyTorch.
-- `fuzz_model` raises a clear error when given neither an input shape nor a vocabulary size.
-- The `engines` extra installs on every supported Python: Fickling 0.1.12 gets the
-  `typing_extensions` it imports on Python 3.10, 3.11+ gets Fickling 0.1.13, and ModelScan is
-  skipped on Python 3.13+, where it has no release. The README says which engines install where,
-  how to install PyTorch and `transformers` for fuzzing, and that `--hf-config` is broken (#58) (#39).
-- Research citations match their sources: EvilModel's "within 1% accuracy loss", StegoNet's
-  "no service quality degradation", and a BadNets reference (arXiv:1708.06733) (#39).
 
 ## [0.1.0] - unreleased
 

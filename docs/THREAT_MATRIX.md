@@ -64,6 +64,7 @@ catches them.
 | T06 | Bit channel in header whitespace | Covert channel | More than 16 bytes of unexplained slack | Header | `strip` | tested |
 | T07 | Oversized tensor name | Covert channel | Name > 256 bytes | Tensor name | `quarantine` | tested |
 | T09 | Truncated or corrupt file | Parser confusion | Library rejects; scan fails loudly | File | `refuse` | tested |
+| T45 | Credential (API key, token or private key) left in safetensors or GGUF metadata | Accidental leak by the publisher | Known credential patterns in metadata values; shown masked (C18, `test_leaked_token_in_metadata_is_reported_masked`) | Metadata key | inspect | tested |
 
 The safetensors library itself rejects trailing bytes and overlapping offsets. Both were
 probed and confirmed.
@@ -112,8 +113,8 @@ Tensor statistics for these formats come from the same Rust rules as safetensors
 | ID | Threat | Precedent | Detected by | Pinpoints | Treatment | Status |
 |---|---|---|---|---|---|---|
 | T26 | Jinja template injection in a GGUF chat template | CVE-2024-34359 (llama-cpp-python) | Template parsed with Jinja's parser; every attribute and item lookup must be a harmless literal or user data | Metadata key + line | `refuse` | tested |
-| T34 | Template injection written to evade the check: names built at render time, hidden in variables, namespaces or macro arguments, reached through `attr`/`map`/`str.format`, or taken from `eos_token` | Attacker who knows the rules | Lookup keys traced through assignments; names built from template literals or model-supplied variables are flagged | Metadata key + line | `refuse` | tested |
-| T35 | Template that loads other templates or does not parse | Analysis evasion | Reported as unverifiable | Metadata key | inspect | tested |
+| T43 | Template injection written to evade the check: names built at render time, hidden in variables, namespaces or macro arguments, reached through `attr`/`map`/`str.format`, or taken from `eos_token` | Attacker who knows the rules | Lookup keys traced through assignments; names built from template literals or model-supplied variables are flagged | Metadata key + line | `refuse` | tested |
+| T44 | Template that loads other templates or does not parse | Analysis evasion | Reported as unverifiable | Metadata key | inspect | tested |
 | T27 | Overwritten float tensor in a GGUF file | Weight steganography | Tensor rules on F32/F16/BF16/F64 tensors | Tensor name | `quarantine` | tested |
 | T28 | Malformed or truncated GGUF | Parser confusion | Bounds-checked parse; reported as a finding | File | inspect | tested |
 | T29 | Keras `Lambda` layer carrying Python bytecode | Keras code execution on load without safe_mode | Config JSON walk | Layer name | `refuse` | tested |
@@ -126,6 +127,16 @@ Limits:
 - Quantized GGUF tensors (Q4/Q5/Q8/K-quants) are packed blocks, so the float rules do not apply to them and they are skipped.
 - ONNX files are recognised by the `.onnx` extension plus their protobuf header, because ONNX has no magic number.
 - Template checks parse the template and never render it. They are conservative: a lookup key built from template literals is flagged even when the result is harmless. Runtimes that render with their own engine (llama.cpp's C++ Jinja implementation, Ollama's Go templates) are not exposed to Python escapes, but a file is judged by the most permissive loader that might open it.
+
+## G. Before download (`aegis scan hf://`)
+
+Only headers and metadata are read, with HTTP range requests; tensor data and pickles are not
+inspected remotely (KNOWN_BYPASSES, "Scanning before download").
+
+| ID | Threat | Precedent | Detected by | Pinpoints | Treatment | Status |
+|---|---|---|---|---|---|---|
+| T46 | Repository that needs `trust_remote_code=True` (custom Python code or `auto_map`) | Code execution when the model is loaded with transformers | Python files in the repository, or `auto_map` in the model config the Hub API reports, checked once per repository (C30, `test_cli_hf_scan_trust_remote_code_once_per_repo`) | Repository | inspect | tested |
+| T47 | Jinja template injection in a remote GGUF, found before download | CVE-2024-34359 | GGUF header fetched with growing range requests up to 64 MB, then the T26 checks (C27, `test_gguf_template_injection_found_from_header_only`) | Metadata key | `refuse` | tested |
 
 ## F. Out of scope for a weights-and-container scanner
 

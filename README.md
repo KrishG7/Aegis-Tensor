@@ -114,8 +114,9 @@ Aegis resolves the revision to a pinned commit SHA and inspects files using HTTP
 
 The scanner is chosen from each file's leading bytes, never its extension. What each format gets:
 
-- **safetensors**: tensor rules on every float tensor, plus header checks (oversized `__metadata__`,
-  whitespace in the header, oversized tensor names, credentials).
+- **safetensors**: tensor rules on every float tensor, the packed-value rule on quantized tensors
+  (GPTQ, AWQ, bitsandbytes 4-bit and FP8), plus header checks (oversized `__metadata__`, whitespace
+  in the header, oversized tensor names, credentials).
 - **GGUF**: chat templates are parsed with Jinja's parser, never rendered, and every attribute and item
   lookup is traced. F32/F16/BF16 tensors get the tensor rules. Metadata is checked for credentials.
 - **PyTorch and other pickles** (raw, zip, legacy tar, numpy, 7z): the pickle stack and memo are simulated
@@ -123,11 +124,19 @@ The scanner is chosen from each file's leading bytes, never its extension. What 
 - **Keras** (`.keras`, HDF5) and **ONNX**: `Lambda` layers, custom objects, external-data paths and custom
   operators are flagged, and unquantized tensors get the tensor rules.
 
-The tensor rules flag three things:
+The tensor rules flag:
 - float values that were overwritten (a near-uniform sign/exponent byte lane, non-finite or implausibly
   large values);
 - structured data in the least significant mantissa bits;
-- whole-tensor entropy above `--entropy-threshold`.
+- whole-tensor entropy above `--entropy-threshold`;
+- packed quantized weights whose unpacked values are near-uniform (GPTQ and AWQ need the repo's
+  `quantize_config.json` or `config.json` next to the weights; see L04);
+- in safetensors, a payload split across float tensors of fewer than 256 elements, which are pooled
+  by dtype and checked together (C22);
+- optionally, a Benford's-law deviation (`--benford-threshold`, off by default).
+
+Each finding has a rule ID (`AEGIS-T002` and so on); the full list is `RULES` in
+[`aegis/findings.py`](aegis/findings.py).
 
 The thresholds are in [`aegis/thresholds.py`](aegis/thresholds.py), and their false-positive rates on
 public models are in [docs/calibration.md](docs/calibration.md).
@@ -220,22 +229,32 @@ red-teaming tool such as garak or PyRIT. Data poisoning needs the training pipel
 
 | Part | What it does |
 |---|---|
-| Rust core (`src/lib.rs`, `aegis_core`) | Memory-maps safetensors files and computes the tensor statistics in parallel (rayon). Exposed to Python with PyO3 |
+| Rust core (`src/lib.rs`, `aegis_core`) | Memory-maps safetensors files and computes the tensor statistics in parallel (rayon), including unpacking quantized tensors. Exposed to Python with PyO3 |
+| `aegis/cli.py` | The `aegis` command: `scan`, `disarm`, `fuzz`, `report-bundle`, `doctor` |
+| `aegis/formatscan.py`, `aegis/secrets.py`, `aegis/packedformat.py` | safetensors header checks, credential detection, and which tensors are packed (from the repo config) |
 | `aegis/picklescan.py` | Static pickle and container analysis |
 | `aegis/modelformats.py`, `aegis/templatescan.py` | GGUF, Keras, ONNX scanners and chat-template analysis |
+| `aegis/hub.py` | `hf://` scanning with HTTP range requests, before download |
 | `aegis/disarm.py` | Bit rounding for safetensors and GGUF |
-| `aegis/findings.py`, `aegis/verdict.py` | Findings schema, SARIF, verdicts, ATLAS and OWASP references |
+| `aegis/thresholds.py`, `aegis/severity.py` | Default thresholds, rule severities and exit codes |
+| `aegis/findings.py`, `aegis/verdict.py`, `aegis/atlas.py` | Findings schema, SARIF, verdicts, ATLAS and OWASP references |
 | `aegis/engines.py`, `aegis/bundle.py` | Optional engines and report bundles |
-| `aegis/fuzzer.py`, `aegis/modelload.py`, `aegis/sandbox.py` | Backdoor fuzzing and safe model loading |
-| `benchmarks/` | Calibration on public models, disarm quality impact, backdoor detection |
+| `aegis/fuzzer.py`, `aegis/modelload.py`, `aegis/sandbox.py`, `aegis/sandbox_worker.py` | Backdoor fuzzing and safe model loading |
+| `benchmarks/` | Calibration on public models, disarm quality impact, backdoor detection, and the rules fingerprint that ties results to the code |
+| `scripts/claims.py` | Checks the claims register against the README, the tests and the benchmark results |
 
 Further documents:
-- [Threat matrix](docs/THREAT_MATRIX.md)
+- [Threat matrix](docs/THREAT_MATRIX.md): every threat, how it is detected, and its test
+- [Known bypasses and limits](docs/KNOWN_BYPASSES.md)
+- [Design decisions](docs/DECISIONS.md)
+- Benchmarks: [calibration](docs/calibration.md), [disarm quality impact](docs/disarm_impact.md),
+  [backdoor detection](docs/backdoor_eval.md)
+- [Fuzzing safety](docs/FUZZ_SAFETY.md)
 - [Research compendium](docs/RESEARCH_COMPENDIUM.md)
-- [Requirements](docs/REQUIREMENTS.md)
-- [Architecture specification](docs/ARCHITECTURE.md)
-- [Phases](docs/PHASES.md)
-- [Team allocation](docs/TEAM_ALLOCATION.md)
+- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
+- Design history (earlier plans, kept for the record): [requirements](docs/REQUIREMENTS.md),
+  [architecture](docs/ARCHITECTURE.md), [tech stack](docs/TECH_STACK.md), [phases](docs/PHASES.md),
+  [team allocation](docs/TEAM_ALLOCATION.md), [team plan](docs/TEAM_PLAN.md)
 
 ## 👥 Engineering team
 

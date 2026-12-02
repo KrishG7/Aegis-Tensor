@@ -18,11 +18,36 @@ Useful reports include:
 
 Reproductions must be benign. For example, a payload should only create a marker file. We
 aim to acknowledge reports within 7 days and to agree on a disclosure date with you. Only the
-latest release on `main` receives fixes.
+latest release, and `main`, receive fixes.
 
 The rules are public, so we assume attackers know every threshold. A bypass that keeps a
 payload just under a threshold is a valid report. It is also the reason `aegis disarm` is the
 recommended treatment even when a scan finds nothing (see below).
+
+## What Aegis guarantees while it checks a file
+
+Scanning an untrusted file must not itself be the attack. These hold for every command, and
+each is enforced by tests (claims C01, C12 and C13 in the README):
+
+- **`aegis scan` never runs code from the file.** Pickles are simulated opcode by opcode and
+  never unpickled. GGUF chat templates are parsed with Jinja's parser and never rendered. Keras
+  and ONNX files are read as data, and nothing in them is imported. The scanner is chosen from
+  the file's leading bytes, so a renamed file cannot pick a weaker check.
+- **No network, except where you ask for it.** `aegis scan` on local files, `aegis disarm` and
+  `aegis report-bundle` make no network requests. `aegis scan hf://...` reads only file headers
+  with HTTP range requests and never downloads weights or pickles. `aegis fuzz --hf-config`
+  downloads only the model's `config.json`, with `trust_remote_code=False`.
+- **Nothing is sent anywhere.** Aegis never reports a file; `aegis report-bundle` writes a folder
+  for you to review.
+- **`aegis disarm` never modifies its input.** It writes a new file and refuses a destination
+  equal to the source.
+- **`aegis fuzz` runs no code from the file by default.** Weights are loaded as plain tensors into
+  an architecture you supply. A pickled module is refused unless you pass `--trust-pickle`; then
+  it is unpickled only in a sandboxed child process with no network, and refused outright if no
+  sandbox is available. [docs/FUZZ_SAFETY.md](docs/FUZZ_SAFETY.md) lists what that sandbox does
+  not stop.
+- **A clean result is never called safe.** The best verdict is NO KNOWN FINDINGS, and what Aegis
+  cannot detect is listed in [docs/KNOWN_BYPASSES.md](docs/KNOWN_BYPASSES.md).
 
 ## What a scan result means
 
