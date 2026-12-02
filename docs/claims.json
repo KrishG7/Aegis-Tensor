@@ -209,7 +209,7 @@
     {
       "id": "L04",
       "kind": "limit",
-      "text": "A payload covering about 10% of a packed 4-bit tensor stays under the packed-entropy threshold and is not detected, because the entropy is measured over the whole tensor. The AWQ and bitsandbytes 4-bit limits sit 0.06 and 0.08 bits above clean models; for bitsandbytes NF4 this is inherent, because its levels are chosen so that clean weights fill them evenly. GPTQ and AWQ tensors are judged only when the repo's quantize_config.json or config.json sits next to the weights and gives a calibrated width; without it, and for 2- or 3-bit GPTQ and 2- or 8-bit AWQ, the packed rule does not run."
+      "text": "A payload covering about 10% of a packed 4-bit tensor stays under the packed-entropy threshold and is not detected, because the entropy is measured over the whole tensor. The AWQ and bitsandbytes 4-bit limits sit 0.06 and 0.08 bits above clean models; for bitsandbytes NF4 this is inherent, because its levels are chosen so that clean weights fill them evenly. GPTQ and AWQ tensors are judged only when the repo's quantize_config.json or config.json sits next to the weights and gives a calibrated width; without it, and for 2- or 3-bit GPTQ and 2- or 8-bit AWQ, the packed rule does not run. MLX quantized weights are not unpacked at all."
     },
     {
       "id": "L05",

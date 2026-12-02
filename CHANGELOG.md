@@ -8,6 +8,9 @@ Every PR adds a line under Unreleased.
 
 ## [Unreleased]
 
+### Added
+- Known gap recorded: the packed rule does not unpack MLX quantized weights, so a payload in part of one raises no finding (a whole-weight payload is still flagged by AEGIS-T001). Threat matrix T49, KNOWN_BYPASSES.md, limit L04, and a strict-xfail test.
+
 ### Fixed
 - `aegis disarm` exits `2` when it cannot write the disarmed copy (it used to exit `1`, the code for findings), and a destination it cannot write or an input it cannot read is an error message instead of a traceback. Claim C36.
 - `aegis scan --output-json` to a path that cannot be written exits `2` with a message instead of a traceback.
