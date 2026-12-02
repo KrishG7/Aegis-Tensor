@@ -6,6 +6,32 @@ of truth; if an issue and this file disagree, fix the file and the issue togethe
 
 Every due date is end of day, IST.
 
+## Outcome (status on 2 December 2026)
+
+The plan below is kept as written. This section records what was delivered, where, and where the
+result differs from the plan. The tracker is issue #41.
+
+| Item | Issue | Delivered in | Differences from the plan |
+|---|---|---|---|
+| K0 quality gates and branch protection | #27 | #21 | None |
+| K1 runtime callables, every legacy tar pickle | #28 | #22, #23, #25 | The tests have other names: `test_calling_the_result_of_a_call_is_critical`, `test_runtime_callable_stored_in_the_memo_is_still_tracked`, `test_payload_inside_an_embedded_storage_pickle_is_found` (C21), `test_payload_in_a_later_storage_descriptor_is_found` and `test_payload_in_a_later_tensor_record_is_found` (T36) |
+| K2 known bypasses and disarm guarantee | #29 | #26 | Generating evasive payloads was dropped; K2 is docs/KNOWN_BYPASSES.md plus the disarm guarantee tests |
+| D1 calibration false positives, C10 | #31 | #47 | None |
+| D1b download errors count as unresolved | #48 | #54, #61, #62 | Added during the sprint |
+| D2 packed quantized tensors | #32 | #60, #63 | AWQ became its own format (`awq_int4`, limit 3.97) and GPTQ int4 got 3.60. One parametrized test, `test_payload_in_packed_tensor_is_flagged`, replaces the per-format tests. Known gaps T41 and T42 (L04) |
+| D3 backdoor benchmark | #33 | #64 | The result became limit L05: the fuzzer flagged every clean CIFAR-10 model |
+| D4 calibration over 3 GB | #34 | — | **Open, moved out of v0.2.0.** C10 was re-claimed under the final rules in #63, so the release does not wait for it |
+| A1 `aegis scan hf://` | #35 | #42, #43 | The module is `aegis/hub.py`, not `aegis/hf_inspector.py` |
+| A2 release workflow | #36 | #44 | None |
+| A3 CHANGELOG history, claims tooling tests | #37 | #45 | None |
+| H1 tiny-tensor pooling (T19) | #38 | #56, #57 | Closing the safetensors gap retired limit L02; the GGUF part is L03 and T19b |
+| H2 documentation drift and citations | #39 | #55, #59 | None |
+| H3 fresh install and example Action | #40 | #68 (workflow and test) | Reassigned to Krish. The timing run and the throwaway-repo Action run are still to do |
+| K3 release | #30 | — | Open |
+| Fuzz fixes found on the way | #58, #66 | #65, #67 | `--hf-config` builds the named class; `aegis fuzz` exit codes 0/1/2 (C32) |
+
+Names in the plan that do not exist in the code base are planned names, superseded as listed above.
+
 ## Team
 
 | Who | GitHub | Role this sprint | Reviews |

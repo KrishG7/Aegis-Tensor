@@ -32,13 +32,18 @@ by whether it helps answer that question for a file a user is about to load (REA
 
 The scanner is chosen from a file's leading bytes, never its extension:
 
-- **safetensors** (including MLX): tensor rules on float tensors, header checks, credentials.
+- **safetensors** (including MLX): tensor rules on float tensors, the packed-value rule on GPTQ,
+  AWQ, bitsandbytes 4-bit and FP8 tensors (format from the repo's quantization config or the FP8
+  dtype), small float tensors pooled by dtype, header checks, credentials.
 - **GGUF:** chat templates parsed (never rendered) with every attribute and item lookup traced;
   F32/F16/BF16 tensor rules; metadata credentials.
 - **PyTorch and other pickles** (raw, zip, legacy tar, numpy, 7z): the pickle stack and memo are
   simulated statically and imports checked against an allowlist. Nothing is unpickled.
 - **Keras** (`.keras`, HDF5) and **ONNX:** `Lambda` layers, custom objects, external-data paths and
   custom operators; unquantized tensors get the tensor rules.
+- **Before download** (`aegis scan hf://org/repo[@revision]`, `aegis/hub.py`): safetensors and GGUF
+  headers are read with HTTP range requests, the revision is pinned to a commit, pickles are
+  reported as needing a full download, and `trust_remote_code` repositories are flagged.
 
 ## D5. Verdicts and exit codes
 

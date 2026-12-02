@@ -4,6 +4,13 @@
 *Project: Aegis-Tensor | Security Research Group*  
 *Date: September 2026*
 
+> **How to read this document.** It is a literature review written before the v0.2.0 sprint. The
+> cited research is checked against its sources (#55). Statements about *Aegis itself* were
+> corrected on 2 December 2026 to match the code; where the original text gave a figure nobody
+> has measured, it now says so. For what Aegis actually does, the sources of truth are the
+> README claims table, [THREAT_MATRIX.md](THREAT_MATRIX.md), `aegis/thresholds.py` and
+> [calibration.md](calibration.md).
+
 ---
 
 ## Abstract
@@ -132,6 +139,12 @@ Information Entropy Thresholds:
    Sparse / Pruned Matrices          Clean Weights       Alert! Stego Payload
 ```
 
+In Aegis this is the whole-tensor (pooled) entropy rule, `AEGIS-T001`, with a default threshold
+of 7.92 bits per byte (`aegis/thresholds.py`). The 5.4–7.4 band above is from the literature; the
+measured values on 55 public models are in [calibration.md](calibration.md) (for example, BF16
+tensors: p99 6.33, maximum 6.47). Overwritten float values are caught more reliably by the
+sign/exponent byte-lane and out-of-range rules (`AEGIS-T002`, `AEGIS-T003`).
+
 #### 2.4.2 Bit-Plane Slicing & Mantissa Entropy Divergence
 While full-tensor entropy can detect large naive payload replacements, sophisticated attackers embed malware exclusively within the lowest bits of the mantissa.
 
@@ -140,9 +153,15 @@ For each 32-bit float $w_j$, extract the $k$-th bit of the mantissa:
 
 $$b_j^{(k)} = \left(\text{as\_uint32}(w_j) \gg k\right) \ \& \ 1, \quad k \in \{0, 1, 2\}$$
 
-Concatenate $b^{(k)}$ into byte blocks $B^{(k)}$ and compute $H(B^{(k)})$:
-- In clean weights, even low mantissa bits retain physical correlation with the gradient optimization trajectory ($H(B^{(0)}) \approx 7.2 - 7.6$).
-- In steganographic models, $H(B^{(0)})$ jumps sharply to **$> 7.99$**, exposing the injection.
+Concatenate $b^{(k)}$ into byte blocks $B^{(k)}$ and compute $H(B^{(k)})$. What Aegis implements
+(`AEGIS-T004`, `src/lib.rs`) and what it measured:
+- In clean trained weights the lowest mantissa bits are close to random, so $H(B^{(k)})$ is about
+  **8 bits**.
+- **Structured** data hidden there (text, code, an unencrypted file) *lowers* that entropy. Aegis
+  flags a low bit plane below the floor of **7.5 bits** (`plane` in `aegis/thresholds.py`; T01, C06).
+- **Random or encrypted** data hidden there looks exactly like clean low bits, so no statistic can
+  detect it (limit L01, T02). That is why `aegis disarm`, which rounds those bits away, is
+  recommended for every file.
 
 #### 2.4.3 Benford's Law & Mean Absolute Deviation (MAD)
 Frank Benford observed that in naturally occurring numerical datasets spanning multiple orders of magnitude, the first significant digit $d \in \{1, 2, \dots, 9\}$ follows a logarithmic frequency curve:
@@ -173,6 +192,10 @@ Where:
 **Conformance Bands for Deep Learning Weights:**
 - **$\text{MAD} \le 0.012$:** Close conformity (Natural trained weights).
 - **$0.012 < \text{MAD} < 0.025$:** Acceptable conformity.
+
+In Aegis, Benford's MAD is computed for every tensor but flags nothing by default (`AEGIS-T005`,
+severity low, enabled only with `--benford-threshold`), because it is noisy on small tensors. The
+bands above come from the literature and were not calibrated for Aegis.
 - **$\text{MAD} \ge 0.035$:** Non-conformity anomaly (indicates synthetic payload interleaving or unnatural weight perturbation).
 
 ---
@@ -269,6 +292,10 @@ To discover latent activation spikes without knowing the adversary's exact trigg
 2. **Variance Sweeps:** Sweeps Gaussian noise distributions across diverse standard deviations ($\sigma \in [0.1, 10.0]$) to find resonant frequency responses.
 3. **Sparse Patch & Impulse Masks:** Injects localized, high-energy spatial impulses (BadNets-style triggers) across tensor dimensions.
 
+For text models, a fourth generator perturbs token IDs (`generate_token_perturbations` in
+`aegis/fuzzer.py`). On trained CIFAR-10 models the fuzzer flagged every clean model, so a flag is
+not evidence of a backdoor (limit L05, [backdoor_eval.md](backdoor_eval.md)).
+
 ---
 
 ## 4. Part III: Model Serialization Formats & Systems Architecture
@@ -324,8 +351,9 @@ Aegis-Tensor utilizes the POSIX `mmap()` syscall via the Rust `memmap2` crate:
 ```
 
 - **Mechanism:** `mmap()` creates a direct mapping between the process virtual address space and the file on disk. The operating system page cache lazily pages in 4 KB memory pages on-demand as byte slices are traversed.
-- **Memory Footprint:** Resident Set Size (RSS) remains **$< 250 \text{ MB}$** regardless of whether the model is 100 MB or 100 GB.
-- **Latency:** Reading directly from the OS page cache saturates NVMe SSD read speeds ($3.5 - 7.0 \text{ GB/sec}$).
+- **Memory footprint:** because tensors are read through the mapping, memory use is expected to
+  track the largest tensor being analysed rather than the file size. **Not yet measured:** peak
+  memory and scan time against model size are the open work of issue #34 (D4).
 
 ---
 
@@ -334,25 +362,15 @@ Aegis-Tensor utilizes the POSIX `mmap()` syscall via the Rust `memmap2` crate:
 Modern models contain hundreds of individual weight tensors (`model.layers.0.self_attn.q_proj.weight`, etc.).
 Aegis-Tensor dispatches tensor analysis across all available physical CPU cores using Rayon's work-stealing thread pool:
 
-```rust
-// Parallel execution flow in src/lib.rs
-let results: Vec<TensorScanResult> = tensor_names
-    .par_iter()
-    .filter_map(|name| {
-        let tensor_view = tensors.tensor(name).ok()?;
-        let data_bytes = tensor_view.data(); // Zero-copy &[u8]
-        let entropy = shannon_entropy_bytes(data_bytes);
-        let benford_mad = calculate_benford_mad_slice(data_floats);
-        ...
-    })
-    .collect();
-```
+In `scan_safetensors` (`src/lib.rs`), each tensor's byte slice is taken from the memory map and
+analysed with `par_iter()`; the results are then collected, and small float tensors are pooled by
+dtype.
 
-According to **Amdahl's Law**, because tensor parsing and statistical reduction are embarassingly parallel ($P \approx 0.98$):
+According to **Amdahl's Law**, if tensor analysis is almost entirely parallel ($P \approx 0.98$):
 
 $$S(N) = \frac{1}{(1 - P) + \frac{P}{N}} \approx \frac{1}{0.02 + \frac{0.98}{N}}$$
 
-On an 8-core CPU, scanning achieves an empirical **$\sim 6.8\times$ speedup** over single-threaded inspection.
+This is a theoretical bound (about 7× on 8 cores). Aegis's actual speedup has not been measured.
 
 ---
 
@@ -360,12 +378,12 @@ On an 8-core CPU, scanning achieves an empirical **$\sim 6.8\times$ speedup** ov
 
 | Feature / Metric | Traditional Antivirus (ClamAV, Defender) | Safetensors Built-in Validator | Neural Cleanse (Wang et al.) | Aegis-Tensor (This Project) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Inspects Tensor Values** | ❌ No (treats as opaque data) | ❌ No (JSON header only) | ⚠️ Partial (reverse-engineers triggers) | ✅ **Yes (Byte-level & Bit-plane)** |
-| **Steganography Detection** | ❌ 0% detection (VirusTotal proof) | ❌ None | ❌ None | ✅ **Entropy + Benford's Law** |
-| **Trojan / Backdoor Detection** | ❌ None | ❌ None | ✅ Yes (Computationally heavy) | ✅ **$L_\infty$ Norm Hook Fuzzing** |
-| **RAM Footprint (7B Model)** | Exhausts RAM ($>14$ GB) | Minimal ($<100$ MB) | High ($>16$ GB GPU VRAM) | ✅ **$< 250$ MB (Zero-Copy mmap)** |
-| **Scanning Speed (7B Model)** | Minutes / Timeout | $< 1$ second | Hours (Optimization loop) | ✅ **$< 12$ seconds (NVMe / Rayon)** |
-| **Execution Dependency** | Requires file write | None | Requires PyTorch + GPU | ✅ **Pure Rust core + Python API** |
+| **Inspects Tensor Values** | ❌ No (treats as opaque data) | ❌ No (JSON header only) | ⚠️ Partial (reverse-engineers triggers) | ✅ **Yes (byte lanes, bit planes, unpacked quantized values)** |
+| **Steganography Detection** | ❌ Not designed for it | ❌ None | ❌ None | ⚠️ **Overwritten tensors and structured low-bit payloads (C05, C06); random low-bit payloads are undetectable (L01) and removed by `aegis disarm` (C09)** |
+| **Trojan / Backdoor Detection** | ❌ None | ❌ None | ✅ Yes (Computationally heavy) | ⚠️ **Activation-spike fuzzing; flags clean CIFAR-10 models too (L05)** |
+| **Pickle code execution** | — | ✅ Format has no code | ❌ None | ✅ **Static opcode simulation, never unpickled (C01–C03)** |
+| **Memory and speed on large models** | — | — | — | **Not yet measured (#34)** |
+| **Execution Dependency** | Requires file write | None | Requires PyTorch + GPU | ✅ **Rust core + Python CLI; PyTorch only for `aegis fuzz`** |
 
 ---
 
