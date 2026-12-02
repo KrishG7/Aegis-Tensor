@@ -7,7 +7,7 @@ depends on how the model is loaded. Prefer the paths at the top of this table.
 |---|---|---|
 | `.safetensors` + `--arch package.module:Class` | None. The file holds only tensors. | Not needed |
 | `.safetensors` + `--hf-config <repo or dir>` | None. `config.json` is read with `trust_remote_code=False`. | Not needed |
-| PyTorch state dict (`.pt`) + `--arch`/`--hf-config` | None. Loaded with `torch.load(weights_only=True)`. | Not needed |
+| PyTorch state dict (`.pt`) + `--arch`/`--hf-config` | None. Loaded with `torch.load(weights_only=True)`, which needs PyTorch 2.6 or later: earlier versions could still run code (CVE-2025-32434), so the `fuzzer` extra requires 2.6. | Not needed |
 | Pickled `nn.Module` + `--trust-pickle` | **All of it.** Unpickling runs the file's code. | Child process in a sandbox, see below |
 | Pickled `nn.Module` without `--trust-pickle` | None. The load is refused. | — |
 | TorchScript | None. Refused: PyTorch disallows forward hooks on TorchScript. | — |

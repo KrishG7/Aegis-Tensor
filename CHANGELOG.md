@@ -13,6 +13,11 @@ Every PR adds a line under Unreleased.
   with "has no attribute 'from_config'" (#58).
 
 ### Changed
+- `Cargo.lock` is committed, so release wheels build from the same pinned Rust dependencies every time, and the CI `rust` job runs with `--locked`, so a stale lockfile fails CI.
+
+### Security
+- pyo3 upgraded from 0.23.5 to 0.30.1, past RUSTSEC-2025-0020 (buffer overflow risk in `PyString::from_object`) and RUSTSEC-2026-0177 (missing `Sync` bound on `PyCFunction::new_closure`). Aegis calls neither API directly. rustix moves to 1.1.6 (RUSTSEC-2026-0486, unsound). `cargo audit` now reports no vulnerabilities. No Rust source changed, so the rules fingerprint and claim C10 are unchanged.
+- The `fuzzer` extra requires PyTorch 2.6 or later (was 2.0). Before 2.6, `torch.load(weights_only=True)`, which `aegis fuzz` uses on untrusted state dicts, could still run code from the file (CVE-2025-32434). If an older PyTorch is installed anyway, `aegis fuzz` refuses to load a non-safetensors file (exit 2) instead of calling `torch.load` on it.
 - `aegis fuzz` exit codes follow the `aegis scan` contract: `0` when no layer spikes, `1` when a trojan is suspected (it used to exit `0`), and `2` when the model cannot be loaded or fuzzed (it used to exit `1`). A CI job can now gate on a fuzzing result and tell an error from a detection; an `--output-json` path that cannot be written is also exit `2`. Claim C32 (#66).
 - Calibration re-run from the pinned lock under the `packed_entropy` rule (rules fingerprint `746da4a5e41f8a6a`), with Qwen/Qwen3-0.6B-FP8 added as a second FP8 model: all 55 safetensors models, 14 MLX models and 14 GGUF files resolved (`unresolved: 0`). No clean packed tensor is flagged in any of the five formats (P3). C10 is claimed over 55 safetensors models: 1 of 55 (the accepted DETR tensor), 0 of 14 MLX, 0 of 14 GGUF files (#32).
 - Calibration re-run from the pinned lock under the current rules: all 54 safetensors models, 14 MLX models and 14 GGUF files resolved (`unresolved: 0`), including the five that failed to download before. C10 is claimed again over the full set: 1 of 54 safetensors models (the accepted DETR tensor), 0 of 14 MLX, 0 of 14 GGUF files (#48).

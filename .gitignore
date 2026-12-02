@@ -32,10 +32,9 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-# Rust / Cargo
+# Rust / Cargo (Cargo.lock is committed: release wheels build from pinned dependencies)
 /target/
 **/*.rs.bk
-Cargo.lock
 
 # Virtual environments
 .env
