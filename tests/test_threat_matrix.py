@@ -582,3 +582,39 @@ def test_gptq_int4_has_its_own_limit_below_awq(tmp_path):
 def test_t41_small_payload_in_packed_tensor_is_flagged(tmp_path):
     rules, _ = _packed_findings(_packed_model(tmp_path, "gptq_int4", payload=0.10))
     assert rules == ["AEGIS-T007"]
+
+
+def _mlx_model(tmp_path: Path, payload: float) -> Path:
+    """An MLX 4-bit layer: `weight` is U32 words of eight 4-bit values with `scales` and `biases`
+    siblings, and config.json declares `quantization`, as mlx-community repos ship them."""
+    rng = np.random.default_rng(43)
+    values = _levels(rng, N_VALUES // 8 * 8, 7.5, 16 / 6, 15)
+    raw = bytearray(_pack_words(values, 4).tobytes())
+    n = int(len(raw) * payload)
+    raw[:n] = rng.integers(0, 256, n, dtype=np.uint8).tobytes()
+    groups = len(values) // 64
+    side = np.full(groups, 0.01, dtype=np.float16).tobytes()
+    (tmp_path / "config.json").write_text(json.dumps({"quantization": {"group_size": 64, "bits": 4}}))
+    return _write_raw(
+        tmp_path / "model.safetensors",
+        {
+            "layer.weight": ("U32", [len(raw) // 4], bytes(raw)),
+            "layer.scales": ("F16", [groups], side),
+            "layer.biases": ("F16", [groups], side),
+        },
+    )
+
+
+@needs_core
+@pytest.mark.claim("L04")
+@pytest.mark.xfail(strict=True, reason="known gap L04/T49: MLX quantized weights are not unpacked by the packed rule")
+def test_t49_half_overwritten_mlx_quantized_weight_is_flagged(tmp_path):
+    rules, _ = _packed_findings(_mlx_model(tmp_path, payload=0.5))
+    assert rules == ["AEGIS-T007"]
+
+
+@needs_core
+def test_clean_mlx_quantized_weight_raises_no_finding(tmp_path):
+    """The fixture is a realistic clean layer, so the gap test above fails only for the payload."""
+    result = runner.invoke(app, ["scan", str(_mlx_model(tmp_path, payload=0.0)), "--format", "json"])
+    assert json.loads(result.output)["files"][0]["findings"] == []
