@@ -36,6 +36,32 @@ def test_unpack_stats_reports_values_lanes_and_planes():
     assert len(stats.plane_one_fractions) == 4
 
 
+def test_awq_words_are_reported_as_their_own_format():
+    """AWQ packs int32 words like GPTQ, but its clean values run higher, so it has its own limit (P3)."""
+    words = np.array([0x76543210] * 4, dtype="<u4").tobytes()
+    gptq = aegis_core.unpack_stats("gptq", words, 4)
+    awq = aegis_core.unpack_stats("awq", words, 4)
+    assert awq.format == "awq_int4"
+    assert (awq.num_values, awq.value_entropy) == (gptq.num_values, gptq.value_entropy)
+
+
+def test_rust_default_packed_limits_match_the_python_defaults():
+    """The core applies its own defaults when no limits are passed; they must not drift from thresholds.py."""
+    from aegis.thresholds import DEFAULT_THRESHOLDS
+
+    assert aegis_core.default_packed_entropy_thresholds() == DEFAULT_THRESHOLDS["packed_entropy"]
+
+
+def test_a_declared_packed_tensor_that_cannot_be_unpacked_is_flagged_not_skipped(tmp_path):
+    """A `qweight` the config calls GPTQ but whose bytes are not whole int32 words must not slip past."""
+    path = tmp_path / "m.safetensors"
+    _write_safetensors(path, {"layer.qweight": ("U8", [6], bytes(6))})
+    [result] = aegis_core.scan_safetensors(str(path), packed_formats={"layer.qweight": ("gptq", 4)})
+    assert result.packed is None
+    assert result.rules == ["unreadable"]
+    assert "packed" in result.anomaly_reasons[0]
+
+
 def test_unpack_stats_rejects_unknown_format_and_width():
     with pytest.raises(ValueError, match="unknown packed format"):
         aegis_core.unpack_stats("nope", b"\0" * 8, 4)

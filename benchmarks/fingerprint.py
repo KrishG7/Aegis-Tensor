@@ -17,10 +17,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # What decides findings on safetensors and GGUF files: tensor rules (Rust), header rules,
-# the GGUF parser, template analysis and the default thresholds.
+# which tensors are packed, the GGUF parser, template analysis and the default thresholds.
 SCAN_SOURCES = [
     "src/lib.rs",
     "aegis/formatscan.py",
+    "aegis/packedformat.py",
     "aegis/modelformats.py",
     "aegis/templatescan.py",
     "aegis/thresholds.py",
