@@ -7,7 +7,7 @@ without loading them, and gives one verdict with a next step.
 import importlib.util
 from typing import Any
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 # Import compiled Rust core extension if available
 try:

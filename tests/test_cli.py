@@ -8,6 +8,7 @@ from unittest.mock import patch
 import pytest
 from typer.testing import CliRunner
 
+import aegis
 from aegis.cli import app, get_risk_badge
 from aegis.fuzzer import FuzzIterationReport, LayerActivationStat, TrojanScanReport
 
@@ -38,7 +39,7 @@ def test_cli_version():
     result = run_cli("--version")
     assert result.returncode == 0
     assert "Aegis-Tensor" in result.stdout
-    assert "0.1.0" in result.stdout
+    assert aegis.__version__ in result.stdout
 
 
 def test_cli_doctor():

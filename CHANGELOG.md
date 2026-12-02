@@ -8,6 +8,8 @@ Every PR adds a line under Unreleased.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
 ### Added
 - Performance benchmark (`benchmarks/performance.py`, report in docs/performance.md, data in benchmarks/results/performance.json): wall time and memory of `aegis scan` on synthetic safetensors files from 0.27 to 4.3 GB, Rust core throughput and multi-core speedup, startup time, `aegis disarm` on 1 GiB, three real models, and the bytes `hf://` checks download from a 15.2 GB, a 121 GB GGUF and a 145 GB repository. Results carry the rules fingerprint, so claim C34 goes stale when the scan code changes. The figures RESEARCH_COMPENDIUM.md marked as not measured now cite these results.
 - Detection comparison (`benchmarks/comparison.py`, report in docs/comparison.md, data in benchmarks/results/comparison.json): Aegis, picklescan 1.0.5, ModelScan 0.8.8 and Fickling 0.1.13 on the 30 benign attack samples of the test suite and 7 clean files, each tool scored only on the formats it supports and run with its optional extras. Aegis flagged 30 of 30 and no clean file; on the 23 pickle-based samples picklescan flagged 15, ModelScan 9 and Fickling 18 (Fickling also flagged a clean PyTorch checkpoint). Claim C35; its test re-runs Aegis on the corpus.
@@ -38,6 +40,7 @@ Every PR adds a line under Unreleased.
   repository-level requirements (such as `trust_remote_code`) once per repository.
 
 ### Changed
+- The example GitHub Action pins every action to a commit and installs Aegis-Tensor `v0.2.0` instead of `main`. The package description says what Aegis does. Tests check that the version agrees in `pyproject.toml`, `Cargo.toml`, `Cargo.lock` and `aegis/__init__.py`, that CHANGELOG.md has a dated section for it, and that the example Action stays pinned.
 - `import aegis` no longer imports PyTorch: the fuzzer names load on first use (PEP 562) and `TORCH_AVAILABLE` checks only that PyTorch is installed. Importing the CLI drops from 1.13 s and 173 MB to 0.17 s and 28 MB, so every `aegis scan` starts faster. `aegis fuzz` exits `2` with a message when PyTorch is installed but cannot be imported.
 - The example GitHub Action (`examples/github-actions/aegis-model-scan.yml`) also triggers on, and scans, `.gguf`, `.onnx`, `.keras` and `.h5` files; before, those were never passed to `aegis scan`. A test checks both the trigger paths and the changed-file filter (#40).
 - `Cargo.lock` is committed, so release wheels build from the same pinned Rust dependencies every time, and the CI `rust` job runs with `--locked`, so a stale lockfile fails CI.
@@ -91,7 +94,7 @@ Every PR adds a line under Unreleased.
   it was a full copy in which some tensors were never disarmed, and a failure could also replace an
   earlier good output.
 
-## [0.1.0] - unreleased
+## [0.1.0] - not released
 
 > **Note.** 0.1.0 was never tagged. This section records what was on `main` before the v0.2.0
 > sprint started (the first commit is 2026-09-08).
