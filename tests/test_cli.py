@@ -77,10 +77,10 @@ def test_cli_fuzz_help():
 
 
 def test_cli_fuzz_missing_model(tmp_path):
-    """Verify that `aegis fuzz` exits with error code 1 when model file is missing."""
+    """Verify that `aegis fuzz` exits with error code 2 when model file is missing."""
     missing_file = tmp_path / "nonexistent.pt"
     result = run_cli("fuzz", str(missing_file))
-    assert result.returncode == 1
+    assert result.returncode == 2
     assert "File Not Found" in result.stdout or "not found" in result.stdout.lower()
 
 
@@ -93,7 +93,7 @@ def test_cli_fuzz_safetensors_guidance(tmp_path):
     save_file(torch.nn.Linear(10, 2).state_dict(), str(st_file))
 
     result = run_cli("fuzz", str(st_file))
-    assert result.returncode == 1
+    assert result.returncode == 2
     assert "Architecture Required" in result.stdout
     assert "--hf-config" in result.stdout
     assert "aegis scan" in result.stdout
@@ -103,7 +103,7 @@ def test_cli_fuzz_unknown_format_is_refused(tmp_path):
     empty = tmp_path / "model.safetensors"
     empty.touch()
     result = run_cli("fuzz", str(empty))
-    assert result.returncode == 1
+    assert result.returncode == 2
     assert "Unsupported File" in result.stdout
 
 
@@ -182,7 +182,7 @@ def test_cli_fuzz_mocked_execution(tmp_path):
         )
         assert mock_fuzz.call_args.kwargs["input_shape"] == (1, 10)
 
-        assert res.exit_code == 0
+        assert res.exit_code == 1  # the fake report suspects a trojan
         assert "Dynamic Introspection Report" in res.stdout
         assert "transformer.layer.2" in res.stdout
         assert "SPIKE DETECTED" in res.stdout
@@ -201,6 +201,6 @@ def test_cli_fuzz_mocked_execution(tmp_path):
 def test_cli_fuzz_directory_is_refused_without_a_traceback(tmp_path):
     """A directory is not a model file: a clear error, with or without PyTorch installed."""
     result = run_cli("fuzz", str(tmp_path))
-    assert result.returncode == 1
+    assert result.returncode == 2
     assert "not a file" in result.stdout
     assert "Traceback" not in result.stdout + result.stderr

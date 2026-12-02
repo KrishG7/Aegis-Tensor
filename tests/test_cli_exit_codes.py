@@ -1,4 +1,8 @@
-"""Exit-code contract for `aegis scan`: 0 = nothing at or above --fail-on, 1 = findings, 2 = error."""
+"""Exit-code contracts.
+
+`aegis scan`: 0 = nothing at or above --fail-on, 1 = findings, 2 = error.
+`aegis fuzz`: 0 = no layer spiked, 1 = a trojan is suspected, 2 = the model could not be loaded or fuzzed.
+"""
 
 import json
 import pickle
@@ -9,11 +13,12 @@ import pytest
 from safetensors.numpy import save_file
 from typer.testing import CliRunner
 
-from aegis import CORE_AVAILABLE
+from aegis import CORE_AVAILABLE, TORCH_AVAILABLE
 from aegis.cli import app
 from aegis.severity import EXIT_CLEAN, EXIT_ERROR, EXIT_FINDINGS
 
 needs_core = pytest.mark.skipif(not CORE_AVAILABLE, reason="aegis_core Rust extension not compiled")
+needs_torch = pytest.mark.skipif(not TORCH_AVAILABLE, reason="PyTorch not installed")
 runner = CliRunner()
 
 
@@ -228,3 +233,159 @@ def test_report_bundle_on_an_unscannable_path_is_an_error(tmp_path):
     result = runner.invoke(app, ["report-bundle", str(tmp_path), "-o", str(tmp_path / "b")])
     assert result.exit_code == EXIT_ERROR
     assert "Scan failed" in result.output
+
+
+# --- aegis fuzz ------------------------------------------------------------------
+
+
+def _fuzz(*args):
+    return runner.invoke(app, ["fuzz", *map(str, args)])
+
+
+def _saved(tmp_path, name: str, kind: str = "safetensors"):
+    """A fixture model from tests/fuzz_fixtures saved as safetensors, a state dict or a full pickle."""
+    import torch
+    from safetensors.torch import save_file as save_torch
+
+    from tests import fuzz_fixtures
+
+    torch.manual_seed(0)
+    model = getattr(fuzz_fixtures, name)()
+    if kind == "safetensors":
+        path = tmp_path / f"{name}.safetensors"
+        save_torch(model.state_dict(), str(path))
+    elif kind == "state_dict":
+        path = tmp_path / f"{name}.pt"
+        torch.save(model.state_dict(), path)
+    else:
+        path = tmp_path / f"{name}.pt"
+        torch.save(model, path)
+    return path
+
+
+@needs_torch
+@pytest.mark.claim("C32")
+def test_fuzz_clean_model_exits_0(tmp_path):
+    path = _saved(tmp_path, "CleanMLP")
+    result = _fuzz(path, "--arch", "tests.fuzz_fixtures:CleanMLP", "--input-shape", "2,10", "-n", "40")
+    assert result.exit_code == EXIT_CLEAN, result.output
+    assert "Dynamic Integrity Nominal" in result.output
+
+
+@needs_torch
+@pytest.mark.claim("C32")
+def test_fuzz_suspected_trojan_exits_1_and_still_writes_the_report(tmp_path):
+    path = _saved(tmp_path, "ThresholdBackdoor")
+    out = tmp_path / "report.json"
+    result = _fuzz(
+        path, "--arch", "tests.fuzz_fixtures:ThresholdBackdoor", "--input-shape", "2,10", "-n", "12", "-o", out
+    )
+    assert result.exit_code == EXIT_FINDINGS, result.output
+    assert "Adversarial Trojan Trigger Detected" in result.output
+    assert not isinstance(result.exception, Exception)  # typer.Exit is SystemExit, a crash is not
+    assert json.loads(out.read_text())["suspected_trojan"] is True
+
+
+@needs_torch
+@pytest.mark.claim("C32")
+def test_fuzz_whose_report_cannot_be_written_exits_2_not_1(tmp_path):
+    """A clean run must not exit 1 ("trojan suspected") because --output-json points nowhere."""
+    path = _saved(tmp_path, "CleanMLP")
+    out = tmp_path / "no-such-dir" / "report.json"
+    result = _fuzz(path, "--arch", "tests.fuzz_fixtures:CleanMLP", "--input-shape", "2,10", "-n", "40", "-o", out)
+    assert result.exit_code == EXIT_ERROR, result.output
+    assert "Could not write the fuzzing report" in result.output
+    assert not isinstance(result.exception, Exception)
+
+
+@pytest.mark.claim("C32")
+@pytest.mark.parametrize(
+    ("make", "message"),
+    [
+        (lambda d: d / "missing.pt", "File Not Found"),
+        (lambda d: d, "is a directory"),
+        (lambda d: (d / "empty.safetensors").write_bytes(b"") or d / "empty.safetensors", "Unsupported File"),
+    ],
+    ids=["missing", "directory", "unsupported"],
+)
+def test_fuzz_on_a_file_it_cannot_read_exits_2(tmp_path, make, message):
+    result = _fuzz(make(tmp_path))
+    assert result.exit_code == EXIT_ERROR
+    assert message in result.output
+
+
+@pytest.mark.claim("C32")
+def test_fuzz_without_pytorch_exits_2(clean_model, monkeypatch):
+    monkeypatch.setattr("aegis.cli.TORCH_AVAILABLE", False)
+    result = _fuzz(clean_model, "--arch", "torch.nn:Linear")
+    assert result.exit_code == EXIT_ERROR
+    assert "PyTorch Engine is not installed" in result.output
+
+
+CLEAN = ["--arch", "tests.fuzz_fixtures:CleanMLP"]
+# case: (fixture model, how it is saved, extra arguments, text the error must show)
+FUZZ_REFUSALS = {
+    "zero-threshold": ("CleanMLP", "safetensors", [*CLEAN, "--spike-threshold", "0"], "spike-threshold"),
+    "zero-iterations": ("CleanMLP", "safetensors", [*CLEAN, "-n", "0"], "--iterations"),
+    "bad-shape": ("CleanMLP", "safetensors", [*CLEAN, "--input-shape", "a,b"], "Invalid input shape"),
+    "wrong-architecture": (
+        "ThresholdBackdoor",
+        "safetensors",
+        [*CLEAN, "--input-shape", "1,10", "--strict-weights"],
+        "Model Load Error",
+    ),
+    "no-input-shape": ("CleanMLP", "safetensors", CLEAN, "--input-shape"),
+    "safetensors-without-architecture": ("CleanMLP", "safetensors", [], "Architecture Required"),
+    "state-dict-without-architecture": ("CleanMLP", "state_dict", [], "Model Load Refused"),
+    "pickle-without-trust": ("CleanMLP", "pickle", ["--input-shape", "1,10"], "--trust-pickle"),
+}
+
+
+@needs_torch
+@pytest.mark.claim("C32")
+@pytest.mark.parametrize("case", list(FUZZ_REFUSALS))
+def test_fuzz_that_cannot_load_or_run_the_model_exits_2(tmp_path, case):
+    name, kind, args, message = FUZZ_REFUSALS[case]
+    result = _fuzz(_saved(tmp_path, name, kind), *args)
+    assert result.exit_code == EXIT_ERROR, result.output
+    assert message in result.output
+
+
+@needs_torch
+@pytest.mark.claim("C32")
+def test_fuzz_torchscript_is_refused_with_exit_2(tmp_path):
+    import torch
+
+    path = tmp_path / "scripted.pt"
+    torch.jit.save(torch.jit.script(torch.nn.Linear(4, 2)), str(path))
+    result = _fuzz(path, "--input-shape", "1,4")
+    assert result.exit_code == EXIT_ERROR
+    assert "TorchScript" in result.output
+
+
+@needs_torch
+@pytest.mark.claim("C32")
+def test_fuzz_that_crashes_partway_exits_2(tmp_path, monkeypatch):
+    def crash(*args, **kwargs):
+        raise RuntimeError("forward pass blew up")
+
+    monkeypatch.setattr("aegis.modelload.fuzz_model", crash)
+    path = _saved(tmp_path, "CleanMLP")
+    result = _fuzz(path, "--arch", "tests.fuzz_fixtures:CleanMLP", "--input-shape", "2,10", "-n", "2")
+    assert result.exit_code == EXIT_ERROR
+    assert "forward pass blew up" in result.output
+
+
+@needs_torch
+@pytest.mark.claim("C32")
+@pytest.mark.parametrize("error", ["SandboxUnavailable", "SandboxError"])
+def test_fuzz_whose_sandbox_fails_exits_2(tmp_path, monkeypatch, error):
+    import aegis.sandbox
+
+    def fail(*args, **kwargs):
+        raise getattr(aegis.sandbox, error)("no sandbox here")
+
+    monkeypatch.setattr(aegis.sandbox, "fuzz_pickled_model", fail)
+    result = _fuzz(_saved(tmp_path, "CleanMLP", "pickle"), "--trust-pickle", "--input-shape", "1,10")
+    assert result.exit_code == EXIT_ERROR
+    assert "no sandbox here" in result.output

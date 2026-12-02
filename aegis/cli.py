@@ -45,7 +45,7 @@ from aegis import (
 from aegis.disarm import DEFAULT_LOW_BITS, default_disarm_path
 from aegis.findings import from_fuzz
 from aegis.packedformat import detect_packed_formats
-from aegis.severity import EXIT_ERROR, exit_code_for, tensor_severity
+from aegis.severity import EXIT_ERROR, EXIT_FINDINGS, exit_code_for, tensor_severity
 from aegis.thresholds import DEFAULT_THRESHOLDS
 
 
@@ -757,7 +757,10 @@ def fuzz_command(
         help="Save full dynamic Trojan fuzzing report to a JSON file.",
     ),
 ):
-    """Run dynamic Trojan backdoor fuzzing on a PyTorch model."""
+    """Run dynamic Trojan backdoor fuzzing on a PyTorch model.
+
+    Exit codes: 0 no layer spiked, 1 a trojan is suspected, 2 the model could not be loaded or fuzzed.
+    """
     print_banner()
 
     # 1. Validate model file existence
@@ -770,7 +773,7 @@ def fuzz_command(
                 border_style="red",
             )
         )
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=EXIT_ERROR)
 
     # 2. Refuse files fuzzing cannot load. Detection reads bytes only, so this needs no PyTorch.
     from aegis.picklescan import detect_file_format
@@ -787,7 +790,7 @@ def fuzz_command(
                 border_style="red",
             )
         )
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=EXIT_ERROR)
 
     # Check PyTorch availability
     if not TORCH_AVAILABLE:
@@ -801,7 +804,7 @@ def fuzz_command(
                 border_style="yellow",
             )
         )
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=EXIT_ERROR)
 
     import torch
 
@@ -816,10 +819,10 @@ def fuzz_command(
     # 3. Validate threshold and iterations
     if spike_threshold <= 0:
         console.print("[bold red]Error:[/bold red] `--spike-threshold` must be a positive number.")
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=EXIT_ERROR)
     if iterations <= 0:
         console.print("[bold red]Error:[/bold red] `--iterations` must be a positive integer.")
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=EXIT_ERROR)
 
     # 4. Parse input tensor shape (optional: token models use --vocab-size instead)
     shape = None
@@ -840,7 +843,7 @@ def fuzz_command(
                     border_style="red",
                 )
             )
-            raise typer.Exit(code=1) from None
+            raise typer.Exit(code=EXIT_ERROR) from None
 
     # 5. Obtain the model without running code from the model file wherever possible.
     if file_format == "zip" and _is_torchscript_archive(model_path):
@@ -854,7 +857,7 @@ def fuzz_command(
                 border_style="yellow",
             )
         )
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=EXIT_ERROR)
 
     console.print(f"[bold]Target Model:[/bold] [cyan]{model_path.resolve()}[/cyan]")
 
@@ -879,7 +882,7 @@ def fuzz_command(
                 return fuzz_call(on_step_progress)
             except Exception as e:
                 console.print(f"[bold red]Dynamic fuzzing failed during execution:[/bold red] {e}")
-                raise typer.Exit(code=1) from None
+                raise typer.Exit(code=EXIT_ERROR) from None
 
     if arch or hf_config:
         # Trusted architecture from the user; untrusted weights loaded as plain tensors.
@@ -905,7 +908,7 @@ def fuzz_command(
                     border_style="red",
                 )
             )
-            raise typer.Exit(code=1) from None
+            raise typer.Exit(code=EXIT_ERROR) from None
         if keys["missing"] or keys["unexpected"]:
             console.print(
                 f"[yellow]Warning:[/yellow] {len(keys['missing'])} missing and {len(keys['unexpected'])} unexpected "
@@ -923,7 +926,7 @@ def fuzz_command(
             console.print(
                 "[bold red]Error:[/bold red] pass --input-shape (float inputs) or --vocab-size (token inputs)."
             )
-            raise typer.Exit(code=1)
+            raise typer.Exit(code=EXIT_ERROR)
         mode = f"tokens (vocab {vocab}, length {seq_len})" if vocab is not None else f"input shape {shape}"
         console.print(
             f"[dim]Loaded weights without pickle · {mode} · {iterations} iterations · "
@@ -955,7 +958,7 @@ def fuzz_command(
                 border_style="yellow",
             )
         )
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=EXIT_ERROR)
     elif trust_pickle:
         # Unpickling runs the file's code, so it happens in an isolated child process.
         from aegis.sandbox import SandboxError, SandboxUnavailable, fuzz_pickled_model
@@ -982,10 +985,10 @@ def fuzz_command(
             console.print(
                 Panel(f"[bold red]Refusing to unpickle:[/bold red] {e}", title="❌ No Sandbox", border_style="red")
             )
-            raise typer.Exit(code=1) from None
+            raise typer.Exit(code=EXIT_ERROR) from None
         except SandboxError as e:
             console.print(f"[bold red]Sandboxed fuzzing failed:[/bold red] {e}")
-            raise typer.Exit(code=1) from None
+            raise typer.Exit(code=EXIT_ERROR) from None
         console.print(
             "[dim]Sandbox: no network; on macOS also no writes outside a throwaway directory and no "
             "process spawning. A malicious file can still forge its own report: see docs/FUZZ_SAFETY.md.[/dim]"
@@ -1006,7 +1009,7 @@ def fuzz_command(
                 "to unpickle it inside an isolated process."
             )
         console.print(Panel(message, title="❌ Model Load Refused", border_style="red"))
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=EXIT_ERROR)
 
     # 9. Aggregate per-layer statistics
     layer_peaks: dict[str, float] = {}
@@ -1146,9 +1149,18 @@ def fuzz_command(
             # Same record format as `aegis scan` (docs/schema/findings-v1.schema.json, finding object).
             "findings": [asdict(f) for f in from_fuzz(str(model_path), report)],
         }
-        with open(json_output, "w") as f:
-            json.dump(report_json, f, indent=2)
+        try:
+            with open(json_output, "w") as f:
+                json.dump(report_json, f, indent=2)
+        except (OSError, TypeError, ValueError) as e:
+            # Exit 1 would read as "trojan suspected"; a lost report is an error, whatever the result above.
+            console.print(f"[bold red]Could not write the fuzzing report to {json_output}:[/bold red] {e}")
+            raise typer.Exit(code=EXIT_ERROR) from None
         console.print(f"[dim]Fuzzing report saved to: {json_output}[/dim]")
+
+    # Same contract as `aegis scan`: 1 means a finding (a suspected trojan), so CI can gate on it.
+    if report.suspected_trojan:
+        raise typer.Exit(code=EXIT_FINDINGS)
 
 
 @app.command(name="disarm")

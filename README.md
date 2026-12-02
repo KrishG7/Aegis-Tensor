@@ -60,6 +60,7 @@ capability that cannot be tested is not listed.
 | C29 | Remote model files whose formats cannot be inspected via range requests (such as ONNX, Keras, HDF5, numpy arrays, and archives) are reported as uninspected without downloading. | [`test_cli_hf_scan_uninspected_format`](tests/test_hub.py) |
 | C30 | Remote repository inspection detects trust_remote_code=True requirements once per repository without downloading weights. | [`test_cli_hf_scan_trust_remote_code_once_per_repo`](tests/test_hub.py) |
 | C31 | Random bytes replacing the packed weights of a GPTQ (4- or 8-bit), AWQ 4-bit, bitsandbytes 4-bit or FP8 tensor of at least 100,000 values are flagged (AEGIS-T007) by the entropy of the unpacked values. | [`test_payload_in_packed_tensor_is_flagged`](tests/test_threat_matrix.py)<br>[`test_clean_quantized_tensor_is_not_flagged`](tests/test_threat_matrix.py)<br>[`test_packed_finding_names_the_tensor_and_its_measured_entropy`](tests/test_threat_matrix.py) |
+| C32 | `aegis fuzz` exits 0 when no layer spikes, 1 when a trojan is suspected and 2 when the model cannot be loaded or fuzzed. | [`test_fuzz_clean_model_exits_0`](tests/test_cli_exit_codes.py)<br>[`test_fuzz_suspected_trojan_exits_1_and_still_writes_the_report`](tests/test_cli_exit_codes.py)<br>[`test_fuzz_whose_report_cannot_be_written_exits_2_not_1`](tests/test_cli_exit_codes.py)<br>[`test_fuzz_on_a_file_it_cannot_read_exits_2`](tests/test_cli_exit_codes.py)<br>[`test_fuzz_without_pytorch_exits_2`](tests/test_cli_exit_codes.py)<br>[`test_fuzz_that_cannot_load_or_run_the_model_exits_2`](tests/test_cli_exit_codes.py)<br>[`test_fuzz_torchscript_is_refused_with_exit_2`](tests/test_cli_exit_codes.py)<br>[`test_fuzz_that_crashes_partway_exits_2`](tests/test_cli_exit_codes.py)<br>[`test_fuzz_whose_sandbox_fails_exits_2`](tests/test_cli_exit_codes.py) |
 | L01 | **Known limit:** Random bits hidden in the low mantissa bits cannot be detected by any static statistic. Only `aegis disarm` removes them. | [`test_t02_random_lsb_payload_is_a_documented_blind_spot_and_disarm_removes_it`](tests/test_threat_matrix.py) |
 | L03 | **Known limit:** Payloads split across GGUF tensors of fewer than 256 elements are not detected. Small tensors are pooled for safetensors only. | [`test_t19_payload_split_into_tiny_gguf_tensors_is_flagged`](tests/test_threat_matrix.py) |
 | L04 | **Known limit:** A payload covering about 10% of a packed 4-bit tensor stays under the packed-entropy threshold and is not detected, because the entropy is measured over the whole tensor. The AWQ and bitsandbytes 4-bit limits sit 0.06 and 0.08 bits above clean models; for bitsandbytes NF4 this is inherent, because its levels are chosen so that clean weights fill them evenly. GPTQ and AWQ tensors are judged only when the repo's quantize_config.json or config.json sits next to the weights and gives a calibrated width; without it, and for 2- or 3-bit GPTQ and 2- or 8-bit AWQ, the packed rule does not run. | [`test_t42_half_overwritten_packed_tensor_without_a_calibrated_format_is_flagged`](tests/test_threat_matrix.py)<br>[`test_without_the_repo_config_a_gptq_tensor_is_not_assumed_packed`](tests/test_threat_matrix.py)<br>[`test_t41_small_payload_in_packed_tensor_is_flagged`](tests/test_threat_matrix.py) |
@@ -192,6 +193,16 @@ aegis fuzz untrusted.pt --trust-pickle --input-shape 1,10                     # 
 Weights are loaded from safetensors into an architecture you trust, so no code from the file runs.
 `--trust-pickle` unpickles inside a sandboxed subprocess. Residual risk is in
 [docs/FUZZ_SAFETY.md](docs/FUZZ_SAFETY.md).
+
+**Exit codes:**
+- `0`: no layer spiked above `--spike-threshold`;
+- `1`: a trojan is suspected (read it with L05 below);
+- `2`: the model could not be loaded or fuzzed (missing file or a directory, unsupported format, no
+  PyTorch, bad arguments, a model that cannot be built, a refused pickle or TorchScript file, a
+  sandbox failure, a crash during fuzzing, or a `--output-json` path that cannot be written).
+
+Because of L05, gating CI on exit `1` will fail on many clean models. Treat it as a prompt to look
+closer, not as proof of a backdoor.
 
 **Known limit (L05):** a flag from `aegis fuzz` is not evidence of a backdoor. In the CIFAR-10
 benchmark ([docs/backdoor_eval.md](docs/backdoor_eval.md)), at the default threshold of 4.0 it

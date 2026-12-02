@@ -262,7 +262,7 @@ def test_fuzz_findings_validate_against_the_finding_definition(tmp_path):
             str(out),
         ],
     )
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 1, result.output
     findings = json.loads(out.read_text())["findings"]
     assert findings and findings[0]["rule"] == "AEGIS-B001"
     finding_schema = {**FINDINGS_SCHEMA["$defs"]["finding"], "$defs": FINDINGS_SCHEMA["$defs"]}
