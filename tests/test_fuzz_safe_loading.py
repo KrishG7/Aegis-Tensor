@@ -83,6 +83,25 @@ def test_state_dict_pt_loads_weights_only_into_arch(tmp_path):
 
 
 @needs_torch
+@pytest.mark.claim("C12")
+@pytest.mark.parametrize("old_version", ["2.5.1", "2.0.0+cpu", "1.13.1"])
+def test_state_dict_is_not_loaded_on_a_pytorch_with_the_weights_only_bypass(tmp_path, monkeypatch, old_version):
+    """Before PyTorch 2.6, torch.load(weights_only=True) could still run code (CVE-2025-32434)."""
+    path = tmp_path / "weights.pt"
+    torch.save(CleanMLP().state_dict(), path)
+
+    def must_not_load(*args, **kwargs):
+        raise AssertionError("torch.load was called on an affected PyTorch")
+
+    monkeypatch.setattr(torch, "__version__", old_version)
+    monkeypatch.setattr(torch, "load", must_not_load)
+    result = _fuzz(path, "--arch", "tests.fuzz_fixtures:CleanMLP", "--input-shape", "1,10", "-n", "2")
+    assert result.exit_code == 2, result.output
+    assert "CVE-2025-32434" in result.output
+    assert not isinstance(result.exception, AssertionError)
+
+
+@needs_torch
 def test_wrong_architecture_is_rejected(tmp_path):
     path = tmp_path / "m.safetensors"
     save_file({"unrelated.weight": torch.zeros(3, 3)}, str(path))
@@ -175,3 +194,14 @@ def test_payload_cannot_act_on_the_host_even_when_trusted(tmp_path):
     torch.save(SystemCallOnLoad(str(marker)), path)
     _fuzz(path, "--trust-pickle", "--input-shape", "1,10", "-n", "2")
     assert not marker.exists()
+
+
+@pytest.mark.parametrize(
+    ("version", "too_old"),
+    [("2.5.1", True), ("2.6.0", False), ("2.6.0+cpu", False), ("2.15.0", False), ("10.0", False), ("dev", True)],
+)
+def test_torch_version_check_fails_closed(version, too_old):
+    """An unparseable version counts as too old, so the weights-only load is refused rather than risked."""
+    from aegis.cli import _torch_older_than
+
+    assert _torch_older_than(version, (2, 6)) is too_old

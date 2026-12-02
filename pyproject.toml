@@ -36,7 +36,9 @@ dependencies = [
 
 [project.optional-dependencies]
 fuzzer = [
-    "torch>=2.0.0",
+    # 2.6 fixes CVE-2025-32434: before it, torch.load(weights_only=True), which aegis fuzz uses on
+    # untrusted state dicts, could still run code from the file.
+    "torch>=2.6.0",
 ]
 dev = [
     "pytest>=7.0.0",

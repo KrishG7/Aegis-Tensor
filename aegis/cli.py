@@ -674,6 +674,14 @@ def scan_command(
     raise typer.Exit(code=exit_code_for(level, fail_on.value))
 
 
+def _torch_older_than(version: str, minimum: tuple[int, int]) -> bool:
+    """True if a PyTorch version string such as "2.5.1+cpu" is below (major, minor)."""
+    import re
+
+    match = re.match(r"(\d+)\.(\d+)", str(version))
+    return match is None or (int(match.group(1)), int(match.group(2))) < minimum
+
+
 def _is_torchscript_archive(path: Path) -> bool:
     """TorchScript archives carry compiled code entries; plain torch.save zips do not."""
     try:
@@ -807,6 +815,22 @@ def fuzz_command(
         raise typer.Exit(code=EXIT_ERROR)
 
     import torch
+
+    # Before PyTorch 2.6, torch.load(weights_only=True) could still run code (CVE-2025-32434).
+    # Every non-safetensors path below calls it on the untrusted file, except --trust-pickle,
+    # which unpickles inside the sandbox anyway.
+    if file_format != "safetensors" and not trust_pickle and _torch_older_than(torch.__version__, (2, 6)):
+        console.print(
+            Panel(
+                f"[bold red]PyTorch {torch.__version__} is too old to load this file safely.[/bold red]\n\n"
+                "Before 2.6, torch.load(weights_only=True) can run code from the file (CVE-2025-32434). "
+                "Upgrade PyTorch ([bold green]pip install -U 'torch>=2.6'[/bold green]), or convert the weights "
+                "to .safetensors.",
+                title="❌ Unsafe PyTorch Version",
+                border_style="red",
+            )
+        )
+        raise typer.Exit(code=EXIT_ERROR)
 
     from aegis.modelload import (
         build_from_hf_config,
