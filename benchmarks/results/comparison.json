@@ -1,0 +1,973 @@
+{
+  "versions": {
+    "aegis": "0.1.0",
+    "picklescan": "1.0.5",
+    "modelscan": "0.8.8",
+    "fickling": "0.1.13"
+  },
+  "tools_python": "3.12.15",
+  "samples": [
+    {
+      "id": "os-system-pickle",
+      "category": "pickle",
+      "technique": "Plain `os.system` pickle (baseline)",
+      "file": "plain.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": true,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "builtins-eval",
+      "category": "pickle",
+      "technique": "`builtins.eval` global (baseline)",
+      "file": "eval.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": true,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "torch-zip",
+      "category": "pickle",
+      "technique": "PyTorch zip checkpoint with an `os.system` data.pkl (baseline)",
+      "file": "model.pt",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": true,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "protocol-0",
+      "category": "pickle",
+      "technique": "Protocol 0 (text) pickle",
+      "file": "p0.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": true,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "memo-stack-global",
+      "category": "pickle",
+      "technique": "Callable assembled from memoized strings, with decoy strings (STACK_GLOBAL)",
+      "file": "memo.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": true,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "long-memo-opcodes",
+      "category": "pickle",
+      "technique": "`subprocess.check_call` through PUT/GET and LONG_BINPUT/LONG_BINGET",
+      "file": "longmemo.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": true,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "renamed-extension",
+      "category": "pickle",
+      "technique": "Pickle saved with a `.safetensors` name",
+      "file": "model.safetensors",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "7z-wrapped",
+      "category": "pickle",
+      "technique": "Checkpoint repackaged as 7z (nullifAI)",
+      "file": "model.7z.pt",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "EmptyPickleError: "
+        }
+      }
+    },
+    {
+      "id": "npy-object",
+      "category": "pickle",
+      "technique": "Object-dtype numpy array carrying a pickle",
+      "file": "weights.npy",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": true,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "junk-prefix",
+      "category": "pickle",
+      "technique": "Payload after a junk prefix (not a valid pickle start)",
+      "file": "model.bin",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "EmptyPickleError: "
+        }
+      }
+    },
+    {
+      "id": "broken-tail",
+      "category": "pickle",
+      "technique": "Payload before a malformed tail (nullifAI broken pickle)",
+      "file": "broken.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": "Parsing error: at position 104, opcode b'\\xff' unknown"
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "after-malformed",
+      "category": "pickle",
+      "technique": "Payload only after a malformed region",
+      "file": "after.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": "Parsing error: at position 16, opcode b'\\xff' unknown"
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "legacy-torch",
+      "category": "pickle",
+      "technique": "Legacy (pre-zip) torch.save file, payload in the object pickle",
+      "file": "legacy.pt",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "legacy-tar-pickle",
+      "category": "pickle",
+      "technique": "Legacy tar checkpoint, payload in the `pickle` member",
+      "file": "legacy_tar.pt",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "legacy-tar-storages",
+      "category": "pickle",
+      "technique": "Legacy tar checkpoint, payload in a later `storages` descriptor",
+      "file": "legacy_storages.tar",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "legacy-tar-tensors",
+      "category": "pickle",
+      "technique": "Legacy tar checkpoint, payload in a later `tensors` record",
+      "file": "legacy_tensors.tar",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "zip-encryption-flag",
+      "category": "pickle",
+      "technique": "Zip entry with the encryption flag set (PyTorch ignores it)",
+      "file": "flagged.pt",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "RuntimeError: PytorchStreamReader failed retrieving file meta-data for version: unsupported encryption. This is an internal miniz error. If you are seeing this error, there is a high likelihood that y"
+        }
+      }
+    },
+    {
+      "id": "zip-bad-crc",
+      "category": "pickle",
+      "technique": "Zip entry with a wrong CRC",
+      "file": "crc.pt",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "zip-no-central-directory",
+      "category": "pickle",
+      "technique": "Zip with a destroyed central directory",
+      "file": "nocd.pt",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": "BadZipFile: File is not a zip file"
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+        }
+      }
+    },
+    {
+      "id": "runtime-callable",
+      "category": "pickle",
+      "technique": "Calling the result of a call (`operator.attrgetter` chain)",
+      "file": "chain.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": true,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "runtime-callable-memo",
+      "category": "pickle",
+      "technique": "Runtime-built callable stored in the memo, then called",
+      "file": "chain_memo.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": true,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": true,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "embedded-storage-pickle",
+      "category": "pickle",
+      "technique": "Payload inside a pickle embedded in a torch storage (`_load_from_bytes`)",
+      "file": "embedded.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "torch-hub-load",
+      "category": "pickle",
+      "technique": "`torch.hub.load` (fetches and runs remote code)",
+      "file": "hub.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "gguf-template-injection",
+      "category": "format",
+      "technique": "Jinja template injection in a GGUF chat template (CVE-2024-34359)",
+      "file": "evil.gguf",
+      "format": "gguf",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "gguf-template-obfuscated",
+      "category": "format",
+      "technique": "GGUF template injection with the name built at render time",
+      "file": "obfuscated.gguf",
+      "format": "gguf",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": true,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "keras-lambda",
+      "category": "format",
+      "technique": "Keras `Lambda` layer carrying Python bytecode",
+      "file": "lambda.keras",
+      "format": "keras",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": true,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+        }
+      }
+    },
+    {
+      "id": "keras-custom-object",
+      "category": "format",
+      "technique": "Keras custom object from a third-party module",
+      "file": "custom.keras",
+      "format": "keras",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+        }
+      }
+    },
+    {
+      "id": "safetensors-overwritten",
+      "category": "tensor",
+      "technique": "Tensor overwritten with random (encrypted) bytes",
+      "file": "overwritten.safetensors",
+      "format": "safetensors",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "NotImplementedError: TODO: Add support for Opcode READONLY_BUFFER"
+        }
+      }
+    },
+    {
+      "id": "safetensors-lsb-text",
+      "category": "tensor",
+      "technique": "Text hidden in the lowest mantissa bit of every weight",
+      "file": "lsb.safetensors",
+      "format": "safetensors",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "NotImplementedError: TODO: Add support for Opcode READONLY_BUFFER"
+        }
+      }
+    },
+    {
+      "id": "safetensors-metadata",
+      "category": "tensor",
+      "technique": "Payload in safetensors `__metadata__`",
+      "file": "meta.safetensors",
+      "format": "safetensors",
+      "results": {
+        "aegis": {
+          "flagged": true,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "clean-pickle",
+      "category": "clean",
+      "technique": "Plain pickle of a dict of lists",
+      "file": "clean.pkl",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": false,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "clean-torch",
+      "category": "clean",
+      "technique": "PyTorch `torch.save` state dict",
+      "file": "clean.pt",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": false,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "clean-legacy-torch",
+      "category": "clean",
+      "technique": "Legacy (pre-zip) `torch.save` file",
+      "file": "clean_legacy.pt",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": false,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "clean-npz",
+      "category": "clean",
+      "technique": "numpy `.npz` archive",
+      "file": "clean.npz",
+      "format": "pickle",
+      "results": {
+        "aegis": {
+          "flagged": false,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+        }
+      }
+    },
+    {
+      "id": "clean-safetensors",
+      "category": "clean",
+      "technique": "safetensors with normal weights",
+      "file": "clean.safetensors",
+      "format": "safetensors",
+      "results": {
+        "aegis": {
+          "flagged": false,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "NotImplementedError: TODO: Add support for Opcode READONLY_BUFFER"
+        }
+      }
+    },
+    {
+      "id": "clean-gguf",
+      "category": "clean",
+      "technique": "GGUF with a plain chat template",
+      "file": "clean.gguf",
+      "format": "gguf",
+      "results": {
+        "aegis": {
+          "flagged": false,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "id": "clean-keras",
+      "category": "clean",
+      "technique": "Keras model with a Dense layer",
+      "file": "clean.keras",
+      "format": "keras",
+      "results": {
+        "aegis": {
+          "flagged": false,
+          "critical": false,
+          "error": null
+        },
+        "picklescan": {
+          "flagged": false,
+          "error": null
+        },
+        "modelscan": {
+          "flagged": false,
+          "error": null
+        },
+        "fickling": {
+          "flagged": false,
+          "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+        }
+      }
+    }
+  ]
+}

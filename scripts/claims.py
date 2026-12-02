@@ -124,7 +124,29 @@ def disarm_values() -> tuple[dict, list[str]]:
     return values, problems
 
 
-BENCHMARK_VALUES = {"C10": calibration_values, "C11": disarm_values}
+def comparison_values() -> tuple[dict, list[str]]:
+    """C35 from benchmarks/results/comparison.json. The Aegis column is re-checked against a fresh
+    run by its claim test; the other tools' columns are pinned to the versions in the results."""
+    comparison = _import_benchmark("comparison")
+    if not comparison.RESULTS_PATH.exists():
+        return {}, ["comparison benchmark has no results: run benchmarks/comparison.py"]
+    totals = comparison.summary(json.loads(comparison.RESULTS_PATH.read_text()))
+
+    def share(tool: str, category: str) -> str:
+        cell = totals[tool][category]
+        return f"{cell['flagged']} of {cell['total']}"
+
+    return {
+        "aegis_all": share("aegis", "all_malicious"),
+        "aegis_pickle": share("aegis", "pickle"),
+        "picklescan": share("picklescan", "pickle"),
+        "modelscan": share("modelscan", "pickle"),
+        "fickling": share("fickling", "pickle"),
+        "aegis_clean": share("aegis", "clean"),
+    }, []
+
+
+BENCHMARK_VALUES = {"C10": calibration_values, "C11": disarm_values, "C35": comparison_values}
 
 
 # --- Rendering and checks ----------------------------------------------------------

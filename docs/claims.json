@@ -156,6 +156,20 @@
       "text": "A zip entry (PyTorch checkpoint, `.npz` or plain zip) that inflates beyond 2 GiB is reported as a possible decompression bomb, read only up to that limit, and the part read is still scanned."
     },
     {
+      "id": "C35",
+      "kind": "benchmark",
+      "benchmark": "docs/comparison.md",
+      "text": "On the benign attack samples of its test suite, Aegis flagged {aegis_all}. On the pickle-based ones, the like-for-like comparison, Aegis flagged {aegis_pickle}, picklescan {picklescan}, ModelScan {modelscan} and Fickling {fickling}. Aegis flagged {aegis_clean} clean files.",
+      "values": {
+        "aegis_all": "30 of 30",
+        "aegis_pickle": "23 of 23",
+        "picklescan": "15 of 23",
+        "modelscan": "9 of 23",
+        "fickling": "18 of 23",
+        "aegis_clean": "0 of 7"
+      }
+    },
+    {
       "id": "L01",
       "kind": "limit",
       "text": "Random bits hidden in the low mantissa bits cannot be detected by any static statistic. Only `aegis disarm` removes them."
