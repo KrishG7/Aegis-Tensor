@@ -2,6 +2,7 @@
 
 `aegis scan`: 0 = nothing at or above --fail-on, 1 = findings, 2 = error.
 `aegis fuzz`: 0 = no layer spiked, 1 = a trojan is suspected, 2 = the model could not be loaded or fuzzed.
+`aegis disarm`: 0 = the disarmed copy was written, 2 = it could not be.
 """
 
 import json
@@ -205,20 +206,67 @@ def test_scanning_a_directory_is_an_error_not_a_traceback(tmp_path):
     assert result.exception is None or isinstance(result.exception, SystemExit)
 
 
+@pytest.mark.claim("C36")
 def test_disarm_into_its_own_input_is_refused(clean_model):
     before = clean_model.read_bytes()
     result = runner.invoke(app, ["disarm", str(clean_model), str(clean_model)])
-    assert result.exit_code == 1
+    assert result.exit_code == EXIT_ERROR
     assert "Output must be a different file from the input" in result.output
     assert clean_model.read_bytes() == before
 
 
+@pytest.mark.claim("C36")
 def test_disarm_width_reaching_the_exponent_is_refused_even_with_allow_unsafe(clean_model, tmp_path):
     out = tmp_path / "out.safetensors"
     result = runner.invoke(app, ["disarm", str(clean_model), str(out), "--low-bits", "23", "--allow-unsafe"])
-    assert result.exit_code == 1
+    assert result.exit_code == EXIT_ERROR
     assert "exponent" in result.output
     assert not out.exists()
+
+
+@pytest.mark.claim("C36")
+def test_disarm_writes_the_copy_and_exits_0(clean_model, tmp_path):
+    out = tmp_path / "out.safetensors"
+    result = runner.invoke(app, ["disarm", str(clean_model), str(out)])
+    assert result.exit_code == EXIT_CLEAN, result.output
+    assert out.exists()
+
+
+@pytest.mark.claim("C36")
+@pytest.mark.parametrize(
+    ("make_input", "make_output", "message"),
+    [
+        (lambda d: d / "missing.safetensors", lambda d: d / "out.safetensors", "not found"),
+        (
+            lambda d: (d / "x.safetensors").write_bytes(b"ab") or d / "x.safetensors",
+            lambda d: d / "o.safetensors",
+            "Error",
+        ),
+        (lambda d: d, lambda d: d / "out.safetensors", "Error"),
+        (None, lambda d: d / "no-such-dir" / "out.safetensors", "Error"),
+    ],
+    ids=["missing", "not-a-model", "directory", "unwritable-output"],
+)
+def test_disarm_that_cannot_write_a_copy_exits_2_without_a_traceback(
+    clean_model, tmp_path, make_input, make_output, message
+):
+    source = clean_model if make_input is None else make_input(tmp_path)
+    out = make_output(tmp_path)
+    result = runner.invoke(app, ["disarm", str(source), str(out)])
+    assert result.exit_code == EXIT_ERROR, result.output
+    assert message in result.output
+    assert not isinstance(result.exception, Exception)  # typer.Exit is SystemExit, a crash is not
+    assert not out.exists()
+
+
+@needs_core
+@pytest.mark.claim("C16")
+def test_scan_whose_report_cannot_be_written_exits_2_not_a_traceback(clean_model, tmp_path):
+    out = tmp_path / "no-such-dir" / "report.json"
+    result = _scan(clean_model, "--output-json", out)
+    assert result.exit_code == EXIT_ERROR, result.output
+    assert "Could not write the report" in result.output
+    assert not isinstance(result.exception, Exception)
 
 
 def test_report_bundle_with_an_unknown_engine_is_an_error(clean_model, tmp_path):

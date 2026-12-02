@@ -193,6 +193,10 @@
       }
     },
     {
+      "id": "C36",
+      "text": "`aegis disarm` exits 0 when it wrote the disarmed copy and 2 when it could not (missing or unreadable input, a destination equal to the input or that cannot be written, or a width that reaches the exponent), without a traceback and without leaving a file at the destination."
+    },
+    {
       "id": "L01",
       "kind": "limit",
       "text": "Random bits hidden in the low mantissa bits cannot be detected by any static statistic. Only `aegis disarm` removes them."
