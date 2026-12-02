@@ -282,7 +282,20 @@ def test_fuzz_suspected_trojan_exits_1_and_still_writes_the_report(tmp_path):
     )
     assert result.exit_code == EXIT_FINDINGS, result.output
     assert "Adversarial Trojan Trigger Detected" in result.output
+    assert not isinstance(result.exception, Exception)  # typer.Exit is SystemExit, a crash is not
     assert json.loads(out.read_text())["suspected_trojan"] is True
+
+
+@needs_torch
+@pytest.mark.claim("C32")
+def test_fuzz_whose_report_cannot_be_written_exits_2_not_1(tmp_path):
+    """A clean run must not exit 1 ("trojan suspected") because --output-json points nowhere."""
+    path = _saved(tmp_path, "CleanMLP")
+    out = tmp_path / "no-such-dir" / "report.json"
+    result = _fuzz(path, "--arch", "tests.fuzz_fixtures:CleanMLP", "--input-shape", "2,10", "-n", "40", "-o", out)
+    assert result.exit_code == EXIT_ERROR, result.output
+    assert "Could not write the fuzzing report" in result.output
+    assert not isinstance(result.exception, Exception)
 
 
 @pytest.mark.claim("C32")

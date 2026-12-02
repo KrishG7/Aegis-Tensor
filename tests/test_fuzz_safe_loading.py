@@ -78,6 +78,8 @@ def test_state_dict_pt_loads_weights_only_into_arch(tmp_path):
     result = _fuzz(path, "--arch", "tests.fuzz_fixtures:ThresholdBackdoor", "--input-shape", "2,10", "-n", "12")
     assert result.exit_code == 1, result.output
     assert "fc2" in result.output
+    assert "Adversarial Trojan Trigger Detected" in result.output
+    assert not isinstance(result.exception, Exception)  # finished, not crashed
 
 
 @needs_torch
@@ -92,12 +94,14 @@ def test_wrong_architecture_is_rejected(tmp_path):
 @needs_torch
 def test_strict_weights_rejects_partial_match(tmp_path):
     path = tmp_path / "m.safetensors"
+    torch.manual_seed(0)
     state = CleanMLP().state_dict()
     state.pop("net.4.bias")
     save_file(state, str(path))
     assert _fuzz(path, "--arch", "tests.fuzz_fixtures:CleanMLP", "--input-shape", "1,10", "-n", "2").exit_code == 0
     strict = _fuzz(path, "--arch", "tests.fuzz_fixtures:CleanMLP", "--input-shape", "1,10", "--strict-weights")
     assert strict.exit_code == 2
+    assert "Model Load Error" in strict.output
 
 
 @needs_torch

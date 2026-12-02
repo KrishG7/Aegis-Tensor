@@ -1149,8 +1149,13 @@ def fuzz_command(
             # Same record format as `aegis scan` (docs/schema/findings-v1.schema.json, finding object).
             "findings": [asdict(f) for f in from_fuzz(str(model_path), report)],
         }
-        with open(json_output, "w") as f:
-            json.dump(report_json, f, indent=2)
+        try:
+            with open(json_output, "w") as f:
+                json.dump(report_json, f, indent=2)
+        except (OSError, TypeError, ValueError) as e:
+            # Exit 1 would read as "trojan suspected"; a lost report is an error, whatever the result above.
+            console.print(f"[bold red]Could not write the fuzzing report to {json_output}:[/bold red] {e}")
+            raise typer.Exit(code=EXIT_ERROR) from None
         console.print(f"[dim]Fuzzing report saved to: {json_output}[/dim]")
 
     # Same contract as `aegis scan`: 1 means a finding (a suspected trojan), so CI can gate on it.
