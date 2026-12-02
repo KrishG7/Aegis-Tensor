@@ -814,7 +814,11 @@ def fuzz_command(
         )
         raise typer.Exit(code=EXIT_ERROR)
 
-    import torch
+    try:
+        import torch
+    except ImportError as error:  # installed but broken (for example a missing native library)
+        console.print(f"[bold red]PyTorch is installed but cannot be imported:[/bold red] {error}")
+        raise typer.Exit(code=EXIT_ERROR) from None
 
     # Before PyTorch 2.6, torch.load(weights_only=True) could still run code (CVE-2025-32434).
     # Every non-safetensors path below calls it on the untrusted file, except --trust-pickle,

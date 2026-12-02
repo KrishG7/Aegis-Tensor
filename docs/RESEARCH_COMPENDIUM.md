@@ -8,8 +8,8 @@
 > cited research is checked against its sources (#55). Statements about *Aegis itself* were
 > corrected on 2 December 2026 to match the code; where the original text gave a figure nobody
 > has measured, it now says so. For what Aegis actually does, the sources of truth are the
-> README claims table, [THREAT_MATRIX.md](THREAT_MATRIX.md), `aegis/thresholds.py` and
-> [calibration.md](calibration.md).
+> README claims table, [THREAT_MATRIX.md](THREAT_MATRIX.md), `aegis/thresholds.py`,
+> [calibration.md](calibration.md) and [performance.md](performance.md).
 
 ---
 
@@ -352,8 +352,10 @@ Aegis-Tensor utilizes the POSIX `mmap()` syscall via the Rust `memmap2` crate:
 
 - **Mechanism:** `mmap()` creates a direct mapping between the process virtual address space and the file on disk. The operating system page cache lazily pages in 4 KB memory pages on-demand as byte slices are traversed.
 - **Memory footprint:** because tensors are read through the mapping, memory use is expected to
-  track the largest tensor being analysed rather than the file size. **Not yet measured:** peak
-  memory and scan time against model size are the open work of issue #34 (D4).
+  track the largest tensor being analysed rather than the file size. **Measured** in
+  [performance.md](performance.md) (C34): from 0.27 to 4.3 GB the memory footprint of `aegis scan`
+  stayed between 659 and 907 MB, while resident memory including the mapped file grew with the
+  file. Local scans of models of 7B parameters and more are still open in issue #34 (D4).
 
 ---
 
@@ -370,7 +372,8 @@ According to **Amdahl's Law**, if tensor analysis is almost entirely parallel ($
 
 $$S(N) = \frac{1}{(1 - P) + \frac{P}{N}} \approx \frac{1}{0.02 + \frac{0.98}{N}}$$
 
-This is a theoretical bound (about 7× on 8 cores). Aegis's actual speedup has not been measured.
+This is a theoretical bound (about 7× on 8 cores). Measured on an Apple M3 with 4 performance and
+4 efficiency cores, the Rust core ran 6.0× faster on 8 cores than on one ([performance.md](performance.md), C34).
 
 ---
 
@@ -382,7 +385,7 @@ This is a theoretical bound (about 7× on 8 cores). Aegis's actual speedup has n
 | **Steganography Detection** | ❌ Not designed for it | ❌ None | ❌ None | ⚠️ **Overwritten tensors and structured low-bit payloads (C05, C06); random low-bit payloads are undetectable (L01) and removed by `aegis disarm` (C09)** |
 | **Trojan / Backdoor Detection** | ❌ None | ❌ None | ✅ Yes (Computationally heavy) | ⚠️ **Activation-spike fuzzing; flags clean CIFAR-10 models too (L05)** |
 | **Pickle code execution** | — | ✅ Format has no code | ❌ None | ✅ **Static opcode simulation, never unpickled (C01–C03)** |
-| **Memory and speed on large models** | — | — | — | **Not yet measured (#34)** |
+| **Memory and speed on large models** | — | — | — | **0.27–4.3 GB in 0.6–6.8 s, 659–907 MB ([performance.md](performance.md), C34)** |
 | **Execution Dependency** | Requires file write | None | Requires PyTorch + GPU | ✅ **Rust core + Python CLI; PyTorch only for `aegis fuzz`** |
 
 ---

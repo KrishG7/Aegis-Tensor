@@ -1,8 +1,11 @@
-"""Aegis-Tensor: Open-source security tool for AI models.
+"""Aegis-Tensor: is this model file safe to load and run?
 
-Detects Steganography (hidden malware) and Sleeper Agent Trojans (backdoors)
-inside AI models like .safetensors using static Rust analysis and dynamic PyTorch fuzzing.
+Reads safetensors, GGUF, PyTorch and other pickle checkpoints, numpy, Keras and ONNX files
+without loading them, and gives one verdict with a next step.
 """
+
+import importlib.util
+from typing import Any
 
 __version__ = "0.1.0"
 
@@ -32,22 +35,35 @@ except ImportError:
     benford_law_mad = None
     benford_law_stats = None
 
-# Dynamic Fuzzer imports
-from aegis.fuzzer import (
-    TORCH_AVAILABLE,
-    ActivationHookManager,
-    DynamicTrojanFuzzer,
-    LayerActivationStat,
-    LayerAnomaly,
-    LayerBaselineStat,
-    TrojanScanReport,
-    build_auto_fuzz_suite,
-    classify_module_region,
-    generate_boundary_inputs,
-    generate_gaussian_noise,
-    generate_patch_triggers,
-    generate_token_perturbations,
+# PyTorch is needed only by `aegis fuzz`. Checking that it is installed is cheap; importing it
+# costs about a second and 170 MB, so the fuzzer module is loaded on first use (PEP 562).
+TORCH_AVAILABLE = importlib.util.find_spec("torch") is not None
+
+_FUZZER_NAMES = frozenset(
+    {
+        "ActivationHookManager",
+        "DynamicTrojanFuzzer",
+        "LayerActivationStat",
+        "LayerAnomaly",
+        "LayerBaselineStat",
+        "TrojanScanReport",
+        "build_auto_fuzz_suite",
+        "classify_module_region",
+        "generate_boundary_inputs",
+        "generate_gaussian_noise",
+        "generate_patch_triggers",
+        "generate_token_perturbations",
+    }
 )
+
+
+def __getattr__(name: str) -> Any:
+    if name in _FUZZER_NAMES:
+        from aegis import fuzzer
+
+        return getattr(fuzzer, name)
+    raise AttributeError(f"module 'aegis' has no attribute {name!r}")
+
 
 __all__ = [
     "CORE_AVAILABLE",

@@ -124,6 +124,48 @@ def disarm_values() -> tuple[dict, list[str]]:
     return values, problems
 
 
+def performance_values() -> tuple[dict, list[str]]:
+    """C34 from benchmarks/results/performance.json, stale if the scan code changed since."""
+    performance = _import_benchmark("performance")
+    fingerprint = _import_benchmark("fingerprint")
+    problems: list[str] = []
+    if not performance.RESULTS_PATH.exists():
+        return {}, ["performance benchmark has no results: run benchmarks/performance.py"]
+    results = json.loads(performance.RESULTS_PATH.read_text())
+    current = fingerprint.scan_fingerprint()
+    if results.get("fingerprint") != current:
+        problems.append(
+            f"performance results were produced under rules {results.get('fingerprint')}, current is "
+            f"{current}: re-run benchmarks/performance.py"
+        )
+    models = {row["repo"]: row for row in results.get("real_models", [])}
+    hubs = {row["repo"]: row for row in results.get("hub_repos", [])}
+    whisper = models.get("mlx-community/whisper-large-v3-turbo")
+    q7, q72 = hubs.get("Qwen/Qwen2.5-7B-Instruct"), hubs.get("Qwen/Qwen2.5-72B-Instruct")
+    if whisper is None or q7 is None or q72 is None:
+        return {}, [*problems, "performance results lack the real-model or hf:// runs: run benchmarks/performance.py"]
+    m, syn = results["machine"], results["synthetic"]
+    small, large = syn["sizes"][0], syn["sizes"][-1]
+    values = {
+        "machine": f"{m['cpu']} ({m['cores']} cores, {m['memory_gib']} GiB)",
+        "small_gb": f"{small['bytes'] / 1e9:.2f}",
+        "large_gb": f"{large['bytes'] / 1e9:.1f}",
+        "mem_small": f"{small['cli_footprint_mb']:.0f}",
+        "mem_large": f"{large['cli_footprint_mb']:.0f}",
+        "w_gb": f"{whisper['bytes'] / 1e9:.2f}",
+        "w_tensors": str(whisper["tensors"]),
+        "w_seconds": f"{whisper['cli_seconds']:.1f}",
+        "q7_gb": f"{q7['repo_model_bytes'] / 1e9:.1f}",
+        "q7_kb": f"{q7['bytes_fetched'] / 1e3:.0f}",
+        "q72_gb": f"{q72['repo_model_bytes'] / 1e9:.0f}",
+        "q72_kb": f"{q72['bytes_fetched'] / 1e3:.0f}",
+        "speedup": f"{syn['threads']['speedup']:.1f}",
+        "cores": str(syn["threads"]["cores"]),
+        "startup": f"{syn['startup']['cli_seconds']:.2f}",
+    }
+    return values, problems
+
+
 def comparison_values() -> tuple[dict, list[str]]:
     """C35 from benchmarks/results/comparison.json. The Aegis column is re-checked against a fresh
     run by its claim test; the other tools' columns are pinned to the versions in the results."""
@@ -146,7 +188,12 @@ def comparison_values() -> tuple[dict, list[str]]:
     }, []
 
 
-BENCHMARK_VALUES = {"C10": calibration_values, "C11": disarm_values, "C35": comparison_values}
+BENCHMARK_VALUES = {
+    "C10": calibration_values,
+    "C11": disarm_values,
+    "C34": performance_values,
+    "C35": comparison_values,
+}
 
 
 # --- Rendering and checks ----------------------------------------------------------

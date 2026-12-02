@@ -71,6 +71,8 @@ htmlcov/
 # Calibration download cache
 benchmarks/.hf-cache/
 benchmarks/.hf-cache-calibration/
+benchmarks/.hf-cache-performance/
+benchmarks/tmp*/
 benchmarks/.venv-tf/
 benchmarks/*.log
 benchmarks/results/backdoor_models/

@@ -156,6 +156,29 @@
       "text": "A zip entry (PyTorch checkpoint, `.npz` or plain zip) that inflates beyond 2 GiB is reported as a possible decompression bomb, read only up to that limit, and the part read is still scanned."
     },
     {
+      "id": "C34",
+      "kind": "benchmark",
+      "benchmark": "docs/performance.md",
+      "text": "On an {machine}, `aegis scan` read safetensors files from {small_gb} to {large_gb} GB using between {mem_small} and {mem_large} MB of memory, scanned the {w_gb} GB whisper-large-v3-turbo model ({w_tensors} tensors) in {w_seconds} s, and checked the {q7_gb} GB Qwen2.5-7B-Instruct and {q72_gb} GB Qwen2.5-72B-Instruct repositories over `hf://` by downloading {q7_kb} KB and {q72_kb} KB. The Rust core ran {speedup}x faster on {cores} cores than on one, and a scan of a small file takes {startup} s from start to finish.",
+      "values": {
+        "machine": "Apple M3 (8 cores, 16 GiB)",
+        "small_gb": "0.27",
+        "large_gb": "4.3",
+        "mem_small": "659",
+        "mem_large": "907",
+        "w_gb": "1.61",
+        "w_tensors": "587",
+        "w_seconds": "2.9",
+        "q7_gb": "15.2",
+        "q7_kb": "47",
+        "q72_gb": "145",
+        "q72_kb": "122",
+        "speedup": "6.0",
+        "cores": "8",
+        "startup": "0.54"
+      }
+    },
+    {
       "id": "C35",
       "kind": "benchmark",
       "benchmark": "docs/comparison.md",

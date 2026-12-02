@@ -204,3 +204,22 @@ def test_cli_fuzz_directory_is_refused_without_a_traceback(tmp_path):
     assert result.returncode == 2
     assert "not a file" in result.stdout
     assert "Traceback" not in result.stdout + result.stderr
+
+
+def test_scan_and_disarm_never_import_pytorch(tmp_path):
+    """Only `aegis fuzz` needs PyTorch. Importing it costs about a second and 170 MB on every command."""
+    np = pytest.importorskip("numpy")
+    from safetensors.numpy import save_file
+
+    model = tmp_path / "m.safetensors"
+    save_file({"w": np.random.default_rng(0).normal(0, 0.02, 4096).astype(np.float32)}, str(model))
+    probe = (
+        "import sys\n"
+        "from typer.testing import CliRunner\n"
+        "from aegis.cli import app\n"
+        f"CliRunner().invoke(app, ['scan', {str(model)!r}])\n"
+        f"CliRunner().invoke(app, ['disarm', {str(model)!r}, {str(tmp_path / 'out.safetensors')!r}])\n"
+        "print('torch' in sys.modules)\n"
+    )
+    result = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, check=True)
+    assert result.stdout.strip().splitlines()[-1] == "False"
