@@ -42,3 +42,21 @@ def test_readme_relative_links_exist():
                 missing.append(f"{markdown_file.relative_to(ROOT)} -> {target}")
 
     assert not missing, "broken relative links:\n" + "\n".join(missing)
+
+
+SCANNED_EXTENSIONS = ("safetensors", "pt", "pth", "bin", "pkl", "ckpt", "npy", "npz", "gguf", "onnx", "keras", "h5")
+
+
+def test_example_workflow_triggers_on_every_scanned_format():
+    """The copy-paste Action must both trigger on and pass to `aegis scan` every format Aegis scans."""
+    import yaml
+
+    text = (ROOT / "examples" / "github-actions" / "aegis-model-scan.yml").read_text(encoding="utf-8")
+    workflow = yaml.safe_load(text)
+    on = workflow.get("on", workflow.get(True))  # YAML 1.1 reads the bare key `on` as True
+    paths = on["pull_request"]["paths"]
+    steps = workflow["jobs"]["aegis-scan"]["steps"]
+    finder = next(step["run"] for step in steps if step.get("id") == "changed")
+    for ext in SCANNED_EXTENSIONS:
+        assert f"**/*.{ext}" in paths, f"the workflow does not trigger on .{ext}"
+        assert re.search(rf"[(|]{ext}[|)]", finder), f"the changed-file filter drops .{ext}"

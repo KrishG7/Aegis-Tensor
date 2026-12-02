@@ -16,6 +16,10 @@ on:
       - "**/*.ckpt"
       - "**/*.npy"
       - "**/*.npz"
+      - "**/*.gguf"
+      - "**/*.onnx"
+      - "**/*.keras"
+      - "**/*.h5"
 
 permissions:
   contents: read
@@ -44,7 +48,7 @@ jobs:
         id: changed
         run: |
           git diff --name-only --diff-filter=AMR "origin/${{ github.base_ref }}...HEAD" \
-            | grep -E '\.(safetensors|pt|pth|bin|pkl|ckpt|npy|npz)$' > changed-models.txt || true
+            | grep -E '\.(safetensors|pt|pth|bin|pkl|ckpt|npy|npz|gguf|onnx|keras|h5)$' > changed-models.txt || true
           echo "count=$(wc -l < changed-models.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
           cat changed-models.txt
 
