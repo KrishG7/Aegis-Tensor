@@ -664,7 +664,11 @@ def scan_command(
     elif output_format == OutputFormat.sarif:
         sys.stdout.write(json.dumps(to_sarif(files, __version__), indent=2) + "\n")
     if json_output:
-        json_output.write_text(json.dumps(document, indent=2) + "\n")
+        try:
+            json_output.write_text(json.dumps(document, indent=2) + "\n")
+        except OSError as e:
+            console.print(f"[bold red]Could not write the report to {json_output}:[/bold red] {e}")
+            raise typer.Exit(code=EXIT_ERROR) from None
         if text:
             console.print(f"[dim]Report saved to: {json_output}[/dim]")
 
@@ -1222,16 +1226,17 @@ def disarm_command(
     Each weight changes by at most a few units in its last kept place. The attacker is
     assumed to know the scan thresholds, so this is recommended for every model from an
     untrusted source, including models with no findings. Supports safetensors and GGUF.
+    Exit codes: 0 the disarmed copy was written, 2 it could not be.
     """
     print_banner()
 
     if not model_path.exists():
         console.print(f"[bold red]Error:[/bold red] Model file not found at: {model_path}")
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=EXIT_ERROR)
     output_path = output_path or default_disarm_path(model_path)
     if model_path.resolve() == output_path.resolve():
         console.print("[bold red]Error:[/bold red] Output must be a different file from the input.")
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=EXIT_ERROR)
 
     from aegis.disarm import disarm_file
 
@@ -1244,9 +1249,9 @@ def disarm_command(
                 strip_metadata=strip_metadata,
                 allow_unsafe=allow_unsafe,
             )
-    except ValueError as e:
+    except (ValueError, OSError) as e:  # a file it cannot read, or a destination it cannot write
         console.print(f"[bold red]Error:[/bold red] {e}")
-        raise typer.Exit(code=1) from None
+        raise typer.Exit(code=EXIT_ERROR) from None
 
     for warning in report.warnings:
         console.print(f"[yellow]Warning:[/yellow] {warning}")
