@@ -48,7 +48,8 @@ The scanner is chosen from a file's leading bytes, never its extension:
   - **NO KNOWN FINDINGS** otherwise.
 - Aegis never calls a file safe.
 - Exit codes: `0` means no finding at or above `--fail-on` (default `medium`), `1` means findings,
-  and `2` means a file could not be scanned.
+  and `2` means a file could not be scanned. `aegis fuzz` follows the same contract: `0` no layer
+  spiked, `1` a trojan is suspected, `2` the model could not be loaded or fuzzed (#66).
 - Output formats: text, JSON (versioned schema, `docs/schema/findings-v1.schema.json`) and
   SARIF 2.1.0. Findings carry MITRE ATLAS and OWASP references.
 

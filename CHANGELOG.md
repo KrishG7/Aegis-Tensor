@@ -13,6 +13,7 @@ Every PR adds a line under Unreleased.
   with "has no attribute 'from_config'" (#58).
 
 ### Changed
+- `aegis fuzz` exit codes follow the `aegis scan` contract: `0` when no layer spikes, `1` when a trojan is suspected (it used to exit `0`), and `2` when the model cannot be loaded or fuzzed (it used to exit `1`). A CI job can now gate on a fuzzing result and tell an error from a detection. Claim C32 (#66).
 - Calibration re-run from the pinned lock under the `packed_entropy` rule (rules fingerprint `746da4a5e41f8a6a`), with Qwen/Qwen3-0.6B-FP8 added as a second FP8 model: all 55 safetensors models, 14 MLX models and 14 GGUF files resolved (`unresolved: 0`). No clean packed tensor is flagged in any of the five formats (P3). C10 is claimed over 55 safetensors models: 1 of 55 (the accepted DETR tensor), 0 of 14 MLX, 0 of 14 GGUF files (#32).
 - Calibration re-run from the pinned lock under the current rules: all 54 safetensors models, 14 MLX models and 14 GGUF files resolved (`unresolved: 0`), including the five that failed to download before. C10 is claimed again over the full set: 1 of 54 safetensors models (the accepted DETR tensor), 0 of 14 MLX, 0 of 14 GGUF files (#48).
 - Calibration report counts each failed file separately (two failed files from one repo were collapsed into one) and names the file; `summary()` gains `unresolved_total`, which includes lock-level failures. `scripts/claims.py` now reports a problem for C10 while anything is unresolved, so a failed model can no longer shrink the claimed set unnoticed (#48).

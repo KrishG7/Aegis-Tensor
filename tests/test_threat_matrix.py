@@ -233,7 +233,7 @@ def test_t13_unsafe_pickle_is_never_executed_without_trust(tmp_path):
     model_path.write_bytes(pickle.dumps(_Exec(marker)))
     result = runner.invoke(app, ["fuzz", str(model_path), "-s", "1,10", "-n", "2"])
     assert not marker.exists()
-    assert result.exit_code != 0
+    assert result.exit_code == 2
 
 
 @needs_torch
@@ -242,7 +242,7 @@ def test_t14_torchscript_is_refused_with_explanation(tmp_path):
     path = tmp_path / "m.pt"
     torch.jit.save(model, str(path))
     result = runner.invoke(app, ["fuzz", str(path), "-s", "1,4", "-n", "2"])
-    assert result.exit_code != 0
+    assert result.exit_code == 2
     assert "TorchScript" in result.output
 
 
