@@ -323,7 +323,21 @@ def test_fuzz_without_pytorch_exits_2(clean_model, monkeypatch):
 
 
 CLEAN = ["--arch", "tests.fuzz_fixtures:CleanMLP"]
+
+
 # case: (fixture model, how it is saved, extra arguments, text the error must show)
+@needs_torch
+@pytest.mark.claim("C32")
+def test_fuzz_with_a_pytorch_that_cannot_be_imported_exits_2(tmp_path, monkeypatch):
+    import sys
+
+    path = _saved(tmp_path, "CleanMLP")
+    monkeypatch.setitem(sys.modules, "torch", None)  # installed, but `import torch` fails
+    result = _fuzz(path, "--arch", "tests.fuzz_fixtures:CleanMLP", "--input-shape", "1,10")
+    assert result.exit_code == EXIT_ERROR
+    assert "cannot be imported" in result.output
+
+
 FUZZ_REFUSALS = {
     "zero-threshold": ("CleanMLP", "safetensors", [*CLEAN, "--spike-threshold", "0"], "spike-threshold"),
     "zero-iterations": ("CleanMLP", "safetensors", [*CLEAN, "-n", "0"], "--iterations"),

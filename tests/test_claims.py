@@ -46,6 +46,15 @@ def test_disarm_claim_matches_current_results_and_code():
     assert stated == values, "run `python scripts/claims.py --write`"
 
 
+@pytest.mark.claim("C34")
+def test_performance_claim_matches_current_results_and_rules():
+    _skip_if_pending("C34")
+    values, stale = claims.performance_values()
+    assert not stale, "\n".join(stale)
+    stated = next(c for c in claims.load_register() if c["id"] == "C34")["values"]
+    assert stated == values, "run `python scripts/claims.py --write`"
+
+
 def test_rules_fingerprint_ignores_comments_and_layout_but_not_code():
     import sys
 

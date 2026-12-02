@@ -1,0 +1,185 @@
+{
+  "machine": {
+    "cpu": "Apple M3",
+    "cores": 8,
+    "performance_cores": 4,
+    "memory_gib": 16,
+    "os": "Darwin 27.2.0",
+    "python": "3.15.2",
+    "commit": "6ad92ac"
+  },
+  "fingerprint": "746da4a5e41f8a6a",
+  "synthetic": {
+    "startup": {
+      "cli_seconds": 0.538,
+      "cli_footprint_mb": 122.5,
+      "import_seconds": 0.166,
+      "import_footprint_mb": 27.8,
+      "import_with_torch_seconds": 1.13,
+      "import_with_torch_footprint_mb": 172.8
+    },
+    "sizes": [
+      {
+        "gib": 0.25,
+        "bytes": 268567920,
+        "tensors": 16,
+        "cli_seconds": 0.586,
+        "cli_footprint_mb": 658.8,
+        "cli_max_rss_mb": 942.0,
+        "core_seconds": 0.427,
+        "core_footprint_mb": 628.5,
+        "core_gb_per_s": 0.63,
+        "findings": 0
+      },
+      {
+        "gib": 0.5,
+        "bytes": 537135856,
+        "tensors": 32,
+        "cli_seconds": 1.038,
+        "cli_footprint_mb": 802.9,
+        "cli_max_rss_mb": 1354.4,
+        "core_seconds": 0.785,
+        "core_footprint_mb": 785.4,
+        "core_gb_per_s": 0.68,
+        "findings": 0
+      },
+      {
+        "gib": 1.0,
+        "bytes": 1074271744,
+        "tensors": 64,
+        "cli_seconds": 1.779,
+        "cli_footprint_mb": 813.2,
+        "cli_max_rss_mb": 1901.6,
+        "core_seconds": 1.509,
+        "core_footprint_mb": 825.9,
+        "core_gb_per_s": 0.71,
+        "findings": 0
+      },
+      {
+        "gib": 2.0,
+        "bytes": 2148543632,
+        "tensors": 128,
+        "cli_seconds": 3.204,
+        "cli_footprint_mb": 848.2,
+        "cli_max_rss_mb": 2915.4,
+        "core_seconds": 3.005,
+        "core_footprint_mb": 831.1,
+        "core_gb_per_s": 0.72,
+        "findings": 0
+      },
+      {
+        "gib": 4.0,
+        "bytes": 4297087464,
+        "tensors": 256,
+        "cli_seconds": 6.815,
+        "cli_footprint_mb": 906.7,
+        "cli_max_rss_mb": 4911.0,
+        "core_seconds": 7.119,
+        "core_footprint_mb": 768.2,
+        "core_gb_per_s": 0.6,
+        "findings": 0
+      }
+    ],
+    "threads": {
+      "file_bytes": 2148543632,
+      "one_thread_seconds": 17.006,
+      "all_cores_seconds": 2.854,
+      "cores": 8,
+      "speedup": 5.96
+    },
+    "disarm": {
+      "file_bytes": 1074271744,
+      "seconds": 5.322,
+      "gb_per_s": 0.2,
+      "footprint_mb": 1178.0
+    }
+  },
+  "real_models": [
+    {
+      "repo": "mlx-community/whisper-large-v3-turbo",
+      "sha": "a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb",
+      "files": [
+        {
+          "file": "weights.safetensors",
+          "bytes": 1613977612,
+          "tensors": 587,
+          "cli_seconds": 2.88,
+          "cli_footprint_mb": 612.6,
+          "findings": 0
+        }
+      ],
+      "bytes": 1613977612,
+      "tensors": 587,
+      "cli_seconds": 2.88,
+      "cli_footprint_mb": 612.6,
+      "findings": 0
+    },
+    {
+      "repo": "mlx-community/Kokoro-82M-bf16",
+      "sha": "a71e4d38b236d968966a2002c4c895dbd12b1c3c",
+      "files": [
+        {
+          "file": "kokoro-v1_0.safetensors",
+          "bytes": 327115152,
+          "tensors": 548,
+          "cli_seconds": 1.3,
+          "cli_footprint_mb": 208.0,
+          "findings": 0
+        }
+      ],
+      "bytes": 327115152,
+      "tensors": 548,
+      "cli_seconds": 1.3,
+      "cli_footprint_mb": 208.0,
+      "findings": 0
+    },
+    {
+      "repo": "sentence-transformers/all-MiniLM-L6-v2",
+      "sha": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "bytes": 90868376,
+          "tensors": 104,
+          "cli_seconds": 0.62,
+          "cli_footprint_mb": 170.1,
+          "findings": 0
+        }
+      ],
+      "bytes": 90868376,
+      "tensors": 104,
+      "cli_seconds": 0.62,
+      "cli_footprint_mb": 170.1,
+      "findings": 0
+    }
+  ],
+  "hub_repos": [
+    {
+      "repo": "Qwen/Qwen2.5-7B-Instruct",
+      "sha": "a09a35458c702b33eeacc393d103063234e8bc28",
+      "repo_model_bytes": 15231271888,
+      "bytes_fetched": 46769,
+      "requests": 9,
+      "seconds": 18.65,
+      "fraction_of_repo": 3.070590581266367e-06
+    },
+    {
+      "repo": "bartowski/Qwen2.5-7B-Instruct-GGUF",
+      "sha": "8911e8a47f92bac19d6f5c64a2e2095bd2f7d031",
+      "repo_model_bytes": 121054417120,
+      "bytes_fetched": 176166779,
+      "requests": 73,
+      "seconds": 199.86,
+      "fraction_of_repo": 0.0014552693176438799
+    },
+    {
+      "repo": "Qwen/Qwen2.5-72B-Instruct",
+      "sha": "495f39366efef23836d0cfae4fbe635880d2be31",
+      "repo_model_bytes": 145412519312,
+      "bytes_fetched": 121543,
+      "requests": 75,
+      "seconds": 100.11,
+      "fraction_of_repo": 8.358496268069939e-07
+    }
+  ]
+}
