@@ -84,6 +84,7 @@ probed and confirmed.
 | T21 | Pickle renamed to another extension | Scanner evasion | Routing by magic bytes, not extension | File | `refuse` | tested |
 | T22 | Checkpoint repackaged as 7z | nullifAI | 7z flagged; contents scanned with py7zr | Archive entry and offset | `refuse` | tested |
 | T23 | Zip entry with encryption flag set, bad CRC, or damaged central directory | Breaks Python zip readers while PyTorch still loads | Entries read from local headers; tampering reported | Archive entry | `refuse` | tested |
+| T48 | Decompression bomb: a small deflated zip entry (`.pt`, `.npz`, zip) that inflates to many gigabytes | Denial of service against the scanner | Each entry inflates to at most 2 GiB; the rest is not read (C33, `test_deflate_bomb_entry_is_capped_reported_and_its_start_still_scanned`) | Archive entry | inspect | tested |
 | T24 | Object-dtype numpy array (`.npy`/`.npz`) carrying a pickle | Pickle smuggling | Header parsed; object payload scanned | Array and offset | `refuse` | tested |
 | T25 | Unrecognised container format | Scanner evasion | Unknown format is a finding; leading bytes still opcode-scanned | File | inspect | tested |
 

@@ -152,6 +152,10 @@
       "text": "`aegis fuzz` exits 0 when no layer spikes, 1 when a trojan is suspected and 2 when the model cannot be loaded or fuzzed."
     },
     {
+      "id": "C33",
+      "text": "A zip entry (PyTorch checkpoint, `.npz` or plain zip) that inflates beyond 2 GiB is reported as a possible decompression bomb, read only up to that limit, and the part read is still scanned."
+    },
+    {
       "id": "L01",
       "kind": "limit",
       "text": "Random bits hidden in the low mantissa bits cannot be detected by any static statistic. Only `aegis disarm` removes them."

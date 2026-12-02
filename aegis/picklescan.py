@@ -170,7 +170,10 @@ LEGACY_TORCH_MAGIC = 0x1950A86A20F9469CFC6C
 LEGACY_TORCH_PICKLES = 5
 MAX_NESTING = 3
 MAX_RESYNCS = 10_000
-MAX_7Z_UNPACKED_BYTES = 2 << 30
+# Most bytes one archive entry may inflate to. A deflated zip entry can expand about 1000:1, so
+# without a limit a small file could exhaust memory (a decompression bomb).
+MAX_UNPACKED_BYTES = 2 << 30
+MAX_7Z_UNPACKED_BYTES = MAX_UNPACKED_BYTES
 # Unknown files get a best-effort opcode scan of this many leading bytes.
 BEST_EFFORT_BYTES = 1 << 20
 
@@ -540,8 +543,11 @@ def _is_legacy_torch(data: bytes) -> bool:
 # --- Containers ----------------------------------------------------------------
 
 
-def _read_local_entry(data, header_offset: int, method: int, compressed_size: int) -> bytes:
-    """Read a zip entry from its local header, ignoring flag bits and CRC like miniz does."""
+def _read_local_entry(data, header_offset: int, method: int, compressed_size: int) -> tuple[bytes, bool]:
+    """Read a zip entry from its local header, ignoring flag bits and CRC like miniz does.
+
+    Returns the bytes and whether they were cut at MAX_UNPACKED_BYTES (a possible decompression bomb).
+    """
     header = bytes(data[header_offset : header_offset + 30])
     if header[:4] != b"PK\x03\x04":
         raise ValueError("local file header signature missing")
@@ -549,10 +555,22 @@ def _read_local_entry(data, header_offset: int, method: int, compressed_size: in
     start = header_offset + 30 + name_len + extra_len
     raw = bytes(data[start : start + compressed_size])
     if method == zipfile.ZIP_STORED:
-        return raw
+        return raw, False
     if method == zipfile.ZIP_DEFLATED:
-        return zlib.decompressobj(-15).decompress(raw)
+        inflater = zlib.decompressobj(-15)
+        payload = inflater.decompress(raw, MAX_UNPACKED_BYTES)
+        return payload, bool(inflater.unconsumed_tail)
     raise ValueError(f"unsupported compression method {method}")
+
+
+def _report_capped(result: PickleScanResult, where: str) -> None:
+    result.add(
+        "SUSPICIOUS",
+        f"zip entry inflates beyond {MAX_UNPACKED_BYTES >> 20} MiB (possible decompression bomb); "
+        "only that much was read and scanned",
+        where,
+        code="decompression_limit",
+    )
 
 
 def _zip_entries(data, result: PickleScanResult, label: str) -> Iterator[tuple[str, bytes]]:
@@ -570,10 +588,12 @@ def _zip_entries(data, result: PickleScanResult, label: str) -> Iterator[tuple[s
     for info in infos:
         where = f"{label}:{info.filename}"
         try:
-            payload = _read_local_entry(data, info.header_offset, info.compress_type, info.compress_size)
+            payload, capped = _read_local_entry(data, info.header_offset, info.compress_type, info.compress_size)
         except Exception as error:
             result.add("SUSPICIOUS", f"zip entry could not be read ({error})", where, code="zip_tampered")
             continue
+        if capped:
+            _report_capped(result, where)
         if info.flag_bits & 0x1:
             result.add(
                 "SUSPICIOUS",
@@ -581,7 +601,7 @@ def _zip_entries(data, result: PickleScanResult, label: str) -> Iterator[tuple[s
                 where,
                 code="zip_tampered",
             )
-        if zlib.crc32(payload) & 0xFFFFFFFF != info.CRC:
+        if not capped and zlib.crc32(payload) & 0xFFFFFFFF != info.CRC:
             result.add(
                 "SUSPICIOUS", "zip entry CRC does not match its contents (tampered archive)", where, code="zip_tampered"
             )
@@ -604,9 +624,13 @@ def _zip_local_headers(data, result: PickleScanResult, label: str) -> Iterator[t
             nxt = re.search(rb"PK\x03\x04|PK\x01\x02", blob[body:])
             csize = nxt.start() if nxt else len(blob) - body
         try:
-            yield name, _read_local_entry(blob, start, method, csize)
+            payload, capped = _read_local_entry(blob, start, method, csize)
         except Exception as error:
             result.add("SUSPICIOUS", f"zip entry could not be read ({error})", f"{label}:{name}", code="zip_tampered")
+            continue
+        if capped:
+            _report_capped(result, f"{label}:{name}")
+        yield name, payload
 
 
 def _scan_zip(data, result: PickleScanResult, label: str, depth: int) -> None:

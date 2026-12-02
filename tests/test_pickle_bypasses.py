@@ -300,6 +300,50 @@ def test_zip_with_damaged_central_directory_falls_back_to_local_headers(tmp_path
     assert any("central directory unreadable" in f.message for f in result.findings)
 
 
+def _deflated_zip(payload: bytes, padding: int) -> bytes:
+    """A zip whose data.pkl is `payload` plus `padding` zero bytes, deflated (a decompression bomb)."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("archive/data.pkl", payload + b"\0" * padding)
+        archive.writestr("archive/version", "3\n")
+    return buffer.getvalue()
+
+
+@pytest.mark.claim("C33")
+def test_deflate_bomb_entry_is_capped_reported_and_its_start_still_scanned(tmp_path, marker, monkeypatch):
+    """A tiny deflated entry that inflates without limit must not exhaust memory. The limit is lowered
+    here so the test stays small; the real one is MAX_UNPACKED_BYTES."""
+    import aegis.picklescan as picklescan
+
+    monkeypatch.setattr(picklescan, "MAX_UNPACKED_BYTES", 1 << 20)
+    blob = _deflated_zip(memo_assembled_system(marker), padding=8 << 20)
+    assert len(blob) < 64 << 10  # 8 MiB of zeros deflates to a few KiB
+    result = scan_pickle_file(_write(tmp_path / "bomb.pt", blob))
+    limit = [f for f in result.findings if f.code == "decompression_limit"]
+    assert len(limit) == 1 and "archive/data.pkl" in limit[0].location
+    assert result.is_critical  # the payload at the start of the entry is still found
+    assert not any(f.code == "zip_tampered" for f in result.findings)  # a capped entry is not a CRC failure
+
+
+@pytest.mark.claim("C33")
+def test_deflate_bomb_is_capped_on_the_local_header_fallback_too(tmp_path, marker, monkeypatch):
+    import aegis.picklescan as picklescan
+
+    monkeypatch.setattr(picklescan, "MAX_UNPACKED_BYTES", 1 << 20)
+    blob = _deflated_zip(memo_assembled_system(marker), padding=8 << 20)
+    cut = blob.rfind(b"PK\x05\x06")
+    blob = blob[:cut] + b"\x00" * (len(blob) - cut)  # force the local-header walk
+    result = scan_pickle_file(_write(tmp_path / "bomb-nocd.pt", blob))
+    assert any(f.code == "decompression_limit" for f in result.findings)
+    assert result.is_critical
+
+
+def test_an_entry_under_the_limit_is_read_whole(tmp_path):
+    payload = pickle.dumps({"weights": [1, 2, 3]}, protocol=2)
+    result = scan_pickle_file(_write(tmp_path / "ok.pt", _deflated_zip(payload, padding=4096)))
+    assert not any(f.code == "decompression_limit" for f in result.findings)
+
+
 @needs_torch
 def test_real_torch_checkpoint_is_clean(tmp_path):
     path = tmp_path / "clean.pt"
