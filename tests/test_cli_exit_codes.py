@@ -8,6 +8,7 @@
 import json
 import pickle
 import struct
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -17,6 +18,9 @@ from typer.testing import CliRunner
 from aegis import CORE_AVAILABLE, TORCH_AVAILABLE
 from aegis.cli import app
 from aegis.severity import EXIT_CLEAN, EXIT_ERROR, EXIT_FINDINGS
+
+# Made with torch.jit.save under PyTorch 2.15; PyTorch 2.16 removed torch.jit.save (tests/data/README.md).
+TORCHSCRIPT_FIXTURE = Path(__file__).parent / "data" / "torchscript_linear.pt"
 
 needs_core = pytest.mark.skipif(not CORE_AVAILABLE, reason="aegis_core Rust extension not compiled")
 needs_torch = pytest.mark.skipif(not TORCH_AVAILABLE, reason="PyTorch not installed")
@@ -415,12 +419,8 @@ def test_fuzz_that_cannot_load_or_run_the_model_exits_2(tmp_path, case):
 
 @needs_torch
 @pytest.mark.claim("C32")
-def test_fuzz_torchscript_is_refused_with_exit_2(tmp_path):
-    import torch
-
-    path = tmp_path / "scripted.pt"
-    torch.jit.save(torch.jit.script(torch.nn.Linear(4, 2)), str(path))
-    result = _fuzz(path, "--input-shape", "1,4")
+def test_fuzz_torchscript_is_refused_with_exit_2():
+    result = _fuzz(TORCHSCRIPT_FIXTURE, "--input-shape", "1,4")
     assert result.exit_code == EXIT_ERROR
     assert "TorchScript" in result.output
 

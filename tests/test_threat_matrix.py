@@ -25,6 +25,9 @@ from aegis.findings import from_safetensors
 from aegis.formatscan import scan_safetensors_header
 from aegis.picklescan import scan_pickle_file
 
+# Made with torch.jit.save under PyTorch 2.15; PyTorch 2.16 removed torch.jit.save (tests/data/README.md).
+TORCHSCRIPT_FIXTURE = Path(__file__).parent / "data" / "torchscript_linear.pt"
+
 if TORCH_AVAILABLE:
     import torch
     import torch.nn as nn
@@ -236,12 +239,19 @@ def test_t13_unsafe_pickle_is_never_executed_without_trust(tmp_path):
     assert result.exit_code == 2
 
 
+def test_torchscript_fixture_is_a_real_torchscript_archive():
+    """The refusal tests below rely on this file being what torch.jit.save writes."""
+    import zipfile
+
+    names = zipfile.ZipFile(TORCHSCRIPT_FIXTURE).namelist()
+    assert any(name.endswith("/constants.pkl") for name in names)
+    assert any("/code/__torch__/" in name for name in names)
+    assert scan_pickle_file(TORCHSCRIPT_FIXTURE).format == "zip"
+
+
 @needs_torch
-def test_t14_torchscript_is_refused_with_explanation(tmp_path):
-    model = torch.jit.script(nn.Linear(4, 2))
-    path = tmp_path / "m.pt"
-    torch.jit.save(model, str(path))
-    result = runner.invoke(app, ["fuzz", str(path), "-s", "1,4", "-n", "2"])
+def test_t14_torchscript_is_refused_with_explanation():
+    result = runner.invoke(app, ["fuzz", str(TORCHSCRIPT_FIXTURE), "-s", "1,4", "-n", "2"])
     assert result.exit_code == 2
     assert "TorchScript" in result.output
 

@@ -67,6 +67,7 @@ htmlcov/
 *.h5
 *.ckpt
 !tests/fixtures/*.safetensors
+!tests/data/torchscript_linear.pt
 
 # Calibration download cache
 benchmarks/.hf-cache/

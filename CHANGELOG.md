@@ -14,6 +14,7 @@ Every PR adds a line under Unreleased.
 ### Fixed
 - `aegis disarm` exits `2` when it cannot write the disarmed copy (it used to exit `1`, the code for findings), and a destination it cannot write or an input it cannot read is an error message instead of a traceback. Claim C36.
 - `aegis scan --output-json` to a path that cannot be written exits `2` with a message instead of a traceback.
+- The TorchScript refusal tests of `aegis fuzz` read a committed TorchScript archive (`tests/data/torchscript_linear.pt`) instead of writing one at test time: PyTorch 2.16 removed `torch.jit.save` and `torch.jit.script`, so the tests failed on the newest PyTorch.
 
 ## [0.2.0] - 2026-12-02
 
