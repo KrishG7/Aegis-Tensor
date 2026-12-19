@@ -73,7 +73,7 @@ def test_verdict_levels_and_next_steps(tmp_path, marker):
     assert document["verdict"]["level"] == "critical"
 
 
-def test_text_alert_matches_the_verdict(tmp_path, marker):
+def test_text_alert_matches_the_verdict(tmp_path):
     """The alert panel of the text view never shows a level other than the file's verdict."""
     tampered, evil = tmp_path / "t.safetensors", tmp_path / "evil.safetensors"
     blob = np.random.default_rng(1).integers(0, 256, 4 << 16, dtype=np.uint8).view(np.float32)
