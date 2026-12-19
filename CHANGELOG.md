@@ -9,6 +9,7 @@ Every PR adds a line under Unreleased.
 ## [Unreleased]
 
 ### Added
+- Small float tensors are pooled in GGUF, ONNX and Keras/HDF5 files too: F32, F16 and BF16 tensors under 256 elements are checked together by dtype once the file is read, as in safetensors, so a payload split across many tiny tensors is flagged and the finding names every contributing tensor (T19b, C22). The Rust core gets `scan_small_tensor_pool`. Limit L03 is retired.
 - Known gap recorded: the packed rule does not unpack MLX quantized weights, so a payload in part of one raises no finding (a whole-weight payload is still flagged by AEGIS-T001). Threat matrix T49, KNOWN_BYPASSES.md, limit L04, and a strict-xfail test.
 
 ### Fixed

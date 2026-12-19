@@ -135,8 +135,8 @@ The tensor rules flag:
 - whole-tensor entropy above `--entropy-threshold`;
 - packed quantized weights whose unpacked values are near-uniform (GPTQ and AWQ need the repo's
   `quantize_config.json` or `config.json` next to the weights; see L04);
-- in safetensors, a payload split across float tensors of fewer than 256 elements, which are pooled
-  by dtype and checked together (C22);
+- a payload split across float tensors of fewer than 256 elements, which are pooled by dtype and
+  checked together, in every format with tensor statistics (C22);
 - optionally, a Benford's-law deviation (`--benford-threshold`, off by default).
 
 Each finding has a rule ID (`AEGIS-T002` and so on); the full list is `RULES` in

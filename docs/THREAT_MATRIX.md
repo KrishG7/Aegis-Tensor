@@ -42,8 +42,8 @@ test documents it · `limit` = detected only in part, with the limit stated · `
 | T04 | Partial overwrite (about 1% of floats) | Targeted tampering | Out-of-range fraction > 0.1% | Tensor name + fraction | `quarantine` | tested |
 | T08 | Clean model | — | No finding on any channel | — | — | tested (no false positives) |
 | T17 | NaN / Inf injection | Inference-breaking tampering | Out-of-range fraction | Tensor name | `quarantine` | tested |
-| T19 | Payload split across small safetensors tensors | Evasion of the sample floor | Per-dtype pooled sign/exponent lane and out-of-range rules at 256 combined elements | Names of all contributing tensors | `quarantine` | tested (safetensors only) |
-| T19b | Payload split across small GGUF tensors | Evasion of the sample floor | Not pooled: GGUF tensors are checked one at a time (L03, `test_t19_payload_split_into_tiny_gguf_tensors_is_flagged`, strict xfail) | — | `quarantine` | gap |
+| T19 | Payload split across small safetensors tensors | Evasion of the sample floor | Per-dtype pooled sign/exponent lane and out-of-range rules at 256 combined elements | Names of all contributing tensors | `quarantine` | tested |
+| T19b | Payload split across small GGUF, ONNX or Keras/HDF5 tensors | Evasion of the sample floor | The same per-dtype pooling as T19, after the file is read (`test_t19_payload_split_into_tiny_tensors_of_other_formats_is_flagged`, C22) | Names of all contributing tensors | `quarantine` | tested |
 | T37 | Payload replacing a GPTQ or AWQ int4 `qweight` tensor | Random words in packed weights | Entropy of the unpacked 4-bit values above 3.60 (GPTQ) or 3.97 (AWQ) (`packed_entropy`, AEGIS-T007; C31, `test_payload_in_packed_tensor_is_flagged`) | Tensor name | `quarantine` | tested |
 | T38 | Payload replacing a GPTQ int8 tensor | Random words in packed weights | Unpacked 8-bit value entropy above 7.70 (C31) | Tensor name | `quarantine` | tested |
 | T39 | Payload replacing a bitsandbytes 4-bit weight | Random bytes in packed nibbles | Unpacked 4-bit value entropy above 3.97 (C31) | Tensor name | `quarantine` | tested |
@@ -159,10 +159,9 @@ Every known bypass and limit, with its evidence, is listed in [KNOWN_BYPASSES.md
    - The float16 bias-vector false positives were fixed with a float16 exponent-lane threshold of 7.2 (P1).
    - Payloads inside **packed quantized tensors** (GPTQ/AWQ int32, bitsandbytes 4-bit uint8, FP8) are covered by the packed-entropy rule (T37 to T40, P3). The AWQ and bitsandbytes 4-bit limits sit only 0.06 and 0.08 bits above clean models (for NF4 this is inherent: its levels are chosen so clean weights fill all 16 evenly). A payload of about 10% of a tensor evades the rule (T41, L04). Without the repo's quantization config, and for 2- or 3-bit GPTQ and 2- or 8-bit AWQ, the rule does not run (T42).
    - Models over 3 GB were not calibrated.
-2. **Small GGUF tensors** (T19b) are still checked one at a time; pooling covers only safetensors. A strict-xfail test documents it (L03).
-3. **Trojan detection and treatment.** The T15 detector raises false alarms on trained CNNs (L05), and
+2. **Trojan detection and treatment.** The T15 detector raises false alarms on trained CNNs (L05), and
    there's no fine-prune or retrain step.
-4. **Random low-bit payloads** (T02) are not detectable statically. Only the removal treatment works.
+3. **Random low-bit payloads** (T02) are not detectable statically. Only the removal treatment works.
 
 ## Precedents
 

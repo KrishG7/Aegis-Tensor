@@ -339,19 +339,103 @@ def test_t19_payload_split_into_tiny_tensors_is_flagged(tmp_path):
     assert any(result.is_suspicious for result in scan_safetensors(str(path)))
 
 
-@needs_core
-@pytest.mark.claim("L03")
-@pytest.mark.xfail(strict=True, reason="known gap L03: small GGUF tensors are not pooled (H1 pools safetensors only)")
-def test_t19_payload_split_into_tiny_gguf_tensors_is_flagged(tmp_path):
+def _tiny_chunks(dtype=np.float32, count=64, size=64, seed=19):
+    """A payload split into `count` tensors of `size` random-looking values, each under the
+    256-element floor of the exponent-lane rule, so only pooling can see it."""
+    rng = np.random.default_rng(seed)
+    width = np.dtype(dtype).itemsize
+    return {f"chunk.{i:02}": rng.integers(0, 256, width * size, dtype=np.uint8).view(dtype) for i in range(count)}
+
+
+def _tiny_gguf(path: Path, tensors: dict) -> Path:
     from tests.test_model_formats import gguf_bytes
 
-    rng = np.random.default_rng(19)
-    tiny = {f"chunk.{i}": rng.integers(0, 256, 4 * 64, dtype=np.uint8).view(np.float32) for i in range(64)}
-    path = tmp_path / "m.gguf"
-    path.write_bytes(gguf_bytes([("general.alignment", 32)], [(n, [t.size], 0, t.tobytes()) for n, t in tiny.items()]))
+    ggml = {np.dtype(np.float32): 0, np.dtype(np.float16): 1}
+    entries = [(name, [t.size], ggml[t.dtype], t.tobytes()) for name, t in tensors.items()]
+    path.write_bytes(gguf_bytes([("general.alignment", 32)], entries))
+    return path
 
+
+def _tiny_onnx(path: Path, tensors: dict) -> Path:
+    onnx = pytest.importorskip("onnx")
+    from tests.test_model_formats import onnx_model
+
+    initializers = [onnx.numpy_helper.from_array(t, name) for name, t in tensors.items()]
+    return onnx_model(path, initializers, [onnx.helper.make_node("Identity", ["x"], ["y"])])
+
+
+def _tiny_hdf5(path: Path, tensors: dict) -> Path:
+    h5py = pytest.importorskip("h5py")
+    with h5py.File(path, "w") as handle:
+        handle.attrs["model_config"] = json.dumps({"class_name": "Sequential", "config": {"layers": []}})
+        for name, t in tensors.items():
+            handle.create_dataset(f"model_weights/{name}", data=t)
+    return path
+
+
+TINY_WRITERS = {"gguf": _tiny_gguf, "onnx": _tiny_onnx, "h5": _tiny_hdf5}
+
+
+def _scan_document(path: Path) -> tuple[int, dict]:
     result = CliRunner().invoke(app, ["scan", str(path), "--format", "json"])
-    assert result.exit_code == 1, result.output
+    return result.exit_code, json.loads(result.output)["files"][0]
+
+
+@needs_core
+@pytest.mark.claim("C22")
+@pytest.mark.parametrize("fmt", list(TINY_WRITERS))
+def test_t19_payload_split_into_tiny_tensors_of_other_formats_is_flagged(tmp_path, fmt):
+    tiny = _tiny_chunks()
+    code, entry = _scan_document(TINY_WRITERS[fmt](tmp_path / f"m.{fmt}", tiny))
+    pooled = [f for f in entry["findings"] if f["location"].get("tensor", "").startswith("pooled small F32")]
+
+    assert code == 1, entry
+    assert len(pooled) >= 1
+    contributors = {name.rsplit("/", 1)[-1] for name in pooled[0]["evidence"]["pooled_from"]}
+    assert contributors == set(tiny)
+
+
+@needs_core
+@pytest.mark.claim("C22")
+@pytest.mark.parametrize("fmt", list(TINY_WRITERS))
+def test_clean_tiny_tensors_of_other_formats_are_not_flagged(tmp_path, fmt):
+    """Biases and norms are small and numerous in real models; pooled, they must stay clean."""
+    rng = np.random.default_rng(7)
+    clean = {
+        **{f"bias.{i:02}": rng.normal(0, 0.02, 64).astype(np.float32) for i in range(32)},
+        **{f"norm.{i:02}": (1 + rng.normal(0, 0.05, 64)).astype(np.float32) for i in range(32)},
+    }
+    code, entry = _scan_document(TINY_WRITERS[fmt](tmp_path / f"clean.{fmt}", clean))
+    assert code == 0, entry["findings"]
+    assert entry["findings"] == []
+
+
+@needs_core
+def test_small_tensor_pool_rejects_what_it_cannot_pool():
+    from aegis import scan_small_tensor_pool
+
+    assert scan_small_tensor_pool("F32", []) is None
+    with pytest.raises(ValueError, match="only F32, F16 and BF16"):
+        scan_small_tensor_pool("I32", [("a", b"\0" * 16)])
+    with pytest.raises(ValueError, match="1 to 255 elements"):
+        scan_small_tensor_pool("F32", [("big", b"\0" * 4 * 256)])
+    with pytest.raises(ValueError, match="1 to 255 elements"):
+        scan_small_tensor_pool("F16", [("odd", b"\0" * 3)])
+
+
+@needs_core
+@pytest.mark.claim("C22")
+def test_gguf_pools_are_per_dtype(tmp_path):
+    tensors = {
+        f"{dtype.__name__}.{name}": t
+        for dtype, seed in ((np.float16, 38), (np.float32, 39))
+        for name, t in _tiny_chunks(dtype, count=40, seed=seed).items()
+    }
+    code, entry = _scan_document(_tiny_gguf(tmp_path / "mixed.gguf", tensors))
+    pooled = {f["location"]["tensor"].split(" (")[0] for f in entry["findings"] if "pooled_from" in f["evidence"]}
+
+    assert code == 1
+    assert pooled == {"pooled small F16 tensors", "pooled small F32 tensors"}
 
 
 @needs_core

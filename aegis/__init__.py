@@ -17,6 +17,7 @@ try:
         benford_law_stats,
         mantissa_bit_plane_entropy,
         scan_safetensors,
+        scan_small_tensor_pool,
         scan_tensor_bytes,
         shannon_entropy_bytes,
         shannon_entropy_chunked,
@@ -28,6 +29,7 @@ except ImportError:
     CORE_AVAILABLE = False
     TensorScanResult = None
     scan_safetensors = None
+    scan_small_tensor_pool = None
     scan_tensor_bytes = None
     shannon_entropy_chunked = None
     shannon_entropy_bytes = None
@@ -86,6 +88,7 @@ __all__ = [
     "generate_token_perturbations",
     "mantissa_bit_plane_entropy",
     "scan_safetensors",
+    "scan_small_tensor_pool",
     "scan_tensor_bytes",
     "shannon_entropy_bytes",
     "shannon_entropy_chunked",
