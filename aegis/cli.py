@@ -460,19 +460,28 @@ def _render_safetensors_text(outcome: dict, thresholds: dict) -> None:
         console.print(Panel("\n".join(treatment_lines), title="🔧 Recommended Treatment", border_style="cyan"))
 
     if suspicious_count > 0 or header_result.is_suspicious:
-        # Structural evidence (overwritten floats, structured low bits, unreadable data,
-        # or a payload in the header) is stronger than a pooled-entropy hit, so it alone raises CRITICAL.
-        is_critical = structural_count > 0 or header_result.is_suspicious
+        # The badge follows the file's verdict, so the panel and the verdict never disagree.
+        # Structural evidence (overwritten floats, structured low bits, unreadable data) is a
+        # stronger signal than a pooled-entropy hit, but it is not code execution: SUSPICIOUS.
+        is_critical = outcome["verdict"]["level"] == "critical"
         badge = get_risk_badge("CRITICAL" if is_critical else "SUSPICIOUS")
+        color = "red" if is_critical else "yellow"
+        strength = (
+            f"{structural_count} of them {'shows' if structural_count == 1 else 'show'} structural evidence, "
+            "which is a strong signal."
+            if structural_count
+            else "None shows structural evidence; whole-tensor entropy alone warrants review."
+        )
+        tensor_line = f"{suspicious_count} suspicious tensor(s). {strength}\n" if suspicious_count else ""
+        header_line = "The safetensors header holds a finding (table above).\n" if header_result.findings else ""
         console.print(
             Panel(
                 f"{badge}\n\n"
-                f"[bold red]Adversarial Threat Detected:[/bold red] {suspicious_count} suspicious tensor(s) found!\n"
-                "Tensors show structural evidence of overwritten floats, structured low-order bits, "
-                "unreadable data, or high whole-tensor entropy. Verify the model's provenance before use. "
-                "A structural hit is a strong signal; other hits warrant review.",
-                title="🚨 Static Steganography Scan Alert",
-                border_style="red" if is_critical else "yellow",
+                f"[bold {color}]Anomaly detected.[/bold {color}] {tensor_line}{header_line}"
+                "Signals checked: overwritten floats, structured low-order bits, unreadable data and "
+                "whole-tensor entropy. Verify the model's provenance before use.",
+                title=("🚨" if is_critical else "⚠️") + " Static Steganography Scan Alert",
+                border_style=color,
             )
         )
     elif str(model_path).startswith("hf://"):
