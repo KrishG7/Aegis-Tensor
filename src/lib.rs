@@ -886,6 +886,10 @@ pub enum PackedKind {
     /// lanes). Its clean values run higher than GPTQ's, so it is reported and judged as its own
     /// format (docs/calibration.md, P3).
     AwqInt { bits: u32 },
+    /// MLX affine quantization: uint32 words holding 32 / `bits` integers, lowest bits first,
+    /// with `scales` and `biases` sibling tensors. Reported as its own format, because its clean
+    /// values have not been shown to match GPTQ's.
+    MlxInt { bits: u32 },
     /// bitsandbytes 4-bit: one byte holds two values, the first in the high nibble.
     Bnb4,
     /// FP8 E4M3: one value per byte, laid out as sign (1) | exponent (4) | mantissa (3).
@@ -946,7 +950,7 @@ fn packed_entropy_reason(stats: &PackedStats, overrides: &HashMap<String, f64>) 
 #[pyclass]
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct PackedStats {
-    /// "gptq_int2", "gptq_int4", "gptq_int8", "bnb_4bit" or "fp8_e4m3".
+    /// "gptq_int2", "gptq_int4", "gptq_int8", "awq_int4", "mlx_int4", "bnb_4bit", "fp8_e4m3", ...
     #[pyo3(get)]
     pub format: String,
     /// Bits per unpacked value.
@@ -1008,24 +1012,28 @@ fn histogram_entropy(counts: &[u64; 256], cap: f64) -> f64 {
 /// or `data` is not a whole number of packed units.
 pub fn packed_stats(kind: PackedKind, data: &[u8]) -> Result<PackedStats, String> {
     let (format, bits, lane_caps, unit): (String, u32, Vec<f64>, usize) = match kind {
-        PackedKind::GptqInt { bits } | PackedKind::AwqInt { bits } if matches!(bits, 2 | 4 | 8) => {
+        PackedKind::GptqInt { bits }
+        | PackedKind::AwqInt { bits }
+        | PackedKind::MlxInt { bits }
+            if matches!(bits, 2 | 4 | 8) =>
+        {
+            let family = match kind {
+                PackedKind::AwqInt { .. } => "awq",
+                PackedKind::MlxInt { .. } => "mlx",
+                _ => "gptq",
+            };
             (
-                format!(
-                    "{}_int{bits}",
-                    if matches!(kind, PackedKind::AwqInt { .. }) {
-                        "awq"
-                    } else {
-                        "gptq"
-                    }
-                ),
+                format!("{family}_int{bits}"),
                 bits,
                 vec![bits as f64; (32 / bits) as usize],
                 4,
             )
         }
-        PackedKind::GptqInt { bits } | PackedKind::AwqInt { bits } => {
+        PackedKind::GptqInt { bits }
+        | PackedKind::AwqInt { bits }
+        | PackedKind::MlxInt { bits } => {
             return Err(format!(
-                "cannot unpack {bits}-bit GPTQ/AWQ words: only 2, 4 and 8 are supported"
+                "cannot unpack {bits}-bit GPTQ/AWQ/MLX words: only 2, 4 and 8 are supported"
             ))
         }
         PackedKind::Bnb4 => ("bnb_4bit".to_string(), 4, vec![4.0, 4.0], 1),
@@ -1053,7 +1061,9 @@ pub fn packed_stats(kind: PackedKind, data: &[u8]) -> Result<PackedStats, String
     };
 
     match kind {
-        PackedKind::GptqInt { bits } | PackedKind::AwqInt { bits } => {
+        PackedKind::GptqInt { bits }
+        | PackedKind::AwqInt { bits }
+        | PackedKind::MlxInt { bits } => {
             let mask = (1u32 << bits) - 1;
             // `data.len()` is a multiple of 4 (checked above), so no bytes are left over.
             for chunk in data.as_chunks::<4>().0 {
@@ -1123,17 +1133,18 @@ fn parse_packed_kind(format: &str, bits: u32) -> Result<PackedKind, String> {
     match format {
         "gptq" => Ok(PackedKind::GptqInt { bits }),
         "awq" => Ok(PackedKind::AwqInt { bits }),
+        "mlx" => Ok(PackedKind::MlxInt { bits }),
         "bnb4" | "bnb_4bit" => Ok(PackedKind::Bnb4),
         "fp8_e4m3" => Ok(PackedKind::Fp8E4M3),
         other => Err(format!(
-            "unknown packed format '{other}': use gptq, awq, bnb4 or fp8_e4m3"
+            "unknown packed format '{other}': use gptq, awq, mlx, bnb4 or fp8_e4m3"
         )),
     }
 }
 
 /// Statistics of the values packed inside one tensor's raw bytes.
 ///
-/// `format` is "gptq", "awq" (int32 words, `bits` = 2, 4 or 8), "bnb4" or "fp8_e4m3".
+/// `format` is "gptq", "awq", "mlx" (32-bit words, `bits` = 2, 4 or 8), "bnb4" or "fp8_e4m3".
 #[pyfunction]
 #[pyo3(signature = (format, data, bits = 4))]
 pub fn unpack_stats(format: &str, data: &[u8], bits: u32) -> PyResult<PackedStats> {
@@ -1643,6 +1654,24 @@ mod tests {
         assert_eq!(awq.num_values, gptq.num_values);
         assert_eq!(awq.value_entropy, gptq.value_entropy);
         assert!(packed_stats(PackedKind::AwqInt { bits: 3 }, &data).is_err());
+    }
+
+    #[test]
+    fn mlx_words_unpack_like_gptq_but_report_their_own_format() {
+        let data: Vec<u8> = (0..64u8).collect();
+        assert_eq!(
+            parse_packed_kind("mlx", 8),
+            Ok(PackedKind::MlxInt { bits: 8 })
+        );
+        let gptq = packed_stats(PackedKind::GptqInt { bits: 4 }, &data).unwrap();
+        let mlx = packed_stats(PackedKind::MlxInt { bits: 4 }, &data).unwrap();
+        assert_eq!(mlx.format, "mlx_int4");
+        assert_eq!(mlx.num_values, gptq.num_values);
+        assert_eq!(mlx.lane_entropies, gptq.lane_entropies);
+        assert!(packed_stats(PackedKind::MlxInt { bits: 6 }, &data).is_err());
+        // Until calibration gives MLX a limit, a random-looking MLX tensor is not judged.
+        let none = HashMap::new();
+        assert!(packed_entropy_reason(&stats_with("mlx_int4", 4, 500_000, 4.0), &none).is_none());
     }
 
     #[test]

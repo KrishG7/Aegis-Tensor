@@ -45,6 +45,22 @@ def test_awq_words_are_reported_as_their_own_format():
     assert (awq.num_values, awq.value_entropy) == (gptq.num_values, gptq.value_entropy)
 
 
+def test_mlx_words_are_unpacked_lowest_bits_first_as_their_own_format():
+    """MLX packs 32 / bits affine integers per uint32, lowest bits first, like GPTQ."""
+    words = np.array([0x76543210] * 4, dtype="<u4").tobytes()
+    gptq = aegis_core.unpack_stats("gptq", words, 4)
+    mlx = aegis_core.unpack_stats("mlx", words, 4)
+    assert mlx.format == "mlx_int4"
+    assert (mlx.num_values, mlx.value_entropy, mlx.lane_entropies) == (
+        gptq.num_values,
+        gptq.value_entropy,
+        gptq.lane_entropies,
+    )
+    assert aegis_core.unpack_stats("mlx", words, 8).format == "mlx_int8"
+    with pytest.raises(ValueError, match="only 2, 4 and 8"):
+        aegis_core.unpack_stats("mlx", words, 3)
+
+
 def test_rust_default_packed_limits_match_the_python_defaults():
     """The core applies its own defaults when no limits are passed; they must not drift from thresholds.py."""
     from aegis.thresholds import DEFAULT_THRESHOLDS

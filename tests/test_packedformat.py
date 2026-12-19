@@ -18,7 +18,7 @@ from aegis.packedformat import detect_packed_formats  # noqa: E402
 
 def _write(path: Path, names: dict[str, str]) -> Path:
     """A real safetensors file with tiny tensors: {name: dtype}."""
-    sizes = {"I32": 4, "U8": 1, "F16": 2, "F32": 4}
+    sizes = {"I32": 4, "U32": 4, "U8": 1, "F16": 2, "BF16": 2, "F32": 4}
     header, offset, blobs = {}, 0, []
     for name, dtype in names.items():
         raw = bytes(range(8)) * sizes[dtype]
@@ -120,6 +120,66 @@ def test_deeply_nested_json_never_raises(tmp_path):
 
 def test_without_any_config_qweight_is_not_assumed_to_be_gptq(tmp_path):
     assert detect_packed_formats(_write(tmp_path / "m.safetensors", GPTQ_NAMES)) == {}
+
+
+# --- MLX (T49): U32 words with `scales` and `biases` siblings, declared in config.json -----------
+
+MLX_NAMES = {
+    "model.layers.0.mlp.up_proj.weight": "U32",
+    "model.layers.0.mlp.up_proj.scales": "BF16",
+    "model.layers.0.mlp.up_proj.biases": "BF16",
+    "model.layers.0.self_attn.q_proj.weight": "U32",
+    "model.layers.0.self_attn.q_proj.scales": "BF16",
+    "model.layers.0.self_attn.q_proj.biases": "BF16",
+    "model.norm.weight": "BF16",
+}
+UP, Q = "model.layers.0.mlp.up_proj.weight", "model.layers.0.self_attn.q_proj.weight"
+
+
+def _mlx_config(tmp_path: Path, quantization) -> None:
+    (tmp_path / "config.json").write_text(json.dumps({"model_type": "qwen3", "quantization": quantization}))
+
+
+@pytest.mark.parametrize("bits", [2, 4, 8])
+def test_mlx_quantized_weights_are_found_from_config_json(tmp_path, bits):
+    _mlx_config(tmp_path, {"group_size": 64, "bits": bits})
+    found = detect_packed_formats(_write(tmp_path / "m.safetensors", MLX_NAMES))
+    assert found == {UP: ("mlx", bits), Q: ("mlx", bits)}
+
+
+def test_mlx_per_layer_settings_override_the_default(tmp_path):
+    """mlx-lm mixed quantization lists modules whose width differs; 3-bit cannot be unpacked by word."""
+    _mlx_config(tmp_path, {"group_size": 64, "bits": 4, Q.removesuffix(".weight"): {"group_size": 64, "bits": 3}})
+    assert detect_packed_formats(_write(tmp_path / "m.safetensors", MLX_NAMES)) == {UP: ("mlx", 4)}
+
+
+@pytest.mark.parametrize(
+    "quantization",
+    [
+        {"group_size": 64, "bits": 3},  # 3- and 6-bit values straddle words
+        {"group_size": 64, "bits": 6},
+        {"group_size": 32, "bits": 4, "mode": "mxfp4"},  # FP4 codes, not affine integers
+        {"group_size": 64, "bits": True},
+        {"group_size": 64},
+        "4bit",
+    ],
+)
+def test_mlx_widths_and_modes_that_cannot_be_judged_are_not_declared(tmp_path, quantization):
+    """Declaring them would make the core report an `unreadable` tensor in a clean model."""
+    _mlx_config(tmp_path, quantization)
+    assert detect_packed_formats(_write(tmp_path / "m.safetensors", MLX_NAMES)) == {}
+
+
+def test_mlx_weight_needs_u32_words_and_both_siblings(tmp_path):
+    _mlx_config(tmp_path, {"group_size": 64, "bits": 4})
+    names = dict(MLX_NAMES)
+    names[UP] = "F16"  # not packed
+    del names["model.layers.0.self_attn.q_proj.biases"]  # not MLX's affine layout
+    assert detect_packed_formats(_write(tmp_path / "m.safetensors", names)) == {}
+
+
+def test_without_config_json_an_mlx_weight_is_not_assumed_packed(tmp_path):
+    assert detect_packed_formats(_write(tmp_path / "m.safetensors", MLX_NAMES)) == {}
 
 
 def test_calibration_records_the_packed_statistics(tmp_path):
