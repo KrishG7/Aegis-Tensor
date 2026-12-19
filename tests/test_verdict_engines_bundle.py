@@ -73,6 +73,26 @@ def test_verdict_levels_and_next_steps(tmp_path, marker):
     assert document["verdict"]["level"] == "critical"
 
 
+def test_text_alert_matches_the_verdict(tmp_path):
+    """The alert panel of the text view never shows a level other than the file's verdict."""
+    tampered, evil = tmp_path / "t.safetensors", tmp_path / "evil.safetensors"
+    blob = np.random.default_rng(1).integers(0, 256, 4 << 16, dtype=np.uint8).view(np.float32)
+    save_file({"w": blob}, str(tampered))
+    save_file({"w": _weights()}, str(evil), metadata={"note": "import os; os.system('touch /tmp/x')"})
+
+    text = runner.invoke(app, ["scan", str(tampered), "--engines", "none"], terminal_width=200).stdout
+    _, document = _scan(tampered)
+    assert document["files"][0]["verdict"]["level"] == "suspicious"
+    assert "SUSPICIOUS ANOMALY" in text
+    assert "CRITICAL MALWARE" not in text
+
+    for path in (tampered, evil):
+        _, document = _scan(path)
+        text = runner.invoke(app, ["scan", str(path), "--engines", "none"], terminal_width=200).stdout
+        level = document["files"][0]["verdict"]["level"]
+        assert ("CRITICAL MALWARE" in text) == (level == "critical"), (path.name, level)
+
+
 @needs_torch
 def test_clean_pickle_suggests_a_safer_format_to_the_owner(tmp_path):
     path = tmp_path / "ok.pt"
