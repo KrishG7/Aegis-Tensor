@@ -90,6 +90,11 @@ aegis doctor
 Both engines install on Python 3.10–3.12. ModelScan has no release for Python 3.13 or newer, so
 there the `engines` extra installs Fickling only.
 
+Prebuilt wheels, attached to each GitHub release, need no Rust. Every one is built and tested on
+its own platform on every pull request: Linux (glibc and musl/Alpine) and Windows on x86-64 and
+ARM64, and macOS on Apple silicon and Intel. On Windows, `--trust-pickle` is refused, because no
+sandbox is available there; every other command works.
+
 ## Scanning
 
 ```bash

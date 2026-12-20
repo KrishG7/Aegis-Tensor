@@ -4,8 +4,10 @@ Parses the release workflow YAML and verifies that:
 1. It triggers only on version tags (`v*`).
 2. Top-level permissions are strictly read-only (`contents: read`).
 3. Only the publishing job has elevated write permissions (`contents: write`).
-4. Wheels are built for the exact set: Linux x86_64, macOS arm64, macOS x86_64, plus an sdist.
-5. Every wheel is smoke-tested inside the wheel job, after install, before upload.
+4. Wheels are built for the exact set: Linux (glibc and musl) and Windows on x86_64 and arm64,
+   macOS arm64 and x86_64, plus an sdist; CI builds the same set on every pull request.
+5. Every wheel is installed and smoke-tested on its own platform inside the wheel job, before
+   upload, and the smoke test checks that a known payload is flagged.
 6. The publish job depends on both the wheel job and the sdist job.
 
 Each test must be verifiable by removing the thing it covers from the workflow and
@@ -18,12 +20,36 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 RELEASE_WORKFLOW_PATH = ROOT / ".github" / "workflows" / "release.yml"
+CI_WORKFLOW_PATH = ROOT / ".github" / "workflows" / "ci.yml"
+SMOKE_SCRIPT_PATH = ROOT / "scripts" / "wheel_smoke.sh"
 
 EXPECTED_WHEEL_TARGETS = {
     "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-musl",
     "aarch64-apple-darwin",
     "x86_64-apple-darwin",
+    "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
 }
+# Each target is built and smoke-tested on a runner of its own architecture and system, so the
+# smoke test runs the wheel natively, never under emulation or on another system.
+NATIVE_RUNNER = {
+    "x86_64-unknown-linux-gnu": "ubuntu-latest",
+    "aarch64-unknown-linux-gnu": "ubuntu-24.04-arm",
+    "x86_64-unknown-linux-musl": "ubuntu-latest",
+    "aarch64-unknown-linux-musl": "ubuntu-24.04-arm",
+    "aarch64-apple-darwin": "macos-latest",
+    "x86_64-apple-darwin": "macos-15-intel",
+    "x86_64-pc-windows-msvc": "windows-latest",
+    "aarch64-pc-windows-msvc": "windows-11-arm",
+}
+
+
+def _matrix_targets(workflow: dict, job: str) -> dict[str, dict]:
+    includes = workflow["jobs"][job].get("strategy", {}).get("matrix", {}).get("include", [])
+    return {entry["target"]: entry for entry in includes if "target" in entry}
 
 
 def _load_release_workflow() -> dict:
@@ -72,7 +98,7 @@ def test_release_workflow_permissions_least_privilege():
             assert job_perms.get("contents") != "write", f"Job '{name}' must not have contents: write"
 
 
-def test_release_workflow_builds_exact_three_targets_plus_sdist():
+def test_release_workflow_builds_every_platform_plus_sdist():
     """Assert the exact set of wheel targets — not a loose substring match."""
     wf = _load_release_workflow()
     jobs = wf.get("jobs", {})
@@ -105,33 +131,57 @@ def test_release_workflow_smoke_tests_inside_wheel_job_before_upload():
     step_names = [s.get("name", "") for s in steps]
     step_uses = [s.get("uses", "") for s in steps]
 
-    # Find the positions of install, smoke test, and upload
-    install_idx = next(
-        (i for i, name in enumerate(step_names) if "install" in name.lower() and "wheel" in name.lower()), None
-    )
+    # Find the positions of the smoke test (which installs the wheel) and the upload
     smoke_idx = next((i for i, name in enumerate(step_names) if "smoke" in name.lower()), None)
     upload_idx = next((i for i, uses in enumerate(step_uses) if "upload-artifact" in uses), None)
 
-    assert install_idx is not None, "Wheel job must have an 'install wheel' step"
     assert smoke_idx is not None, "Wheel job must have a 'smoke test' step"
     assert upload_idx is not None, "Wheel job must have an 'upload-artifact' step"
-
-    assert install_idx < smoke_idx, "Smoke test must come after the install step"
     assert smoke_idx < upload_idx, "Smoke test must come before the upload step"
 
-    # Verify smoke test content
+    # The smoke step runs the shared smoke script, natively or in an Alpine container for musl.
     smoke_step = steps[smoke_idx]
-    run_script = smoke_step.get("run", "")
-    assert "aegis.CORE_AVAILABLE" in run_script, "Smoke test must verify aegis.CORE_AVAILABLE"
-    assert "aegis --version" in run_script, "Smoke test must run aegis --version"
-    assert "aegis doctor" in run_script, "Smoke test must run aegis doctor"
-    assert "aegis scan" in run_script, "Smoke test must run aegis scan on a model file"
+    assert "scripts/wheel_smoke.sh" in smoke_step.get("run", ""), "Smoke step must run scripts/wheel_smoke.sh"
 
-    # working-directory must be outside the checkout (runner.temp)
-    working_dir = smoke_step.get("working-directory", "")
-    assert "runner.temp" in working_dir or "RUNNER_TEMP" in working_dir, (
-        "Smoke test must run from outside the checkout directory"
-    )
+
+def test_smoke_script_checks_the_core_the_commands_and_a_known_payload():
+    script = SMOKE_SCRIPT_PATH.read_text(encoding="utf-8")
+    assert "aegis.CORE_AVAILABLE" in script, "Smoke test must verify aegis.CORE_AVAILABLE"
+    assert "aegis --version" in script.replace('"$bin/aegis"', "aegis"), "Smoke test must run aegis --version"
+    assert "aegis doctor" in script.replace('"$bin/aegis"', "aegis"), "Smoke test must run aegis doctor"
+    assert "aegis scan model.safetensors" in script.replace('"$bin/aegis"', "aegis"), "Smoke test must scan a model"
+    assert "aegis scan payload.pkl" in script.replace('"$bin/aegis"', "aegis"), "Smoke test must scan a payload"
+    assert "-eq 1" in script, "Smoke test must require exit code 1 for the payload"
+    assert 'pip install --quiet "$dist"/*.whl' in script, "Smoke test must install the built wheel"
+    # It must run outside the checkout, so a wheel missing a module cannot import it from the repo.
+    assert "mktemp -d" in script and 'cd "$work"' in script, "Smoke test must run outside the checkout"
+
+
+def test_every_target_is_built_on_a_native_runner():
+    for path, job in ((RELEASE_WORKFLOW_PATH, "wheels"), (CI_WORKFLOW_PATH, "wheels")):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for target, entry in _matrix_targets(workflow, job).items():
+            runner = NATIVE_RUNNER[target]
+            assert entry.get("os") == runner, f"{path.name}: {target} must build on {runner}"
+            assert ("musl" in target) == (entry.get("manylinux") == "musllinux_1_2"), f"{path.name}: {target} manylinux"
+
+
+def test_ci_builds_and_smoke_tests_the_release_targets_on_every_pull_request():
+    """A wheel that breaks on one platform must fail its pull request, not the release."""
+    ci = yaml.safe_load(CI_WORKFLOW_PATH.read_text(encoding="utf-8"))
+    release = yaml.safe_load(RELEASE_WORKFLOW_PATH.read_text(encoding="utf-8"))
+    assert set(_matrix_targets(ci, "wheels")) == set(_matrix_targets(release, "wheels")) == EXPECTED_WHEEL_TARGETS
+    steps = ci["jobs"]["wheels"]["steps"]
+    assert any("scripts/wheel_smoke.sh" in step.get("run", "") for step in steps), "CI wheel job must smoke-test"
+
+
+def test_ci_keeps_one_required_wheel_check_that_needs_every_platform():
+    """Branch protection requires a check named "wheel"; it must fail when any platform fails."""
+    gate = yaml.safe_load(CI_WORKFLOW_PATH.read_text(encoding="utf-8"))["jobs"]["wheel"]
+    assert gate["name"] == "wheel"
+    assert gate["needs"] == "wheels"
+    assert gate["if"] == "always()", "the gate must run, and fail, when a platform job fails"
+    assert 'needs.wheels.result }}" = "success"' in gate["steps"][0]["run"]
 
 
 def test_release_workflow_publish_needs_wheels_and_sdist():

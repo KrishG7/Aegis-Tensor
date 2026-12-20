@@ -18,10 +18,24 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
+            manylinux: auto
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            manylinux: auto
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            manylinux: musllinux_1_2
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            manylinux: musllinux_1_2
           - os: macos-latest
             target: aarch64-apple-darwin
           - os: macos-15-intel
             target: x86_64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
 
@@ -35,23 +49,18 @@ jobs:
         with:
           target: ${{ matrix.target }}
           args: --release --strip --out dist
-          manylinux: auto
+          manylinux: ${{ matrix.manylinux || 'auto' }}
 
-      - name: Install built wheel in clean virtual environment
+      - name: Smoke test the installed wheel on its own platform
+        # scripts/wheel_smoke.sh installs the wheel in a fresh environment outside the checkout,
+        # runs the commands and checks that a known payload is flagged. musl wheels run in Alpine.
+        shell: bash
         run: |
-          python -m venv "$RUNNER_TEMP/wheel-venv"
-          "$RUNNER_TEMP/wheel-venv/bin/pip" install --upgrade pip
-          "$RUNNER_TEMP/wheel-venv/bin/pip" install dist/*.whl
-
-      - name: Smoke test from outside the repository
-        working-directory: ${{ runner.temp }}
-        run: |
-          source "$RUNNER_TEMP/wheel-venv/bin/activate"
-          python -c "import aegis, sys; print(aegis.__file__); sys.exit(not aegis.CORE_AVAILABLE)"
-          aegis --version
-          aegis doctor
-          python -c "import numpy as np; from safetensors.numpy import save_file; save_file({'w': np.random.default_rng(0).normal(0, 0.02, (256, 256)).astype(np.float32)}, 'model.safetensors')"
-          aegis scan model.safetensors
+          if [ "${{ matrix.manylinux }}" = "musllinux_1_2" ]; then
+            docker run --rm -v "$PWD:/w" -w /w python:3.12-alpine sh scripts/wheel_smoke.sh dist
+          else
+            sh scripts/wheel_smoke.sh dist
+          fi
 
       - name: Upload wheel artifact
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1  # v4
