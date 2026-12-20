@@ -33,7 +33,9 @@ recommended treatment for every supported file, including files with no findings
 | Class | What Aegis does | Evidence | Tracked in |
 |---|---|---|---|
 | Anything inside tensor data of a remote file | `aegis scan hf://` reads only headers and metadata, so the tensor rules do not run. Download the file and scan it locally | README "Scanning before you download"; `test_safetensors_header_is_fetched_with_two_range_requests` (C23) | Limit by design |
-| Remote pickles, and formats without range inspection (ONNX, Keras, HDF5, numpy, archives) | Reported as needing a download (`pickle_needs_download`, `hub_uninspected_format`), never inspected remotely | `test_pickle_file_is_reported_not_downloaded` (C26), `test_cli_hf_scan_uninspected_format` (C29) | Limit by design |
+| Remote pickles that need more than 64 MiB of reads, or a server that ignores Range | Reported as needing a download (`pickle_needs_download`, `header_unreadable`), never as clean | `test_remote_pickle_needing_more_than_the_budget_is_reported_never_clean` (C26) | Limit by design |
+| Tampered CRC of a remote zip checkpoint's tensor storages | The storages are not fetched remotely, so their CRC is not checked; the local scan checks it | `test_payload_in_a_remote_zip_checkpoint_is_found_without_fetching_its_storages` (C26) | Limit by design |
+| Formats without range inspection (ONNX, Keras, HDF5, numpy, archives) | Reported as needing a download (`hub_uninspected_format`), never inspected remotely | `test_cli_hf_scan_uninspected_format` (C29) | Limit by design |
 
 ## Chat templates
 

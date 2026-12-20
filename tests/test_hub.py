@@ -224,24 +224,6 @@ def test_leaked_token_in_remote_metadata_is_masked(monkeypatch, tmp_path):
     assert "hf_" in msg
 
 
-@pytest.mark.claim("C26")
-def test_pickle_file_is_reported_not_downloaded(monkeypatch):
-    """Pickle files are reported as requiring full download with zero range requests."""
-    calls = []
-
-    def fake_get(url, headers=None, limit=None):
-        calls.append(url)
-        return 200, b"should-not-be-called"
-
-    monkeypatch.setattr("aegis.hub._http_get", fake_get)
-
-    result = scan_remote_file("test-org/model", "abc1234", "pytorch_model.bin")
-    assert len(calls) == 0
-    assert result.is_suspicious
-    assert any("pickle format: full download required to scan" in f.message for f in result.findings)
-    assert any(f.channel == "pickle_needs_download" for f in result.findings)
-
-
 def test_trust_remote_code_repo_gets_a_finding(monkeypatch):
     """Repositories with .py files or auto_map in config.json receive a trust_remote_code finding."""
     # Case 1: Repo has Python files

@@ -132,12 +132,13 @@ Limits:
 
 ## G. Before download (`aegis scan hf://`)
 
-Only headers and metadata are read, with HTTP range requests; tensor data and pickles are not
-inspected remotely (KNOWN_BYPASSES, "Scanning before download").
+Headers, metadata and pickles are read with HTTP range requests; tensor data is not inspected
+remotely (KNOWN_BYPASSES, "Scanning before download").
 
 | ID | Threat | Precedent | Detected by | Pinpoints | Treatment | Status |
 |---|---|---|---|---|---|---|
 | T46 | Repository that needs `trust_remote_code=True` (custom Python code or `auto_map`) | Code execution when the model is loaded with transformers | Python files in the repository, or `auto_map` in the model config the Hub API reports, checked once per repository (C30, `test_cli_hf_scan_trust_remote_code_once_per_repo`) | Repository | inspect | tested |
+| T50 | Code-execution payload in a remote pickle checkpoint, found before download | Malicious `pytorch_model.bin` uploads to model hubs | The local pickle scan reads the remote file in place through range requests; tensor storages are not fetched (C26, `test_payload_in_a_remote_zip_checkpoint_is_found_without_fetching_its_storages`) | Pickle offset | `refuse` | tested |
 | T47 | Jinja template injection in a remote GGUF, found before download | CVE-2024-34359 | GGUF header fetched with growing range requests up to 64 MB, then the T26 checks (C27, `test_gguf_template_injection_found_from_header_only`) | Metadata key | `refuse` | tested |
 
 ## F. Out of scope for a weights-and-container scanner
