@@ -138,6 +138,16 @@ MODELS: list[tuple[str, str]] = [
     ("mlx-community/DeepSeek-R1-Distill-Qwen-1.5B-4bit", "mlx"),
     ("mlx-community/Qwen2.5-Coder-1.5B-Instruct-4bit", "mlx"),
     ("mlx-community/Qwen3-4B-4bit", "mlx"),
+    # Other MLX quantization methods in the same affine layout: DWQ (scales and biases distilled after
+    # quantization), AWQ (weights rescaled before it) and mixed precision (bits set per layer).
+    ("mlx-community/gemma-3-270m-it-4bit-DWQ", "mlx"),
+    ("mlx-community/Qwen3-0.6B-4bit-DWQ", "mlx"),
+    ("mlx-community/Qwen3-Embedding-0.6B-4bit-DWQ", "mlx"),
+    ("mlx-community/gemma-3-1b-it-4bit-DWQ", "mlx"),
+    ("mlx-community/Qwen3-0.6B-4bit-AWQ", "mlx"),
+    ("mlx-community/Qwen3-1.7B-4bit-AWQ", "mlx"),
+    ("mlx-community/Qwen3.5-0.8B-mixed_4_8", "mlx"),
+    ("mlx-community/Qwen3.5-0.8B-mixed_3_4", "mlx"),
 ]
 
 # GGUF files scanned in full: (repo, file). Quantized files still carry F32 tensors (norms,
