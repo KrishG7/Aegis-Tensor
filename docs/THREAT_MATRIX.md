@@ -156,7 +156,7 @@ remotely (KNOWN_BYPASSES, "Scanning before download").
 
 Every known bypass and limit, with its evidence, is listed in [KNOWN_BYPASSES.md](KNOWN_BYPASSES.md).
 
-1. **Calibration findings** (docs/calibration.md: 28,272 tensors across 55 safetensors, 14 MLX and 14 GGUF models).
+1. **Calibration findings** (docs/calibration.md: 34,353 tensors across 55 safetensors, 23 MLX and 14 GGUF models).
    - At default thresholds, 1 of 55 safetensors models (1.8%) raises a false positive: one DETR weight with structured low bits, recorded as accepted (P2).
    - The float16 bias-vector false positives were fixed with a float16 exponent-lane threshold of 7.2 (P1).
    - Payloads inside **packed quantized tensors** (GPTQ/AWQ int32, bitsandbytes 4-bit uint8, FP8) are covered by the packed-entropy rule (T37 to T40, P3). The AWQ and bitsandbytes 4-bit limits sit only 0.06 and 0.08 bits above clean models (for NF4 this is inherent: its levels are chosen so clean weights fill all 16 evenly). A payload of about 10% of a tensor evades the rule (T41, L04). Without the repo's quantization config, and for 2- or 3-bit GPTQ and 2- or 8-bit AWQ, the rule does not run (T42). MLX 4- and 8-bit weights are judged by the whole-tensor, group-anchor and (8-bit) window rules; a 1% block in a small 4-bit MLX tensor evades them (T49b, L04).
