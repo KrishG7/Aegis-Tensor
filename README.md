@@ -261,7 +261,8 @@ Further documents:
   [backdoor detection](docs/backdoor_eval.md), [performance](docs/performance.md),
   [detection compared with picklescan, ModelScan and Fickling](docs/comparison.md)
 - [Fuzzing safety](docs/FUZZ_SAFETY.md)
-- [Research compendium](docs/RESEARCH_COMPENDIUM.md)
+- [Research compendium](docs/RESEARCH_COMPENDIUM.md) and
+  [research v3: extending Aegis across the AI supply chain](docs/RESEARCH_V3.md)
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 - Design history (earlier plans, kept for the record): [requirements](docs/REQUIREMENTS.md),
   [architecture](docs/ARCHITECTURE.md), [tech stack](docs/TECH_STACK.md), [phases](docs/PHASES.md),
