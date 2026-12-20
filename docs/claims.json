@@ -46,7 +46,7 @@
         "safetensors_flagged": 1,
         "safetensors_models": 55,
         "mlx_flagged": 0,
-        "mlx_models": 14,
+        "mlx_models": 23,
         "gguf_flagged": 0,
         "gguf_models": 14,
         "template_flagged": 1,
@@ -164,8 +164,8 @@
         "machine": "Apple M3 (8 cores, 16 GiB)",
         "small_gb": "0.27",
         "large_gb": "4.3",
-        "mem_small": "651",
-        "mem_large": "853",
+        "mem_small": "656",
+        "mem_large": "891",
         "w_gb": "1.61",
         "w_tensors": "587",
         "w_seconds": "1.6",
@@ -173,9 +173,9 @@
         "q7_kb": "47",
         "q72_gb": "145",
         "q72_kb": "122",
-        "speedup": "5.5",
+        "speedup": "6.0",
         "cores": "8",
-        "startup": "0.31"
+        "startup": "0.29"
       }
     },
     {
