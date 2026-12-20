@@ -126,6 +126,7 @@ MODELS: list[tuple[str, str]] = [
     ("mlx-community/Qwen2.5-0.5B-Instruct-4bit", "mlx"),
     ("mlx-community/Qwen3-0.6B-4bit", "mlx"),
     ("mlx-community/Qwen3-0.6B-8bit", "mlx"),
+    ("mlx-community/Llama-3.2-1B-Instruct-8bit", "mlx"),
     ("mlx-community/Qwen3-0.6B-bf16", "mlx"),
     ("mlx-community/Llama-3.2-1B-Instruct-4bit", "mlx"),
     ("mlx-community/Llama-3.2-1B-Instruct-bf16", "mlx"),
@@ -252,6 +253,8 @@ def scan_file(path: Path) -> dict:
         exponent_f16_entropy_threshold=t["exponent_f16"],
         packed_formats=detect_packed_formats(path) or None,
         packed_entropy_thresholds=t["packed_entropy"],
+        packed_window_entropy_thresholds=t["packed_window_entropy"],
+        mlx_group_anchor_limit=t["mlx_group_anchor"],
     )
     header = scan_safetensors_header(path)
     return {
@@ -282,7 +285,13 @@ def _tensor_record(r) -> dict:
             "value_entropy": round(r.packed.value_entropy, 4),
             "lane_entropies": [round(e, 4) for e in r.packed.lane_entropies],
             "plane_one_fractions": [round(f, 4) for f in r.packed.plane_one_fractions],
+            "max_window_entropy": None
+            if r.packed.max_window_entropy is None
+            else round(r.packed.max_window_entropy, 4),
         }
+        if r.packed.groups is not None:  # MLX only
+            record["packed"]["groups"] = r.packed.groups
+            record["packed"]["groups_without_zero"] = r.packed.groups_without_zero
     return record
 
 
@@ -463,13 +472,24 @@ def scan_job(api, kind: str, repo: str, extra: str, sha: str, cache: Path, max_g
 
 # --- Aggregation and report ----------------------------------------------------------
 
-RULES = ("pooled_entropy", "exponent_lane", "out_of_range", "low_plane", "packed_entropy", "unreadable")
+RULES = (
+    "pooled_entropy",
+    "exponent_lane",
+    "out_of_range",
+    "low_plane",
+    "packed_entropy",
+    "packed_window_entropy",
+    "mlx_group_anchor",
+    "unreadable",
+)
 SEVERITY = {
     "unreadable": "high",
     "exponent_lane": "high",
     "out_of_range": "high",
     "low_plane": "high",
     "packed_entropy": "high",
+    "packed_window_entropy": "high",
+    "mlx_group_anchor": "high",
     "pooled_entropy": "medium",
 }
 HEADER_SEVERITY = {"metadata": "high", "header_whitespace": "medium", "tensor_name": "medium", "secret": "medium"}

@@ -91,6 +91,24 @@ RULES: dict[str, dict[str, Any]] = {
         "treatment": "quarantine",
         **_STEGO,
     },
+    "AEGIS-T008": {
+        "code": "packed_window_entropy",
+        "name": "random-packed-quantized-window",
+        "severity": "high",
+        "confidence": 0.7,
+        "title": "A run of unpacked quantized values is near-uniform: part of the packed weights overwritten",
+        "treatment": "quarantine",
+        **_STEGO,
+    },
+    "AEGIS-T009": {
+        "code": "mlx_group_anchor",
+        "name": "mlx-group-without-anchor",
+        "severity": "high",
+        "confidence": 0.8,
+        "title": "MLX quantization groups without the level-0 value the quantizer always writes",
+        "treatment": "quarantine",
+        **_STEGO,
+    },
     "AEGIS-T006": {
         "code": "unreadable",
         "name": "unreadable-tensor",
@@ -511,6 +529,23 @@ def from_safetensors(path: str, tensor_results, header_result=None) -> list[Find
                                 "packed_value_entropy": round(result.packed.value_entropy, 4),
                             }
                             if rule_code == "packed_entropy" and result.packed
+                            else {}
+                        ),
+                        **(
+                            {
+                                "packed_format": result.packed.format,
+                                "packed_max_window_entropy": _round(result.packed.max_window_entropy),
+                            }
+                            if rule_code == "packed_window_entropy" and result.packed
+                            else {}
+                        ),
+                        **(
+                            {
+                                "packed_format": result.packed.format,
+                                "groups": result.packed.groups,
+                                "groups_without_zero": result.packed.groups_without_zero,
+                            }
+                            if rule_code == "mlx_group_anchor" and result.packed
                             else {}
                         ),
                     },

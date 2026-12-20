@@ -276,6 +276,8 @@ def _scan_file_core(path: Path, thresholds: dict, keep_streams: bool = False) ->
             exponent_f16_entropy_threshold=thresholds["exponent_f16"],
             packed_formats=detect_packed_formats(path) or None,
             packed_entropy_thresholds=thresholds.get("packed_entropy"),
+            packed_window_entropy_thresholds=thresholds.get("packed_window_entropy"),
+            mlx_group_anchor_limit=thresholds.get("mlx_group_anchor"),
         )
         header = scan_safetensors_header(path)
     except Exception as e:  # malformed safetensors: core parse error, bad header JSON or encoding
@@ -605,6 +607,8 @@ def scan_command(
         "plane": plane_floor,
         "benford": benford_threshold,
         "packed_entropy": DEFAULT_THRESHOLDS["packed_entropy"],
+        "packed_window_entropy": DEFAULT_THRESHOLDS["packed_window_entropy"],
+        "mlx_group_anchor": DEFAULT_THRESHOLDS["mlx_group_anchor"],
     }
     from aegis.engines import select
     from aegis.verdict import file_verdict

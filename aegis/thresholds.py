@@ -24,4 +24,12 @@ DEFAULT_THRESHOLDS = {
         "gptq_int8": 7.70,
         "fp8_e4m3": 7.20,
     },
+    # The most random window of 4,096 unpacked values, in bits, per format (`packed_window_entropy`).
+    # It finds a payload over a small part of a packed tensor. No format has a limit until
+    # calibrated (docs/calibration.md, P3).
+    "packed_window_entropy": {},
+    # The most MLX quantization groups a tensor may have without a value at level 0
+    # (`mlx_group_anchor`). MLX maps one value of every group to 0; None keeps the rule off until
+    # calibrated (docs/calibration.md, P3).
+    "mlx_group_anchor": None,
 }
