@@ -97,7 +97,7 @@ GitHub blocks the merge button until all of these are true.
 | `test (py3.12)` | The full suite with a coverage floor of 88%, and **diff coverage of at least 90%** on the lines your PR adds or changes | Add tests for the uncovered lines (the log lists them). Never lower the floor. |
 | `test (no torch)` | The suite without PyTorch. Torch tests skip; nothing may fail at collection | Skip torch-only tests when torch is missing (see `needs_torch` in `tests/test_disarm.py`) and import torch inside functions, not at module level. |
 | `macos` | The suite on macOS | Look for Linux-only assumptions (paths, sandboxing, shell commands). |
-| `wheel` | Builds the wheel, installs it in a fresh environment and runs `aegis` from outside the repo | Check that new files are packaged and that nothing relies on the repo checkout. |
+| `wheel` | Builds the wheel for each of the 8 release platforms (Linux glibc and musl, Windows, macOS; x86-64 and ARM64) on that platform, installs it in a fresh environment and runs `scripts/wheel_smoke.sh` from outside the repo | Open the failing `wheel (<target>)` job. Check that new files are packaged, that nothing relies on the repo checkout, and that nothing assumes one operating system. |
 | `pr-title` | The PR title is a Conventional Commit | See "PR title" below. |
 | `tests-touched` | A PR that changes `aegis/` or `src/` must also change something under `tests/` | Add a test. Only KrishG7 can waive this, with the `no-test-needed` label. |
 
