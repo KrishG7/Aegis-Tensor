@@ -813,6 +813,63 @@ pub fn scan_tensor_bytes(
     Ok(analyze_tensor(name, parsed, shape, data, thresholds))
 }
 
+/// Pool the small float tensors of one dtype read from another format (GGUF, ONNX, Keras) and
+/// apply the tensor rules to the pool, as `scan_safetensors` does for safetensors. `tensors` are
+/// (name, raw little-endian bytes) pairs. Only F32, F16 and BF16 tensors of fewer than 256
+/// elements may be given. Returns the pooled result when it is suspicious, else None.
+#[pyfunction]
+#[pyo3(signature = (
+    dtype,
+    tensors,
+    entropy_threshold = 7.92,
+    benford_mad_threshold = None,
+    exponent_entropy_threshold = 6.5,
+    plane_floor = 7.5,
+    exponent_f16_entropy_threshold = 7.2
+))]
+#[allow(clippy::too_many_arguments)]
+pub fn scan_small_tensor_pool(
+    dtype: &str,
+    tensors: Vec<(String, Vec<u8>)>,
+    entropy_threshold: f64,
+    benford_mad_threshold: Option<f64>,
+    exponent_entropy_threshold: f64,
+    plane_floor: f64,
+    exponent_f16_entropy_threshold: f64,
+) -> PyResult<Option<TensorScanResult>> {
+    let (parsed, width) = parse_dtype(dtype)
+        .filter(|(parsed, _)| matches!(parsed, Dtype::F32 | Dtype::F16 | Dtype::BF16))
+        .ok_or_else(|| {
+            pyo3::exceptions::PyValueError::new_err(format!(
+                "only F32, F16 and BF16 tensors are pooled, not '{}'",
+                dtype
+            ))
+        })?;
+    let mut contributors = Vec::with_capacity(tensors.len());
+    for (name, data) in tensors {
+        let count = data.len() / width;
+        if data.len() % width != 0 || count == 0 || count >= MIN_LANE_ELEMENTS {
+            return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                "tensor '{}': {} bytes is not a {} tensor of 1 to {} elements",
+                name,
+                data.len(),
+                dtype,
+                MIN_LANE_ELEMENTS - 1
+            )));
+        }
+        contributors.push((name, data, count));
+    }
+    contributors.sort_by(|left, right| left.0.cmp(&right.0));
+    let thresholds = Thresholds {
+        entropy: entropy_threshold,
+        benford: benford_mad_threshold,
+        exponent: exponent_entropy_threshold,
+        exponent_f16: exponent_f16_entropy_threshold,
+        plane: plane_floor,
+    };
+    Ok(analyze_small_tensor_pool(parsed, &contributors, thresholds))
+}
+
 // --- Packed quantized tensors ---------------------------------------------------------
 //
 // A quantized tensor stores several small values per larger word, so the byte rules see a
@@ -1092,6 +1149,7 @@ fn aegis_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(unpack_stats, m)?)?;
     m.add_function(wrap_pyfunction!(default_packed_entropy_thresholds, m)?)?;
     m.add_function(wrap_pyfunction!(scan_tensor_bytes, m)?)?;
+    m.add_function(wrap_pyfunction!(scan_small_tensor_pool, m)?)?;
     m.add_function(wrap_pyfunction!(shannon_entropy_bytes, m)?)?;
     m.add_function(wrap_pyfunction!(shannon_entropy_chunked, m)?)?;
     m.add_function(wrap_pyfunction!(mantissa_bit_plane_entropy, m)?)?;

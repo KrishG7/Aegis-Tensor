@@ -40,6 +40,8 @@ class ModelFormatResult(PickleScanResult):
     """Container-style findings plus per-tensor statistics."""
 
     tensor_results: list[Any] = field(default_factory=list)
+    # Float tensors too small for the lane rules, by dtype, pooled once the file is read.
+    small_tensors: dict[str, list[tuple[str, bytes]]] = field(default_factory=dict, repr=False)
 
 
 def sniff_format(path: str | Path) -> str | None:
@@ -69,7 +71,14 @@ def scan_model_format(path: str | Path, fmt: str, thresholds: dict[str, Any]) ->
     path = Path(path)
     result = ModelFormatResult(path=str(path), format=fmt)
     {"gguf": _scan_gguf, "hdf5": _scan_hdf5, "keras": _scan_keras, "onnx": _scan_onnx}[fmt](path, result, thresholds)
+    _pool_small_tensors(result, thresholds)
     return result
+
+
+# Below this many elements a tensor is too short for the exponent-lane and bit-plane rules, so
+# such tensors are pooled by dtype and checked together, as the Rust core does for safetensors.
+_POOL_BELOW = 256
+_POOLED_DTYPES = ("F32", "F16", "BF16")
 
 
 def _tensor_stats(
@@ -92,6 +101,33 @@ def _tensor_stats(
             exponent_f16_entropy_threshold=thresholds["exponent_f16"],
         )
     )
+    count = 1
+    for dim in shape:
+        count *= dim
+    if dtype in _POOLED_DTYPES and 0 < count < _POOL_BELOW:
+        result.small_tensors.setdefault(dtype, []).append((name, data))
+
+
+def _pool_small_tensors(result: ModelFormatResult, thresholds: dict[str, Any]) -> None:
+    """Check the small float tensors of each dtype together: a payload split into many tensors,
+    each under the floor of the lane rules, is still seen (T19, C22)."""
+    from aegis import scan_small_tensor_pool
+
+    pools, result.small_tensors = result.small_tensors, {}
+    if scan_small_tensor_pool is None:
+        return
+    for dtype in _POOLED_DTYPES:
+        pooled = scan_small_tensor_pool(
+            dtype,
+            pools.get(dtype, []),
+            thresholds["entropy"],
+            thresholds["benford"],
+            thresholds["exponent"],
+            thresholds["plane"],
+            exponent_f16_entropy_threshold=thresholds["exponent_f16"],
+        )
+        if pooled is not None:
+            result.tensor_results.append(pooled)
 
 
 def _check_template(text: str, result: ModelFormatResult, where: str) -> None:
