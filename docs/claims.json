@@ -164,18 +164,18 @@
         "machine": "Apple M3 (8 cores, 16 GiB)",
         "small_gb": "0.27",
         "large_gb": "4.3",
-        "mem_small": "659",
-        "mem_large": "907",
+        "mem_small": "651",
+        "mem_large": "853",
         "w_gb": "1.61",
         "w_tensors": "587",
-        "w_seconds": "2.9",
+        "w_seconds": "1.6",
         "q7_gb": "15.2",
         "q7_kb": "47",
         "q72_gb": "145",
         "q72_kb": "122",
-        "speedup": "6.0",
+        "speedup": "5.5",
         "cores": "8",
-        "startup": "0.54"
+        "startup": "0.31"
       }
     },
     {
