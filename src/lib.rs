@@ -944,15 +944,17 @@ const MIN_PACKED_VALUES: usize = 100_000;
 
 /// Default entropy limit of the unpacked values, in bits, per format. Each is the highest clean
 /// value seen in calibration plus a margin; a random payload scores about the width of the value
-/// (4 or 8 bits). See docs/calibration.md, P3. Formats not listed (2-bit GPTQ, 8-bit AWQ) were not
-/// calibrated and have no rule. `aegis/thresholds.py` holds the same table, and a test checks
-/// that the two agree.
-const DEFAULT_PACKED_THRESHOLDS: [(&str, f64); 5] = [
+/// (4 or 8 bits). See docs/calibration.md, P3. Formats not listed (2-bit GPTQ, 8-bit AWQ, 3- and
+/// 6-bit MLX) were not calibrated and have no rule. `aegis/thresholds.py` holds the same table,
+/// and a test checks that the two agree.
+const DEFAULT_PACKED_THRESHOLDS: [(&str, f64); 7] = [
     ("gptq_int4", 3.60),
     ("awq_int4", 3.97),
     ("bnb_4bit", 3.97),
     ("gptq_int8", 7.70),
     ("fp8_e4m3", 7.20),
+    ("mlx_int4", 3.92),
+    ("mlx_int8", 7.85),
 ];
 
 fn default_packed_threshold(format: &str) -> Option<f64> {
@@ -992,12 +994,15 @@ fn packed_entropy_reason(stats: &PackedStats, overrides: &HashMap<String, f64>) 
 /// is 2 KiB of payload; a contiguous payload of two windows always fills one.
 const PACKED_WINDOW_VALUES: usize = 4096;
 
-/// Default limit of `max_window_entropy`, per format. Empty until calibration gives a format a
-/// limit (docs/calibration.md, P3); `aegis/thresholds.py` holds the same table.
-const DEFAULT_PACKED_WINDOW_THRESHOLDS: [(&str, f64); 0] = [];
+/// Default limit of `max_window_entropy`, per format: the highest clean window in calibration
+/// plus a margin (docs/calibration.md, P3). 4-bit MLX has none: a random 4,096-value window
+/// scores 3.997 to 4.0 and the highest clean one 3.987, too close for a limit. Formats not listed
+/// are not judged by this rule. `aegis/thresholds.py` holds the same table.
+const DEFAULT_PACKED_WINDOW_THRESHOLDS: [(&str, f64); 1] = [("mlx_int8", 7.93)];
 
-/// Default most MLX groups without a level-0 value a tensor may have. None: off until calibrated.
-const DEFAULT_MLX_GROUP_ANCHOR_LIMIT: Option<usize> = None;
+/// Default most MLX groups without a level-0 value a tensor may have. MLX's quantizer maps one
+/// value of every group to 0, and no clean group of about 433 million in calibration lacked one.
+const DEFAULT_MLX_GROUP_ANCHOR_LIMIT: Option<usize> = Some(0);
 
 /// The window limits the core applies when `scan_safetensors` is given none.
 #[pyfunction]
@@ -1841,6 +1846,8 @@ mod tests {
             ("bnb_4bit", 4, 3.97),
             ("gptq_int8", 8, 7.70),
             ("fp8_e4m3", 8, 7.20),
+            ("mlx_int4", 4, 3.92),
+            ("mlx_int8", 8, 7.85),
         ] {
             assert!(
                 packed_entropy_reason(&stats_with(format, bits, 200_000, limit - 0.01), &none)
@@ -1881,9 +1888,6 @@ mod tests {
         assert_eq!(mlx.num_values, gptq.num_values);
         assert_eq!(mlx.lane_entropies, gptq.lane_entropies);
         assert!(packed_stats(PackedKind::MlxInt { bits: 6 }, &data, None).is_err());
-        // Until calibration gives MLX a limit, a random-looking MLX tensor is not judged.
-        let none = HashMap::new();
-        assert!(packed_entropy_reason(&stats_with("mlx_int4", 4, 500_000, 4.0), &none).is_none());
     }
 
     #[test]
@@ -2046,6 +2050,29 @@ mod tests {
             ..windowed("mlx_int4", 4.0)
         };
         assert!(packed_window_reason(&small, &limits).is_none());
+    }
+
+    #[test]
+    fn packed_window_rule_has_a_default_limit_for_mlx_int8_only() {
+        let none = HashMap::new();
+        let int8 = |window| PackedStats {
+            max_window_entropy: Some(window),
+            ..stats_with("mlx_int8", 8, 200_000, 7.0)
+        };
+        assert!(packed_window_reason(&int8(7.92), &none).is_none());
+        assert!(packed_window_reason(&int8(7.94), &none).is_some());
+        // A random 4-bit window scores within 0.01 bit of the most random clean one, so 4-bit
+        // MLX has no window limit and is left to the group-anchor rule.
+        assert!(packed_window_reason(&windowed("mlx_int4", 4.0), &none).is_none());
+        assert_eq!(
+            default_packed_window_entropy_thresholds(),
+            HashMap::from([("mlx_int8".to_string(), 7.93)])
+        );
+    }
+
+    #[test]
+    fn mlx_group_anchor_rule_is_on_by_default_with_a_limit_of_zero() {
+        assert_eq!(default_mlx_group_anchor_limit(), Some(0));
     }
 
     fn anchored(without_zero: usize) -> PackedStats {

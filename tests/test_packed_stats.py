@@ -191,10 +191,10 @@ def test_mlx_group_anchor_rule_flags_scattered_values_the_quantizer_did_not_writ
     mask = rng.random(levels.shape) < 0.10  # 10% of the values, scattered over the whole tensor
     levels[mask] = rng.integers(1, 16, int(mask.sum()))
     path = _mlx_file(tmp_path, levels)
-    assert "mlx_group_anchor" not in _scan_mlx(path).rules  # off until a limit is given
-    result = _scan_mlx(path, mlx_group_anchor_limit=0)
+    result = _scan_mlx(path)  # on by default, with a limit of 0
     assert result.rules == ["mlx_group_anchor"]
     assert f"of {64 * 4096 // 64}" in result.anomaly_reasons[0]
+    assert _scan_mlx(path, mlx_group_anchor_limit=64 * 4096 // 64).rules == []  # an override replaces it
 
 
 def test_packed_window_rule_flags_a_payload_over_one_percent_of_a_tensor(tmp_path):
@@ -206,7 +206,8 @@ def test_packed_window_rule_flags_a_payload_over_one_percent_of_a_tensor(tmp_pat
     flat[start : start + len(flat) // 100] = rng.integers(0, 16, len(flat) // 100)
     path = _mlx_file(tmp_path, levels)
     limits = {"mlx_int4": 3.95}
-    result = _scan_mlx(path, packed_window_entropy_thresholds=limits)
+    no_anchor = 256 * 4096 // 64  # the payload also removes anchors; keep that rule out of this test
+    result = _scan_mlx(path, packed_window_entropy_thresholds=limits, mlx_group_anchor_limit=no_anchor)
     assert result.rules == ["packed_window_entropy"]
     assert "mlx_int4" in result.anomaly_reasons[0]
     clean = _scan_mlx(_mlx_file(tmp_path, _anchored_levels(256, 4096)), packed_window_entropy_thresholds=limits)

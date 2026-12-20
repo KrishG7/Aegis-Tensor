@@ -23,13 +23,15 @@ DEFAULT_THRESHOLDS = {
         "bnb_4bit": 3.97,
         "gptq_int8": 7.70,
         "fp8_e4m3": 7.20,
+        "mlx_int4": 3.92,
+        "mlx_int8": 7.85,
     },
     # The most random window of 4,096 unpacked values, in bits, per format (`packed_window_entropy`).
-    # It finds a payload over a small part of a packed tensor. No format has a limit until
-    # calibrated (docs/calibration.md, P3).
-    "packed_window_entropy": {},
+    # It finds a payload over a small part of a packed tensor. 4-bit MLX has no limit: a random
+    # window scores 3.997-4.0 and the highest clean one 3.987 (docs/calibration.md, P3).
+    "packed_window_entropy": {"mlx_int8": 7.93},
     # The most MLX quantization groups a tensor may have without a value at level 0
-    # (`mlx_group_anchor`). MLX maps one value of every group to 0; None keeps the rule off until
-    # calibrated (docs/calibration.md, P3).
-    "mlx_group_anchor": None,
+    # (`mlx_group_anchor`). MLX maps one value of every group to 0; no clean group of about
+    # 433 million in calibration lacked one (docs/calibration.md, P3).
+    "mlx_group_anchor": 0,
 }
