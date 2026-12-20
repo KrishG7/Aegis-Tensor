@@ -42,8 +42,10 @@ The scanner is chosen from a file's leading bytes, never its extension:
 - **Keras** (`.keras`, HDF5) and **ONNX:** `Lambda` layers, custom objects, external-data paths and
   custom operators; unquantized tensors get the tensor rules.
 - **Before download** (`aegis scan hf://org/repo[@revision]`, `aegis/hub.py`): safetensors and GGUF
-  headers are read with HTTP range requests, the revision is pinned to a commit, pickles are
-  reported as needing a full download, and `trust_remote_code` repositories are flagged.
+  headers are read with HTTP range requests, the revision is pinned to a commit, pickles get the
+  local pickle scan reading the file in place through range requests (tensor storages are never
+  fetched; past 64 MiB the file is reported as needing a download), and `trust_remote_code`
+  repositories are flagged.
 
 ## D5. Verdicts and exit codes
 

@@ -125,7 +125,7 @@
     },
     {
       "id": "C26",
-      "text": "Remote pickle files are reported as requiring full download and are never downloaded by remote inspection."
+      "text": "Remote pickle checkpoints get the full pickle scan through HTTP range requests without downloading their weights: a PyTorch zip checkpoint's tensor storages and a legacy checkpoint's storage tail are never fetched. A file that would need more than 64 MiB, or a server that ignores Range, is reported as needing a download, never as clean."
     },
     {
       "id": "C27",

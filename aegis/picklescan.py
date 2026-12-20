@@ -231,6 +231,20 @@ class PickleScanResult:
             self.findings.append(finding)
 
 
+class SourceReadStopped(BaseException):
+    """A read from a remote source could not be served (byte budget spent, network or range failure).
+
+    It derives from BaseException on purpose. The scanners catch Exception to report malformed bytes
+    and keep going; a read that never happened must instead stop the scan, so it cannot be taken for
+    malformed input or skipped. ``scan_pickle_source`` turns it into a finding.
+    """
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
 # --- Format detection ----------------------------------------------------------
 
 
@@ -472,8 +486,10 @@ def _scan_pickle_stream(
     """
     if best_effort:
         report_malformed = False
-    # A memory map has the file methods genops uses (read, readline, tell), so it is read in place.
-    stream: IO[bytes] = cast(IO[bytes], data) if isinstance(data, mmap.mmap) else io.BytesIO(data)
+    # A memory map or a remote source has the file methods genops uses (read, readline, seek, tell),
+    # so it is read in place: a large checkpoint is not copied, and a remote one is fetched on demand.
+    in_place = not isinstance(data, (bytes, bytearray))
+    stream: IO[bytes] = cast(IO[bytes], data) if in_place else io.BytesIO(data)
     pos, complete, resyncs = 0, 0, 0
     while pos < len(data):
         if max_pickles is not None and complete >= max_pickles:
@@ -573,7 +589,16 @@ def _report_capped(result: PickleScanResult, where: str) -> None:
     )
 
 
+def _is_storage(name: str) -> bool:
+    """A PyTorch tensor storage entry: raw bytes, never unpickled."""
+    lower = name.lower()
+    return "/data/" in f"/{lower}" and not lower.endswith((".pkl", ".npy"))
+
+
 def _zip_entries(data, result: PickleScanResult, label: str) -> Iterator[tuple[str, bytes]]:
+    """Every entry of the zip in ``data``. A remote source (``skips_storages``) does not fetch tensor
+    storages: they are never unpickled, so only their CRC check is lost."""
+    skip_storages = getattr(data, "skips_storages", False)
     try:
         infos = zipfile.ZipFile(io.BytesIO(data) if isinstance(data, bytes) else data).infolist()
     except (zipfile.BadZipFile, OSError, ValueError) as error:
@@ -587,6 +612,8 @@ def _zip_entries(data, result: PickleScanResult, label: str) -> Iterator[tuple[s
         return
     for info in infos:
         where = f"{label}:{info.filename}"
+        if skip_storages and _is_storage(info.filename):
+            continue
         try:
             payload, capped = _read_local_entry(data, info.header_offset, info.compress_type, info.compress_size)
         except Exception as error:
@@ -638,7 +665,7 @@ def _scan_zip(data, result: PickleScanResult, label: str, depth: int) -> None:
     for name, payload in _zip_entries(data, result, label):
         where = f"{label}:{name}"
         lower = name.lower()
-        if "/data/" in f"/{lower}" and not lower.endswith((".pkl", ".npy")):
+        if _is_storage(name):
             continue  # PyTorch tensor storage: raw bytes, never unpickled
         if lower.endswith(".pkl"):
             has_payload = True
@@ -880,6 +907,23 @@ def detect_file_format(path: str | Path) -> str:
     with open(path, "rb") as handle:
         prefix = handle.read(65536)
     return detect_format(prefix, total_size=size) if prefix else "unknown"
+
+
+def scan_pickle_source(source, label: str) -> PickleScanResult:
+    """Scan a random-access source (``len``, slicing and file reads, such as ``aegis.hub.RemoteFile``).
+
+    A read the source cannot serve stops the scan with a finding, so a partly read file is never
+    reported without one.
+    """
+    result = PickleScanResult(path=label)
+    try:
+        if len(source) == 0:
+            result.add("SUSPICIOUS", "empty file", label, code="unknown_format")
+            return result
+        _scan_bytes(source, result, label, depth=0)
+    except SourceReadStopped as stopped:
+        result.add("SUSPICIOUS", stopped.message, label, code=stopped.code)
+    return result
 
 
 def scan_pickle_file(path: str | Path, keep_streams: bool = False) -> PickleScanResult:

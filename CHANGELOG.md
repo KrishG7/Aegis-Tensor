@@ -9,6 +9,7 @@ Every PR adds a line under Unreleased.
 ## [Unreleased]
 
 ### Added
+- `aegis scan hf://` scans pickle checkpoints (`.bin`, `.pt`, `.pth`, `.pkl`, `.ckpt`) before download: the local pickle scan reads the remote file in place through HTTP range requests. A PyTorch zip checkpoint is read from its zip index and non-tensor entries, never its tensor storages; a legacy checkpoint only up to its storages. A file that would need more than 64 MiB, or a server that ignores Range, is reported as needing a download, never as clean. They used to be refused unread (C26, threat matrix T50).
 - Small float tensors are pooled in GGUF, ONNX and Keras/HDF5 files too: F32, F16 and BF16 tensors under 256 elements are checked together by dtype once the file is read, as in safetensors, so a payload split across many tiny tensors is flagged and the finding names every contributing tensor (T19b, C22). The Rust core gets `scan_small_tensor_pool`. Limit L03 is retired.
 - Known gap recorded: the packed rule does not unpack MLX quantized weights, so a payload in part of one raises no finding (a whole-weight payload is still flagged by AEGIS-T001). Threat matrix T49, KNOWN_BYPASSES.md, limit L04, and a strict-xfail test.
 
