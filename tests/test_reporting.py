@@ -100,6 +100,7 @@ def test_every_scanner_code_maps_to_exactly_one_rule():
         "source_argument",
         "impossible_argument",
         "source_unverified",
+        "nested_pickle",
         "extension_registry",
         "malformed_pickle",
         "zip_tampered",

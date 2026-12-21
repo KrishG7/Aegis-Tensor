@@ -209,11 +209,16 @@
         "modelscan": "50 of 230",
         "fickling": "193 of 228",
         "aegis_benign": "3 of 21"
-      }
+      },
+      "status": "pending"
     },
     {
       "id": "C38",
       "text": "Flags a pickle that hands a callable it allows a value no checkpoint passes: Python source that imports a module or calls a global the scan reports as critical, such as `collections.OrderedDict(\"import os\\nos.system(...)\")` (AEGIS-P015), or a string or bytes value where only a mapping fits, such as `collections.OrderedDict(\"ls -la\")` (AEGIS-P016). This is ShadowPickle's Overwritten Module attack: the value runs only where an installed package has replaced the callable, and the file passes `torch.load(weights_only=True)`. Call arguments, BUILD state and items added to the object are checked, including strings inside tuples, lists and dicts; bytes are decoded by their coding line as `exec` decodes them; names are read in NFKC form, as Python reads them; and source encoded with an allowed codec or conversion (rot13, base64, hex, zlib, `bytes(s, enc)`) is decoded by the scan and checked. No string is skipped: a value the scan cannot compute, or text over 1 MiB that names an import or a flagged global, is reported as unverified (AEGIS-P017)."
+    },
+    {
+      "id": "C41",
+      "text": "Flags a pickle stored as data inside a pickle, as in ModelAudit's nested-pickle samples: a bytes value, or a string that holds it as text, base64 or hex (also encoded more than once), is scanned as a pickle when it imports a global. Its findings carry the outer location, so a hidden `os.system` call is critical, and the nested pickle itself is reported (AEGIS-P018). Nesting is capped at three pickles, and decoding at 64 MiB per string and 256 MiB per file; a value past the budget that starts with a PROTO header is reported, not skipped. A nested pickle that imports nothing, ordinary strings, random bytes and pickled tensors are not flagged."
     },
     {
       "id": "L01",
@@ -233,7 +238,7 @@
     {
       "id": "L06",
       "kind": "limit",
-      "text": "**Known gap:** found by the public-corpus benchmark. Aegis does not flag a pickle stored as plain data inside another pickle, raw, base64 or hex (T52), or Python source in a short safetensors metadata value (T53)."
+      "text": "**Known gap:** found by the public-corpus benchmark. Aegis does not flag Python source in a short safetensors metadata value (T53)."
     }
   ]
 }
