@@ -183,6 +183,8 @@ MAX_RESYNCS = 10_000
 # without a limit a small file could exhaust memory (a decompression bomb).
 MAX_UNPACKED_BYTES = 2 << 30
 MAX_7Z_UNPACKED_BYTES = MAX_UNPACKED_BYTES
+# Archive members read as configs that name code to build (aegis/configscan.py).
+CONFIG_SUFFIXES = (".yaml", ".yml", ".json")
 # Unknown files get a best-effort opcode scan of this many leading bytes.
 BEST_EFFORT_BYTES = 1 << 20
 
@@ -1022,6 +1024,44 @@ def _scan_zip(data, result: PickleScanResult, label: str, depth: int) -> None:
         result.add("SUSPICIOUS", "zip archive contains no pickle or numpy payload", label, code="no_payload")
 
 
+def _scan_gzip_tar(data, result: PickleScanResult, label: str, depth: int) -> bool:
+    """A gzipped tar, which NeMo also reads as a .nemo archive; False for any other gzip data.
+
+    Every gzip member is inflated (tarfile reads concatenated members as one stream), up to
+    MAX_UNPACKED_BYTES in all; past it, what was inflated is scanned and the limit is reported."""
+    raw = bytes(data)
+    try:
+        head = zlib.decompressobj(31).decompress(raw[: 1 << 16], 512)
+    except zlib.error:
+        return False
+    if len(head) < 262 or head[257:262] != b"ustar":
+        return False
+    parts, total, rest, capped = [], 0, raw, False
+    while rest and not capped:
+        inflater = zlib.decompressobj(31)
+        try:
+            part = inflater.decompress(rest, MAX_UNPACKED_BYTES - total)
+        except zlib.error as error:
+            result.add("SUSPICIOUS", f"gzip stream unreadable ({error})", label, code="container_unreadable")
+            break
+        parts.append(part)
+        total += len(part)
+        capped = bool(inflater.unconsumed_tail) or (total >= MAX_UNPACKED_BYTES and bool(inflater.unused_data))
+        rest = inflater.unused_data
+    if capped:
+        result.add(
+            "SUSPICIOUS",
+            f"gzip archive inflates beyond {MAX_UNPACKED_BYTES >> 20} MiB (possible decompression bomb); "
+            "only that much was read and scanned",
+            label,
+            code="decompression_limit",
+        )
+    if depth == 0:
+        result.format = "tar"
+    _scan_tar(b"".join(parts), result, label, depth)
+    return True
+
+
 def _scan_tar(data, result: PickleScanResult, label: str, depth: int) -> None:
     """Legacy torch.save tar: 'pickle' and 'sys_info' are pickles; 'storages' and
     'tensors' start with pickles followed by raw bytes."""
@@ -1042,6 +1082,11 @@ def _scan_tar(data, result: PickleScanResult, label: str, depth: int) -> None:
                 _scan_pickle_stream(payload, result, where)
             elif member.name in ("storages", "tensors"):
                 _scan_legacy_member(payload, result, where, member.name)
+            elif member.name.lower().endswith(CONFIG_SUFFIXES):
+                # A config that names code to build: NeMo's model_config.yaml (T63-T65).
+                from aegis.configscan import check_config
+
+                check_config(payload, result, where, member.name)
             elif depth < MAX_NESTING:
                 _scan_bytes(payload, result, where, depth + 1, report_unknown=False)
 
@@ -1229,6 +1274,14 @@ def _scan_bytes(data, result: PickleScanResult, label: str, depth: int, report_u
         return True
     if fmt == "safetensors":
         return False  # handled by the safetensors scanner; contains no pickle
+    if bytes(data[:2]) == b"\x1f\x8b" and _scan_gzip_tar(data, result, label, depth):
+        return True
+    if depth == 0:
+        from aegis.configscan import scan_json_config
+
+        if scan_json_config(data, result, label):
+            result.format = "json"
+            return True
     if report_unknown:
         result.add(
             "SUSPICIOUS",

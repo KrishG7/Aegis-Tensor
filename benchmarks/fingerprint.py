@@ -28,8 +28,14 @@ SCAN_SOURCES = [
 ]
 DISARM_SOURCES = ["aegis/disarm.py"]
 # What decides whether any file Aegis reads gets a finding: the scan sources plus the pickle
-# simulation and credential checks. The public-corpus benchmark records this one.
-DETECTION_SOURCES = [*SCAN_SOURCES, "aegis/picklescan.py", "aegis/secrets.py"]
+# simulation, credential and config-target checks. The public-corpus benchmark records this one.
+DETECTION_SOURCES = [
+    *SCAN_SOURCES,
+    "aegis/picklescan.py",
+    "aegis/secrets.py",
+    "aegis/configscan.py",
+    "aegis/yamlread.py",
+]
 
 
 def _normalise_python(text: str) -> str:

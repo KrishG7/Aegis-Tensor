@@ -32,6 +32,7 @@ ROUTE = {
             "AEGIS-P006",
             "AEGIS-P007",
             "AEGIS-G001",
+            "AEGIS-I001",
             "AEGIS-K001",
             "AEGIS-X001",
             "AEGIS-T002",
@@ -44,7 +45,7 @@ ROUTE = {
         )
     },
     # Insecure or careless, most likely not malicious.
-    **{rule: OWNER for rule in ("AEGIS-H004", "AEGIS-P002", "AEGIS-P008", "AEGIS-K002", "AEGIS-X003")},
+    **{rule: OWNER for rule in ("AEGIS-H004", "AEGIS-P002", "AEGIS-P008", "AEGIS-I002", "AEGIS-K002", "AEGIS-X003")},
 }
 
 
