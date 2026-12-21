@@ -9,14 +9,21 @@ from __future__ import annotations
 import bisect
 import http.client
 import json
+import os
 import random
+import re
 import secrets
+import shutil
 import struct
+import tempfile
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from aegis.findings import (
@@ -46,24 +53,49 @@ MAX_REMOTE_PICKLE_BYTES = 64 * 1024 * 1024
 # opcode by opcode costs one request per block, not one per opcode.
 REMOTE_BLOCK_BYTES = 256 * 1024
 
-# Sampled weight scan (`aegis scan hf://... --sample-weights`, opt-in). Each float tensor of a remote
-# safetensors file is read in a few windows: the first at the tensor's start, where naive embedders
-# begin, the others at random offsets in equal strata of the rest, so an attacker cannot know which
-# bytes are read. The windows are joined and judged by the local tensor rules, an estimate of
-# the whole-tensor statistics they compute. Two windows are 32,768 float32 values, the floor of the
-# low-bit-plane rule; a tensor no larger than the target sample is read whole. Bytes and requests are
-# capped per file; a tensor the caps leave out is listed as not read, never as clean.
-MAX_REMOTE_SAMPLE_BYTES = 64 * 1024 * 1024
+# Weight scans of remote safetensors files (`aegis scan hf://... --weights sample|full`, opt-in; the
+# default reads headers only). Tensor bytes are read with HTTP range requests over kept-alive connections
+# (`_http_stream`), several at once, and judged by the local tensor rules.
+#
+# `--weights full` reads every tensor byte and gives the local scan's findings: the bytes are staged in a
+# private temporary safetensors file of about STAGE_BYTES (or one tensor, if larger), scanned by the same
+# Rust `scan_safetensors` as a local file, with the packed formats of the repo's config, and deleted before
+# the next batch. Small float tensors are staged together, so they are pooled as the local scan pools them
+# (T19). Memory stays bounded whatever the tensor size: bytes go to the file as they arrive.
+#
+# `--weights sample` is the fast option: each float tensor is read in SAMPLE_WINDOWS windows, the first at
+# the tensor's start, where naive embedders begin, the others at random offsets in equal strata of the
+# rest, so an attacker cannot know which bytes are read. The joined windows are judged by the local tensor
+# rules, an estimate of the whole-tensor statistics. A tensor no larger than its sample is read whole.
+# There is no byte or request cap in either mode; a sample is always reported as a sample.
+WEIGHT_MODES = ("none", "sample", "full")
+HF_ENDPOINT = "https://huggingface.co"
+GGUF_WEIGHTS_NOT_READ = "GGUF weights are not read remotely: download the file to scan its tensors."
 SAMPLE_WINDOW_BYTES = 64 * 1024
-SAMPLE_MIN_WINDOWS = 2
 SAMPLE_WINDOWS = 4
-MAX_SAMPLE_REQUESTS = 4096
-SAMPLE_FETCH_WORKERS = 8
-# The dtypes the float tensor rules judge. Packed and integer tensors need the packed rule and the
-# repo's quantization config, which a sample does not have, so they are listed as not sampled.
+# The dtypes the float tensor rules judge. In a sample, packed and integer tensors need the packed rule and
+# the whole tensor, so they are listed as not sampled; the full scan judges them as the local scan does.
 SAMPLED_DTYPE_WIDTHS = {"F32": 4, "F16": 2, "BF16": 2}
 # Float tensors under this many elements are pooled by dtype, as the local scan pools them (T19).
 SAMPLE_POOL_BELOW = 256
+# Bits per element of every dtype the safetensors format (crate 0.8) knows. A local scan refuses any other.
+DTYPE_BITS = {
+    "BOOL": 8, "F4": 4, "F6_E2M3": 6, "F6_E3M2": 6, "U8": 8, "I8": 8, "F8_E5M2": 8, "F8_E4M3": 8,
+    "F8_E8M0": 8, "F8_E4M3FNUZ": 8, "F8_E5M2FNUZ": 8, "I16": 16, "U16": 16, "F16": 16, "BF16": 16,
+    "I32": 32, "U32": 32, "F32": 32, "F64": 64, "C64": 64, "I64": 64, "U64": 64,
+}  # fmt: skip
+# Full scan: bytes per range request, parallel connections, target size of one staged file, free disk kept.
+FULL_CHUNK_BYTES = 16 * 1024 * 1024
+FULL_FETCH_WORKERS = 8
+STAGE_BYTES = 256 * 1024 * 1024
+STAGE_RESERVE_BYTES = 512 * 1024 * 1024
+# Stream gateway: bytes per socket read (the memory one connection holds), attempts per range, redirects.
+STREAM_READ_BYTES = 1024 * 1024
+STREAM_ATTEMPTS = 3
+MAX_REDIRECTS = 5
+# The repo config files that decide packed formats (aegis.packedformat), and the most read of one.
+PACKED_CONFIGS = ("config.json", "quantize_config.json")
+MAX_CONFIG_BYTES = 16 * 1024 * 1024
 
 INSPECTED_EXTENSIONS = (".safetensors", ".gguf")
 PICKLE_EXTENSIONS = (".bin", ".pt", ".pth", ".pkl", ".ckpt")
@@ -549,7 +581,9 @@ def fetch_pickle(repo: str, sha: str, filename: str) -> PickleScanResult:
 
 
 def format_size(n: int) -> str:
-    """Bytes for people: 512 bytes, 64 KiB, 1.5 MiB."""
+    """Bytes for people: 512 bytes, 64 KiB, 1.5 MiB, 2.3 GiB."""
+    if n >= 1 << 30:
+        return f"{n / (1 << 30):.1f} GiB"
     if n >= 1 << 20:
         return f"{n / (1 << 20):.1f} MiB"
     if n >= 1024:
@@ -558,8 +592,8 @@ def format_size(n: int) -> str:
 
 
 @dataclass
-class TensorSample:
-    """What a sampled weight scan read of one tensor: absolute byte ranges ``[start, end)`` of the file."""
+class TensorRead:
+    """What a weight scan read of one tensor: absolute byte ranges ``[start, end)`` of the file."""
 
     name: str
     dtype: str
@@ -568,12 +602,11 @@ class TensorSample:
     nbytes: int
     ranges: list[tuple[int, int]] = field(default_factory=list)
     skipped: str | None = None  # why the tensor was not read, or not judged
-    windows: int = 0
     result: Any = field(default=None, repr=False)
 
     @property
     def bytes_read(self) -> int:
-        return sum(end - start for start, end in self.ranges)
+        return sum(end - start for start, end in self.ranges) if self.skipped is None else 0
 
     @property
     def whole(self) -> bool:
@@ -585,23 +618,31 @@ class TensorSample:
             return 0.0
         return self.bytes_read / self.nbytes if self.nbytes else 1.0
 
+    @property
+    def elements(self) -> int:
+        count = 1
+        for dim in self.shape:
+            count *= dim
+        return count
+
 
 @dataclass
-class WeightSample:
-    """The sampled weight scan of one remote safetensors file."""
+class WeightScan:
+    """The weight scan of one remote safetensors file: ``mode`` is "sample" or "full"."""
 
-    budget: int
-    window: int
-    seed: int
-    max_requests: int
-    tensors: list[TensorSample] = field(default_factory=list)
+    mode: str
+    seed: int | None = None
+    window: int = SAMPLE_WINDOW_BYTES
+    tensors: list[TensorRead] = field(default_factory=list)
     results: list[Any] = field(default_factory=list, repr=False)
     findings: list[FormatFinding] = field(default_factory=list)
     requests: int = 0
+    staged_bytes_max: int = 0
+    seconds: float = 0.0
 
     @property
     def bytes_read(self) -> int:
-        return sum(t.bytes_read for t in self.tensors if t.skipped is None)
+        return sum(t.bytes_read for t in self.tensors)
 
     @property
     def tensor_bytes(self) -> int:
@@ -619,13 +660,10 @@ class WeightSample:
         return 1.0 if self.complete else 0.0
 
     def summary(self) -> dict[str, Any]:
-        return {
+        summary: dict[str, Any] = {
+            "mode": self.mode,
             "complete": self.complete,
-            "budget_bytes": self.budget,
-            "window_bytes": self.window,
-            "max_requests": self.max_requests,
             "requests": self.requests,
-            "seed": self.seed,
             "bytes_read": self.bytes_read,
             "tensor_bytes": self.tensor_bytes,
             "fraction_read": round(self.fraction_read, 6),
@@ -633,23 +671,35 @@ class WeightSample:
             "tensors_read_whole": sum(1 for t in self.tensors if t.whole),
             "tensors_sampled": sum(1 for t in self.tensors if t.skipped is None and not t.whole),
             "tensors_not_read": sum(1 for t in self.tensors if t.skipped is not None),
+            "seconds": round(self.seconds, 3),
         }
+        if self.mode == "sample":
+            summary.update(seed=self.seed, window_bytes=self.window)
+        else:
+            summary["staged_bytes_max"] = self.staged_bytes_max
+        return summary
 
 
 def _is_count(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
-def _tensor_entry(name: str, entry: Any, data_start: int) -> tuple[TensorSample, str | None]:
-    """A header entry as a TensorSample, and what is malformed about it (the safetensors library would
-    refuse such a file; remotely there is no library check, so the entry is reported)."""
-    bad = TensorSample(name, "unknown", [], data_start, 0)
+def _unreadable(where: str, message: str) -> FormatFinding:
+    return FormatFinding("SUSPICIOUS", "header_unreadable", where, message, "quarantine")
+
+
+def _tensor_entry(name: str, entry: Any, data_start: int) -> tuple[TensorRead, str | None]:
+    """A header entry as a TensorRead, and what is malformed about it: the checks the safetensors library
+    makes before a local scan reads a byte (a local scan refuses such a file; remotely it is reported)."""
+    bad = TensorRead(name, "unknown", [], data_start, 0)
     if not isinstance(entry, dict):
         return bad, "entry is not an object"
     dtype, shape, offsets = entry.get("dtype"), entry.get("shape"), entry.get("data_offsets")
     if not isinstance(dtype, str):
         return bad, "invalid dtype"
     bad.dtype = dtype
+    if dtype not in DTYPE_BITS:
+        return bad, f"unknown dtype {dtype!r}, which a local scan refuses"
     if not isinstance(shape, list) or not all(_is_count(d) for d in shape):
         return bad, "invalid shape"
     bad.shape = list(shape)
@@ -658,30 +708,65 @@ def _tensor_entry(name: str, entry: Any, data_start: int) -> tuple[TensorSample,
     begin, end = offsets
     if begin > end:
         return bad, "invalid data_offsets"
-    tensor = TensorSample(name, dtype, list(shape), data_start + begin, end - begin)
-    width = SAMPLED_DTYPE_WIDTHS.get(dtype)
-    if width is not None:
-        count = 1
-        for dim in shape:
-            count *= dim
-        if count * width != end - begin:
-            return bad, (
-                f"data_offsets span {end - begin} bytes, which does not match shape {shape} of {dtype} "
-                f"({count * width} bytes)"
-            )
+    tensor = TensorRead(name, dtype, list(shape), data_start + begin, end - begin)
+    bits = tensor.elements * DTYPE_BITS[dtype]
+    if bits % 8 or bits // 8 != end - begin:
+        return bad, (
+            f"data_offsets span {end - begin} bytes, which does not match shape {shape} of {dtype} ({bits / 8:g} bytes)"
+        )
     return tensor, None
 
 
-def _cost(tensor: TensorSample, windows: int, window: int) -> tuple[int, int]:
-    """Bytes and range requests to read ``windows`` windows of ``tensor`` (the whole of a small one)."""
-    if tensor.nbytes == 0:
-        return 0, 0
-    if windows * window >= tensor.nbytes:
-        return tensor.nbytes, 1
-    return windows * window, windows
+def _read_entries(header: dict[str, Any], data_start: int, scan: WeightScan) -> None:
+    """Fill ``scan.tensors`` from the header, in file order; a malformed entry is a finding and not read."""
+    for name, entry in header.items():
+        if name == "__metadata__":
+            continue
+        tensor, problem = _tensor_entry(name, entry, data_start)
+        if problem is not None:
+            tensor.skipped = f"not read: malformed header entry ({problem})"
+            scan.findings.append(_unreadable(name, f"tensor '{name}': {problem}; the weight scan cannot read it"))
+        scan.tensors.append(tensor)
+    scan.tensors.sort(key=lambda t: (t.start, t.name))
 
 
-def _window_ranges(tensor: TensorSample, windows: int, window: int, rng: random.Random) -> list[tuple[int, int]]:
+def _layout_findings(scan: WeightScan, data_start: int, file_size: int | None) -> list[FormatFinding]:
+    """What a local scan would refuse in the layout of the well-formed tensors: a gap or overlap between
+    them, bytes after the last one, or a file shorter than its header says. Bytes no tensor covers are
+    never judged by the tensor rules, so they are reported."""
+    findings, expected = [], data_start
+    for tensor in sorted((t for t in scan.tensors if t.dtype in DTYPE_BITS), key=lambda t: (t.start, t.name)):
+        if tensor.skipped is not None and tensor.skipped.startswith("not read: malformed"):
+            continue
+        if tensor.start != expected:
+            findings.append(
+                _unreadable(
+                    tensor.name,
+                    f"tensor '{tensor.name}' starts at byte {tensor.start}, but the data before it ends at byte "
+                    f"{expected}: a gap or overlap, which a local scan refuses",
+                )
+            )
+        expected = max(expected, tensor.start + tensor.nbytes)
+    if file_size is None:
+        findings.append(
+            _unreadable("", "the file size could not be read, so bytes after the last tensor were not checked")
+        )
+    elif file_size > expected:
+        findings.append(
+            _unreadable(
+                "",
+                f"{file_size - expected:,} bytes after the last tensor: no tensor covers them, and a local scan "
+                "refuses such a file",
+            )
+        )
+    elif file_size < expected:
+        findings.append(
+            _unreadable("", f"the file is shorter than its header says ({file_size:,} of {expected:,} bytes)")
+        )
+    return findings
+
+
+def _window_ranges(tensor: TensorRead, windows: int, window: int, rng: random.Random) -> list[tuple[int, int]]:
     """The first window at the tensor's start, then one at a random offset in each equal stratum of the rest.
     Offsets are whole elements, so every window holds whole values."""
     if windows * window >= tensor.nbytes:
@@ -697,113 +782,208 @@ def _window_ranges(tensor: TensorSample, windows: int, window: int, rng: random.
     return [(tensor.start + o * width, tensor.start + (o + per_window) * width) for o in offsets]
 
 
-def plan_weight_sample(
-    header: dict[str, Any],
-    data_start: int,
-    seed: int,
-    budget: int | None = None,
-    max_requests: int | None = None,
-) -> WeightSample:
-    """Which bytes of each tensor to read. Only the header is used, so a plan can be checked before any
-    tensor byte is fetched.
-
-    Every float tensor first gets the minimum sample (two windows, or all of a small tensor) while the
-    byte budget and request cap allow, in a random order, then each is topped up to the full sample.
-    """
-    budget = MAX_REMOTE_SAMPLE_BYTES if budget is None else budget
-    max_requests = MAX_SAMPLE_REQUESTS if max_requests is None else max_requests
-    window = SAMPLE_WINDOW_BYTES
-    sample = WeightSample(budget=budget, window=window, seed=seed, max_requests=max_requests)
+def plan_weight_sample(header: dict[str, Any], data_start: int, seed: int) -> WeightScan:
+    """Which bytes of each tensor a sampled scan reads. Only the header is used, so a plan can be checked
+    before any tensor byte is fetched. Every float tensor gets SAMPLE_WINDOWS windows (all of a small one);
+    there is no byte or request cap."""
+    scan = WeightScan(mode="sample", seed=seed)
+    _read_entries(header, data_start, scan)
     rng = random.Random(seed)  # noqa: S311 - positions, not secrets: the seed comes from `secrets`
-    for name, entry in header.items():
-        if name == "__metadata__":
+    for tensor in scan.tensors:  # file order, so the seed alone fixes every window
+        if tensor.skipped is not None:
             continue
-        tensor, problem = _tensor_entry(name, entry, data_start)
-        if problem is not None:
-            tensor.skipped = f"not read: malformed header entry ({problem})"
-            sample.findings.append(
-                FormatFinding(
-                    "SUSPICIOUS",
-                    "header_unreadable",
-                    name,
-                    f"tensor '{name}': {problem}; the sampled weight scan cannot read it",
-                    "quarantine",
+        if tensor.dtype not in SAMPLED_DTYPE_WIDTHS:
+            tensor.skipped = f"not sampled: a sample does not judge {tensor.dtype} tensors (`--weights full` does)"
+            continue
+        tensor.ranges = _window_ranges(tensor, SAMPLE_WINDOWS, SAMPLE_WINDOW_BYTES, rng)
+    return scan
+
+
+# --- Reading tensor bytes ----------------------------------------------------------------------
+
+_CONTENT_RANGE = re.compile(r"bytes (\d+)-(\d+)/(\d+|\*)")
+_NOT_RETRIED = re.compile(r"\(status (?:200|4(?!29)\d\d)\)")
+
+
+class _Connections:
+    """Kept-alive HTTP connections, one per host per thread, and the redirect target of each URL (the Hub
+    redirects /resolve/ to its CDN once per file, not per range)."""
+
+    def __init__(self, timeout: float = 30.0):
+        self.timeout = timeout
+        self._local = threading.local()
+        self._lock = threading.Lock()
+        self._opened: list[http.client.HTTPConnection] = []
+        self._targets: dict[str, str] = {}
+        self._resolving = threading.Lock()
+
+    def __enter__(self) -> _Connections:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        with self._lock:
+            for connection in self._opened:
+                connection.close()
+            self._opened.clear()
+
+    def _connection(self, scheme: str, netloc: str) -> http.client.HTTPConnection:
+        cache = self._local.__dict__.setdefault("connections", {})
+        connection = cache.get((scheme, netloc))
+        if connection is None:
+            kind = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
+            connection = kind(netloc, timeout=self.timeout)
+            cache[(scheme, netloc)] = connection
+            with self._lock:
+                self._opened.append(connection)
+        return connection
+
+    def _drop(self, scheme: str, netloc: str) -> None:
+        connection = self._local.__dict__.get("connections", {}).pop((scheme, netloc), None)
+        if connection is not None:
+            connection.close()
+
+    def read(self, url: str, start: int, end: int, sink) -> tuple[str, int | None, int]:
+        if url not in self._targets and end > start:
+            # The first read of a URL follows its redirect alone (one byte), so parallel reads do not each
+            # resolve it. A failure here is not cached: the read below reports it.
+            with self._resolving:
+                if url not in self._targets:
+                    self._fetch(url, start, start + 1, lambda offset, data: None)
+        return self._fetch(url, start, end, sink)
+
+    def _fetch(self, url: str, start: int, end: int, sink) -> tuple[str, int | None, int]:
+        target, refreshed = self._targets.get(url, url), False
+        for _ in range(MAX_REDIRECTS + 2):
+            parts = urllib.parse.urlsplit(target)
+            if parts.scheme not in ("http", "https"):
+                return f"refused a redirect to a {parts.scheme or 'relative'} URL", None, start
+            path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+            connection = self._connection(parts.scheme, parts.netloc)
+            try:
+                connection.request(
+                    "GET", path, headers={"Range": f"bytes={start}-{end - 1}", "User-Agent": "aegis-tensor"}
                 )
-            )
-        elif tensor.dtype not in SAMPLED_DTYPE_WIDTHS:
-            tensor.skipped = f"not sampled: the float tensor rules do not judge {tensor.dtype} tensors"
-        sample.tensors.append(tensor)
-    sample.tensors.sort(key=lambda t: (t.start, t.name))
-
-    order = [t for t in sample.tensors if t.skipped is None]
-    rng.shuffle(order)
-    spent = requests = 0
-    for windows in (SAMPLE_MIN_WINDOWS, SAMPLE_WINDOWS):
-        for tensor in order:
-            if tensor.skipped is not None or (windows > SAMPLE_MIN_WINDOWS and not tensor.windows):
+                response = connection.getresponse()
+            except (OSError, http.client.HTTPException) as error:
+                self._drop(parts.scheme, parts.netloc)
+                return f"could not reach Hugging Face: {error}", None, start
+            if response.status in (301, 302, 303, 307, 308):
+                location = response.getheader("Location")
+                response.read()
+                if not location:
+                    return f"redirect without a location (status {response.status})", None, start
+                target = urllib.parse.urljoin(target, location)
                 continue
-            had_bytes, had_requests = _cost(tensor, tensor.windows, window) if tensor.windows else (0, 0)
-            new_bytes, new_requests = _cost(tensor, windows, window)
-            more_bytes, more_requests = new_bytes - had_bytes, new_requests - had_requests
-            if spent + more_bytes > budget:
-                if not tensor.windows:
-                    tensor.skipped = f"not read: the {format_size(budget)} sample budget of this file was spent"
+            if response.status in (401, 403) and target != url and not refreshed:
+                response.read()  # a signed CDN URL that expired: resolve the redirect again
+                self._targets.pop(url, None)
+                target, refreshed = url, True
                 continue
-            if requests + more_requests > max_requests:
-                if not tensor.windows:
-                    tensor.skipped = f"not read: the request limit of {max_requests} per file was reached"
-                continue
-            tensor.windows = windows
-            spent, requests = spent + more_bytes, requests + more_requests
-    for tensor in sample.tensors:  # file order, so the seed alone fixes every window
-        if tensor.skipped is None:
-            tensor.ranges = _window_ranges(tensor, tensor.windows, window, rng)
-    return sample
+            if response.status != 206:
+                self._drop(parts.scheme, parts.netloc)  # never read a whole file that ignored the range
+                return f"HTTP range requests not supported by server (status {response.status})", None, start
+            match = _CONTENT_RANGE.fullmatch(response.getheader("Content-Range") or "")
+            if match is None or int(match[1]) != start or int(match[2]) > end - 1:
+                self._drop(parts.scheme, parts.netloc)
+                return f"server returned another range ({response.getheader('Content-Range')!r})", None, start
+            total = int(match[3]) if match[3] != "*" else None
+            with self._lock:
+                self._targets[url] = target
+            offset = start
+            try:
+                while offset < end:
+                    data = response.read(min(STREAM_READ_BYTES, end - offset))
+                    if not data:
+                        break
+                    sink(offset, data)
+                    offset += len(data)
+            except (OSError, http.client.HTTPException) as error:
+                self._drop(parts.scheme, parts.netloc)
+                return f"could not reach Hugging Face: {error}", None, offset
+            if offset < end:
+                self._drop(parts.scheme, parts.netloc)
+                return f"server returned {offset - start} bytes for a {end - start}-byte range", None, offset
+            return "", total, offset
+        return "too many redirects", None, start
 
 
-def _fetch_range(url: str, span: tuple[int, int]) -> bytes | str:
-    """The bytes of ``span``, or why they could not be read."""
-    start, end = span
-    want = end - start
-    status, body = _http_get(url, headers={"Range": f"bytes={start}-{end - 1}"}, limit=want)
-    if status == 206 and len(body) == want:
-        return body
-    if status == 0:
-        return "could not reach Hugging Face"
-    if status == 206:
-        return f"server returned {len(body)} bytes for a {want}-byte range"
-    return f"HTTP range requests not supported by server (status {status})"
+def _http_stream(
+    url: str, start: int, end: int, sink, connections: _Connections | None = None
+) -> tuple[str, int | None, int]:
+    """Network gateway for tensor bytes: one GET of bytes ``[start, end)`` of ``url``, each piece passed to
+    ``sink(offset, data)`` as it arrives, so memory holds one socket read, never a range.
+
+    Returns ("", the file size from Content-Range or None, end) on success, else (why not, None, the offset
+    reached), so a retry resumes there. Tests monkeypatch this function, as they patch _http_get.
+    """
+    if connections is not None:
+        return connections.read(url, start, end, sink)
+    with _Connections() as own:
+        return own.read(url, start, end, sink)
 
 
-def _fetch_sample(url: str, sample: WeightSample) -> dict[str, bytes]:
-    """Fetch every planned range, joining ranges that touch into one request, and return each tensor's
-    sampled bytes. A tensor any of whose ranges could not be read is marked not read, and the file gets
-    one finding."""
+def _read_range(url: str, start: int, end: int, sink, connections: _Connections) -> tuple[str, int | None]:
+    """Read ``[start, end)`` with up to STREAM_ATTEMPTS attempts, each resuming where the last stopped.
+    A server that ignores the range or refuses the file is not asked again."""
+    offset, total, error = start, None, ""
+    for _ in range(STREAM_ATTEMPTS):
+        error, size, offset = _http_stream(url, offset, end, sink, connections=connections)
+        total = size if size is not None else total
+        if not error:
+            return "", total
+        if _NOT_RETRIED.search(error):
+            break
+    return error, total
+
+
+def _stream_url(repo: str, sha: str, filename: str) -> str:
+    return (
+        f"{HF_ENDPOINT}/{urllib.parse.quote(repo, safe='/')}/resolve/{urllib.parse.quote(sha, safe='')}/"
+        f"{urllib.parse.quote(filename, safe='/')}"
+    )
+
+
+def _fetch_sample(url: str, scan: WeightScan, connections: _Connections) -> tuple[dict[str, bytes], int | None]:
+    """Fetch every planned window, joining windows that touch into one request, and return each tensor's
+    sampled bytes and the file size the server reported. A tensor any of whose ranges could not be read is
+    marked not read, and the file gets one finding."""
     spans: list[list[int]] = []
-    for start, end in sorted(r for t in sample.tensors if t.skipped is None for r in t.ranges):
+    for start, end in sorted(r for t in scan.tensors if t.skipped is None for r in t.ranges):
         if spans and spans[-1][1] == start:
             spans[-1][1] = end
         else:
             spans.append([start, end])
     merged = [(start, end) for start, end in spans]
-    with ThreadPoolExecutor(max_workers=SAMPLE_FETCH_WORKERS) as pool:
-        bodies = list(pool.map(lambda span: _fetch_range(url, span), merged))
-    sample.requests = len(merged)
+
+    def fetch(span: tuple[int, int]) -> tuple[bytes | str, int | None]:
+        buffer = bytearray(span[1] - span[0])
+
+        def sink(offset: int, data: bytes) -> None:
+            buffer[offset - span[0] : offset - span[0] + len(data)] = data
+
+        error, total = _read_range(url, span[0], span[1], sink, connections)
+        return (error or bytes(buffer)), total
+
+    with ThreadPoolExecutor(max_workers=FULL_FETCH_WORKERS) as pool:
+        replies = list(pool.map(fetch, merged))
+    scan.requests = len(merged)
+    bodies = [body for body, _ in replies]
+    total = next((size for _, size in replies if size is not None), None)
     errors = [body for body in bodies if isinstance(body, str)]
     if errors:
-        sample.findings.append(
-            FormatFinding(
-                "SUSPICIOUS",
-                "header_unreadable",
+        scan.findings.append(
+            _unreadable(
                 "",
                 f"{len(errors)} of {len(merged)} weight sample range requests failed ({errors[0]}); "
                 "the tensors they cover were not read. Download the file to scan it",
-                "quarantine",
             )
         )
     starts = [span[0] for span in merged]
     data: dict[str, bytes] = {}
-    for tensor in sample.tensors:
+    for tensor in scan.tensors:
         if tensor.skipped is not None:
             continue
         parts = []
@@ -816,35 +996,43 @@ def _fetch_sample(url: str, sample: WeightSample) -> dict[str, bytes]:
             parts.append(body[start - merged[index][0] : end - merged[index][0]])
         else:
             data[tensor.name] = b"".join(parts)
-    return data
+    return data, total
 
 
-def _judge_sample(sample: WeightSample, data: dict[str, bytes], thresholds: dict[str, Any]) -> None:
+def _limits(thresholds: dict[str, Any]) -> tuple[Any, ...]:
+    return thresholds["entropy"], thresholds["benford"], thresholds["exponent"], thresholds["plane"]
+
+
+def _judge_sample(scan: WeightScan, data: dict[str, bytes], thresholds: dict[str, Any]) -> None:
     """Apply the local tensor rules (Rust core) to each tensor's sampled bytes."""
     from aegis import scan_small_tensor_pool, scan_tensor_bytes
 
     if scan_tensor_bytes is None or scan_small_tensor_pool is None:
         raise HubError("the Rust core (aegis_core) is not compiled; run `maturin develop` or `pip install -e .`")
-    limits = (thresholds["entropy"], thresholds["benford"], thresholds["exponent"], thresholds["plane"])
     pools: dict[str, list[tuple[str, bytes]]] = {}
-    for tensor in sample.tensors:
+    for tensor in scan.tensors:
         if tensor.skipped is not None:
             continue
         raw = data[tensor.name]
         width = SAMPLED_DTYPE_WIDTHS[tensor.dtype]
         shape = tensor.shape if tensor.whole else [len(raw) // width]
         tensor.result = scan_tensor_bytes(
-            tensor.name, tensor.dtype, shape, raw, *limits, exponent_f16_entropy_threshold=thresholds["exponent_f16"]
+            tensor.name,
+            tensor.dtype,
+            shape,
+            raw,
+            *_limits(thresholds),
+            exponent_f16_entropy_threshold=thresholds["exponent_f16"],
         )
-        sample.results.append(tensor.result)
+        scan.results.append(tensor.result)
         if tensor.whole and 0 < len(raw) // width < SAMPLE_POOL_BELOW:
             pools.setdefault(tensor.dtype, []).append((tensor.name, raw))
     for dtype in SAMPLED_DTYPE_WIDTHS:
         pooled = scan_small_tensor_pool(
-            dtype, pools.get(dtype, []), *limits, exponent_f16_entropy_threshold=thresholds["exponent_f16"]
+            dtype, pools.get(dtype, []), *_limits(thresholds), exponent_f16_entropy_threshold=thresholds["exponent_f16"]
         )
         if pooled is not None:
-            sample.results.append(pooled)
+            scan.results.append(pooled)
 
 
 def sample_safetensors_weights(
@@ -855,33 +1043,272 @@ def sample_safetensors_weights(
     header_len: int,
     thresholds: dict[str, Any] | None = None,
     seed: int | None = None,
-) -> WeightSample:
-    """Sampled weight scan of a remote safetensors file whose header has been read.
+) -> WeightScan:
+    """Sampled weight scan of a remote safetensors file whose header has been read (`--weights sample`).
 
-    Reads a few windows of every float tensor with HTTP range requests, at most MAX_REMOTE_SAMPLE_BYTES
-    and MAX_SAMPLE_REQUESTS per file, and applies the local tensor rules to them. A sample cannot see a
-    payload between its windows: callers must report it as a sample (WeightSample.complete is False).
+    Reads SAMPLE_WINDOWS windows of every float tensor with HTTP range requests and applies the local tensor
+    rules to them. A sample cannot see a payload between its windows: callers must report it as a sample
+    (WeightScan.complete is False).
     """
     from aegis.thresholds import DEFAULT_THRESHOLDS
 
+    started = time.monotonic()
     seed = secrets.randbits(63) if seed is None else seed
-    sample = plan_weight_sample(header, 8 + header_len, seed)
-    encoded_repo = urllib.parse.quote(repo, safe="/")
-    url = (
-        f"https://huggingface.co/{encoded_repo}/resolve/{urllib.parse.quote(sha, safe='')}/"
-        f"{urllib.parse.quote(filename, safe='/')}"
+    data_start = 8 + header_len
+    scan = plan_weight_sample(header, data_start, seed)
+    with _Connections() as connections:
+        data, total = _fetch_sample(_stream_url(repo, sha, filename), scan, connections)
+    _judge_sample(scan, data, thresholds or DEFAULT_THRESHOLDS)
+    size = _remote_file_size(repo, sha, filename)
+    scan.findings.extend(_layout_findings(scan, data_start, size if size is not None else total))
+    scan.seconds = time.monotonic() - started
+    return scan
+
+
+# --- Full weight scan --------------------------------------------------------------------------
+
+
+def _scan_staged_file(path: str, packed: dict[str, tuple[str, int]], thresholds: dict[str, Any]) -> list[Any]:
+    """The local Rust scan of a staged file, with the arguments `aegis scan` gives it for a local file."""
+    from aegis import scan_safetensors
+
+    if scan_safetensors is None:
+        raise HubError("the Rust core (aegis_core) is not compiled; run `maturin develop` or `pip install -e .`")
+    return scan_safetensors(
+        path,
+        thresholds["entropy"],
+        thresholds["benford"],
+        thresholds["exponent"],
+        thresholds["plane"],
+        exponent_f16_entropy_threshold=thresholds["exponent_f16"],
+        packed_formats=packed or None,
+        packed_entropy_thresholds=thresholds.get("packed_entropy"),
+        packed_window_entropy_thresholds=thresholds.get("packed_window_entropy"),
+        mlx_group_anchor_limit=thresholds.get("mlx_group_anchor"),
     )
-    _judge_sample(sample, _fetch_sample(url, sample), thresholds or DEFAULT_THRESHOLDS)
-    return sample
 
 
-def _sample_findings(path: str, sample: WeightSample) -> list[Finding]:
-    """Findings of a weight sample. A finding in a partly read tensor says how much of it was read."""
+def _remote_packed_formats(
+    repo: str, sha: str, filename: str, header: dict[str, Any], files: list[str] | None, stage: Path, scan: WeightScan
+) -> dict[str, tuple[str, int]]:
+    """The packed formats a local scan of ``filename`` would use: aegis.packedformat reads the header and the
+    config files next to it, so both are copied into ``stage`` (the header without tensor data)."""
+    from aegis.packedformat import detect_packed_formats
+
+    folder = filename.rsplit("/", 1)[0] + "/" if "/" in filename else ""
+    for name in PACKED_CONFIGS:
+        path = folder + name
+        if files is not None and path not in files:
+            continue
+        url = (
+            f"https://huggingface.co/{urllib.parse.quote(repo, safe='/')}/resolve/"
+            f"{urllib.parse.quote(sha, safe='')}/{urllib.parse.quote(path, safe='/')}"
+        )
+        status, body = _http_get(url, headers={"Range": f"bytes=0-{MAX_CONFIG_BYTES - 1}"}, limit=MAX_CONFIG_BYTES)
+        if status in (200, 206) and len(body) < MAX_CONFIG_BYTES:
+            (stage / name).write_bytes(body)
+        elif status == 404 and files is None:
+            continue
+        else:
+            reason = "over 16 MiB" if status in (200, 206) else f"status {status}" if status else "network error"
+            scan.findings.append(
+                _unreadable(
+                    "",
+                    f"{path} could not be read ({reason}), so packed tensors were judged without the repo's "
+                    "quantization config, as the packed rule needs it",
+                )
+            )
+    raw = json.dumps(header).encode("utf-8")
+    stub = stage / "header.safetensors"
+    stub.write_bytes(struct.pack("<Q", len(raw)) + raw)
+    return detect_packed_formats(stub)
+
+
+@dataclass
+class _Batch:
+    """Tensors staged and scanned together. Guests are only there for a host to be judged (the `scales` of an
+    MLX weight); their bytes are left zero and their results dropped."""
+
+    hosts: list[TensorRead]
+    guests: list[TensorRead] = field(default_factory=list)
+    small: bool = False
+
+
+def _batches(tensors: list[TensorRead], packed: dict[str, tuple[str, int]]) -> list[_Batch]:
+    readable = [t for t in tensors if t.skipped is None]
+    by_name = {t.name: t for t in readable}
+    # Small float tensors are pooled by the Rust scan within one file, so they are staged together.
+    small = [t for t in readable if t.dtype in SAMPLED_DTYPE_WIDTHS and t.elements < SAMPLE_POOL_BELOW]
+    small_names = {t.name for t in small}
+    batches: list[_Batch] = []
+    current: list[TensorRead] = []
+    size = 0
+    for tensor in readable:
+        if tensor.name in small_names:
+            continue
+        if current and size + tensor.nbytes > STAGE_BYTES:
+            batches.append(_Batch(current))
+            current, size = [], 0
+        current.append(tensor)
+        size += tensor.nbytes
+    if current:
+        batches.append(_Batch(current))
+    for batch in batches:
+        names = {t.name for t in batch.hosts}
+        for host in batch.hosts:
+            scales = host.name.removesuffix(".weight") + ".scales"
+            if packed.get(host.name, ("",))[0] == "mlx" and scales in by_name and scales not in names:
+                batch.guests.append(by_name[scales])
+                names.add(scales)
+    if small:
+        batches.append(_Batch(small, small=True))
+    return batches
+
+
+def _stage_and_scan(
+    batch: _Batch,
+    url: str,
+    stage: Path,
+    index: int,
+    packed: dict[str, tuple[str, int]],
+    thresholds: dict[str, Any],
+    scan: WeightScan,
+    connections: _Connections,
+) -> int | None:
+    """Fetch the batch's tensors into a staged safetensors file, scan it and delete it. Returns the file size
+    the server reported."""
+    members = sorted(batch.hosts + batch.guests, key=lambda t: (t.start, t.name))
+    layout: dict[str, Any] = {}
+    position: dict[str, int] = {}
+    offset = 0
+    for tensor in members:
+        span = [offset, offset + tensor.nbytes]
+        layout[tensor.name] = {"dtype": tensor.dtype, "shape": tensor.shape, "data_offsets": span}
+        position[tensor.name] = offset
+        offset += tensor.nbytes
+    head = json.dumps(layout, separators=(",", ":")).encode("utf-8")
+    head += b" " * ((-len(head)) % 8)
+    base, size = 8 + len(head), 8 + len(head) + offset
+    free = shutil.disk_usage(stage).free
+    if free < size + STAGE_RESERVE_BYTES:
+        for host in batch.hosts:
+            host.skipped = (
+                f"not read: staging it needs {format_size(size + STAGE_RESERVE_BYTES)} of free disk space, "
+                f"{format_size(free)} is free"
+            )
+            scan.findings.append(_unreadable(host.name, f"tensor '{host.name}' was not scanned: {host.skipped[10:]}"))
+        return None
+
+    chunks = [
+        (host, begin, min(begin + FULL_CHUNK_BYTES, host.start + host.nbytes), base + position[host.name] - host.start)
+        for host in batch.hosts
+        for begin in range(host.start, host.start + host.nbytes, FULL_CHUNK_BYTES)
+    ]
+    path = stage / f"batch-{index}.safetensors"
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        os.write(fd, struct.pack("<Q", len(head)) + head)
+        os.ftruncate(fd, size)  # guests and anything not yet fetched read as zeros
+
+        def fetch(chunk: tuple[TensorRead, int, int, int]) -> tuple[str, int | None]:
+            _, begin, end, shift = chunk
+            return _read_range(url, begin, end, lambda at, data: os.pwrite(fd, data, at + shift), connections)
+
+        with ThreadPoolExecutor(max_workers=FULL_FETCH_WORKERS) as pool:
+            replies = list(pool.map(fetch, chunks))
+        scan.requests += len(chunks)
+        failed: dict[str, str] = {}
+        for (host, *_), (error, _) in zip(chunks, replies, strict=True):
+            if error and host.name not in failed:
+                failed[host.name] = error
+        for host in batch.hosts:
+            if host.name in failed:
+                host.skipped = f"not read: {failed[host.name]}"
+                scan.findings.append(
+                    _unreadable(
+                        host.name,
+                        f"tensor '{host.name}' could not be read ({failed[host.name]}), so it was not scanned. "
+                        "Download the file to scan it",
+                    )
+                )
+            else:
+                host.ranges = [(host.start, host.start + host.nbytes)]
+        kept = {h.name: h for h in batch.hosts if h.name not in failed}
+        if kept:
+            scan.staged_bytes_max = max(scan.staged_bytes_max, size)
+            members_named = {t.name for t in members}
+            try:
+                results = _scan_staged_file(str(path), {k: v for k, v in packed.items() if k in kept}, thresholds)
+            except HubError:
+                raise
+            except Exception as error:  # the staged layout is always valid; anything else fails closed
+                for host in kept.values():
+                    host.skipped, host.ranges = f"not read: the staged tensors could not be scanned ({error})", []
+                    scan.findings.append(_unreadable(host.name, f"tensor '{host.name}' {host.skipped[4:]}"))
+                results = []
+            for result in results:
+                if result.name in kept:
+                    kept[result.name].result = result
+                    scan.results.append(result)
+                elif batch.small and not failed and result.name not in members_named:
+                    scan.results.append(result)  # the pool of small tensors, as the local scan reports it
+        return next((total for _, total in replies if total is not None), None)
+    finally:
+        os.close(fd)
+        path.unlink(missing_ok=True)
+
+
+def scan_safetensors_weights(
+    repo: str,
+    sha: str,
+    filename: str,
+    header: dict[str, Any],
+    header_len: int,
+    thresholds: dict[str, Any] | None = None,
+    files: list[str] | None = None,
+) -> WeightScan:
+    """Full weight scan of a remote safetensors file whose header has been read (`--weights full`).
+
+    Every tensor byte is read with parallel range requests over kept-alive connections and judged by the
+    local Rust scan, batch by batch through a private temporary file deleted after each batch (see the
+    comment at WEIGHT_MODES). ``files`` is the repo's file list, to fetch only config files that exist.
+    Any byte that cannot be read, and any layout a local scan refuses, is a finding: the scan is complete
+    only when every tensor was read and judged.
+    """
+    from aegis import scan_safetensors
+    from aegis.thresholds import DEFAULT_THRESHOLDS
+
+    if scan_safetensors is None:
+        raise HubError("the Rust core (aegis_core) is not compiled; run `maturin develop` or `pip install -e .`")
+    started = time.monotonic()
+    thresholds = thresholds or DEFAULT_THRESHOLDS
+    data_start = 8 + header_len
+    scan = WeightScan(mode="full")
+    _read_entries(header, data_start, scan)
+    url = _stream_url(repo, sha, filename)
+    total = None
+    with tempfile.TemporaryDirectory(prefix="aegis-weights-") as directory, _Connections() as connections:
+        stage = Path(directory)
+        packed = _remote_packed_formats(repo, sha, filename, header, files, stage, scan)
+        (stage / "header.safetensors").unlink()
+        for index, batch in enumerate(_batches(scan.tensors, packed)):
+            reported = _stage_and_scan(batch, url, stage, index, packed, thresholds, scan, connections)
+            total = reported if reported is not None else total
+        for name in PACKED_CONFIGS:
+            (stage / name).unlink(missing_ok=True)
+    size = _remote_file_size(repo, sha, filename)
+    scan.findings.extend(_layout_findings(scan, data_start, size if size is not None else total))
+    scan.seconds = time.monotonic() - started
+    return scan
+
+
+def _weight_findings(path: str, scan: WeightScan) -> list[Finding]:
+    """Findings of a weight scan. In a sample, a finding in a partly read tensor says how much was read."""
     from aegis.findings import from_safetensors
     from aegis.verdict import percent
 
-    findings = from_safetensors(path, sample.results)
-    by_name = {t.name: t for t in sample.tensors}
+    findings = from_safetensors(path, scan.results)
+    by_name = {t.name: t for t in scan.tensors}
     for finding in findings:
         tensor = by_name.get(finding.location.get("tensor", ""))
         if tensor is not None and not tensor.whole:
@@ -889,7 +1316,7 @@ def _sample_findings(path: str, sample: WeightSample) -> list[Finding]:
             finding.evidence.update(
                 bytes_read=tensor.bytes_read, tensor_bytes=tensor.nbytes, fraction_read=round(tensor.fraction_read, 6)
             )
-    for problem in sample.findings:
+    for problem in scan.findings:
         findings.append(
             _make(RULE_BY_CODE[problem.channel], problem.message, {"file": path, "tensor": problem.where or None})
         )
@@ -936,16 +1363,19 @@ def parse_hf_target(target: str) -> tuple[str, str]:
 
 def scan_remote_repo(
     target: str,
-    sample_weights: bool = False,
+    weights: str = "none",
     thresholds: dict[str, Any] | None = None,
     seed: int | None = None,
 ) -> list[dict[str, Any]]:
     """Inspect all remote model files in a Hugging Face repository.
 
-    With ``sample_weights``, each safetensors file whose header could be read also gets the sampled
-    weight scan (sample_safetensors_weights): its outcome carries ``weight_sample`` and the tensor
-    results, and its verdict says it was a sample.
+    ``weights`` is "none" (headers, metadata and pickles only, the default), "sample" or "full": each
+    safetensors file whose header could be read also gets that weight scan (sample_safetensors_weights,
+    scan_safetensors_weights); its outcome carries ``weight_scan`` and the tensor results, and its verdict
+    says how much was read. GGUF weights are not read remotely in any mode (``weights_not_read`` says so).
     """
+    if weights not in WEIGHT_MODES:
+        raise HubError(f"unknown weights mode {weights!r}: use one of {', '.join(WEIGHT_MODES)}")
     from aegis.findings import _make, from_container, from_safetensors
     from aegis.verdict import file_verdict
 
@@ -987,16 +1417,21 @@ def scan_remote_repo(
                 "header": res,
                 "tensor_results": [],
             }
-            sample = None
-            if sample_weights and header is not None:
-                sample = sample_safetensors_weights(
-                    hub_info.repo, hub_info.sha, filename, header, res.header_bytes, thresholds, seed
-                )
-                outcome["weight_sample"] = sample
-                outcome["tensor_results"] = sample.results
-                outcome["findings"] = findings = findings + _sample_findings(file_path, sample)
+            scan = None
+            if weights != "none" and header is not None:
+                if weights == "full":
+                    scan = scan_safetensors_weights(
+                        hub_info.repo, hub_info.sha, filename, header, res.header_bytes, thresholds, hub_info.files
+                    )
+                else:
+                    scan = sample_safetensors_weights(
+                        hub_info.repo, hub_info.sha, filename, header, res.header_bytes, thresholds, seed
+                    )
+                outcome["weight_scan"] = scan
+                outcome["tensor_results"] = scan.results
+                outcome["findings"] = findings = findings + _weight_findings(file_path, scan)
             outcome["verdict"] = file_verdict(
-                file_path, "safetensors", findings, sample=sample.summary() if sample else None
+                file_path, "safetensors", findings, weights=scan.summary() if scan else None
             )
             outcomes.append(outcome)
         elif lower_name.endswith(".gguf"):
@@ -1011,6 +1446,7 @@ def scan_remote_repo(
                     "tensors": [],
                     "container": res,
                     "verdict": file_verdict(file_path, "gguf", findings),
+                    **({"weights_not_read": GGUF_WEIGHTS_NOT_READ} if weights != "none" else {}),
                 }
             )
         elif lower_name.endswith(PICKLE_EXTENSIONS):

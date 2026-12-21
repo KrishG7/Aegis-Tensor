@@ -1,7 +1,8 @@
-"""Sampled weight scan of remote safetensors files (`aegis scan hf://... --sample-weights`, K6, #86).
+"""Sampled weight scan of remote safetensors files (`aegis scan hf://... --weights sample`, K6, #86).
 
-Every test serves files from a fake Hugging Face: either a monkeypatched `aegis.hub._http_get` that
-records each range it serves, or a real HTTP server on 127.0.0.1. No test touches the network.
+Every test serves files from a fake Hugging Face: either a monkeypatched `aegis.hub._http_get` (and
+`aegis.hub._http_stream`, which reads tensor bytes, routed through it) that records each range it serves,
+or a real HTTP server on 127.0.0.1. No test touches the network.
 """
 
 from __future__ import annotations
@@ -20,8 +21,8 @@ from typer.testing import CliRunner
 from aegis import CORE_AVAILABLE, hub, scan_safetensors
 from aegis.cli import app
 from aegis.hub import (
-    MAX_REMOTE_SAMPLE_BYTES,
     SAMPLE_WINDOW_BYTES,
+    SAMPLE_WINDOWS,
     plan_weight_sample,
     sample_safetensors_weights,
     scan_remote_repo,
@@ -80,9 +81,25 @@ def _header(blob: bytes) -> dict:
     return json.loads(blob[8 : _data_start(blob)])
 
 
+def _stream_through_get(url, start, end, sink, **kwargs):
+    """`hub._http_stream` served by whatever `hub._http_get` is at the time of the call (a FakeHub)."""
+    status, body = hub._http_get(url, headers={"Range": f"bytes={start}-{end - 1}"}, limit=end - start)
+    if status == 0:
+        return "could not reach Hugging Face", None, start
+    if status != 206:
+        return f"HTTP range requests not supported by server (status {status})", None, start
+    body = body[: end - start]
+    if body:
+        sink(start, body)
+    if len(body) != end - start:
+        return f"server returned {len(body)} bytes for a {end - start}-byte range", None, start + len(body)
+    return "", None, end
+
+
 def _serve(monkeypatch, files: dict[str, bytes], **kwargs) -> RangeHub:
     fake = RangeHub(files, **kwargs)
     monkeypatch.setattr("aegis.hub._http_get", fake)
+    monkeypatch.setattr("aegis.hub._http_stream", _stream_through_get)
     return fake
 
 
@@ -103,7 +120,7 @@ def test_sampled_scan_finds_an_overwritten_tensor_from_a_fraction_of_the_file(mo
     blob = _large_model(tmp_path, overwrite="layer2.weight")
     fake = _serve(monkeypatch, {"model.safetensors": blob})
 
-    outcome = next(o for o in scan_remote_repo(TARGET, sample_weights=True) if o["format"] == "safetensors")
+    outcome = next(o for o in scan_remote_repo(TARGET, weights="sample") if o["format"] == "safetensors")
 
     flagged = {f.location.get("tensor") for f in outcome["findings"] if f.rule.startswith("AEGIS-T")}
     assert flagged == {"layer2.weight"}, outcome["findings"]
@@ -130,34 +147,20 @@ def test_sampled_scan_finds_structured_low_bits_in_a_large_tensor(monkeypatch, t
 
 
 @pytest.mark.claim("C40")
-def test_sampled_scan_never_reads_more_than_its_budget(monkeypatch, tmp_path):
-    budget = 3 * 2 * SAMPLE_WINDOW_BYTES  # the minimum sample of three tensors
-    monkeypatch.setattr(hub, "MAX_REMOTE_SAMPLE_BYTES", budget)
-    blob = _large_model(tmp_path, tensors=6, n=1 << 18)
-    fake = _serve(monkeypatch, {"model.safetensors": blob})
+def test_sampled_scan_has_no_byte_or_request_cap():
+    """Every float tensor gets its full sample however large the file: 2,000 tensors of 4 MiB take 8,000
+    windows (500 MiB), past the 64 MiB and 4,096-request caps an earlier design had."""
+    header, offset = {}, 0
+    for i in range(2000):
+        header[f"t{i}"] = {"dtype": "F32", "shape": [1 << 20], "data_offsets": [offset, offset + (4 << 20)]}
+        offset += 4 << 20
 
-    sample = sample_safetensors_weights(REPO, SHA, "model.safetensors", _header(blob), _data_start(blob) - 8)
+    sample = plan_weight_sample(header, 8, seed=0)
 
-    assert fake.tensor_bytes_served("model.safetensors", _data_start(blob)) == sample.bytes_read <= budget
-    read = [t for t in sample.tensors if t.bytes_read]
-    unread = [t for t in sample.tensors if not t.bytes_read]
-    assert len(read) == 3 and len(unread) == 3
-    assert all(t.fraction_read == 0 and "budget" in t.skipped for t in unread)
-    summary = sample.summary()
-    assert summary["budget_bytes"] == budget and summary["complete"] is False
-    assert summary["tensors_not_read"] == 3
-
-
-def test_sampled_scan_caps_the_number_of_range_requests(monkeypatch, tmp_path):
-    monkeypatch.setattr(hub, "MAX_SAMPLE_REQUESTS", 5)
-    blob = _large_model(tmp_path, tensors=4, n=1 << 18)  # 2 requests per tensor at the minimum
-    fake = _serve(monkeypatch, {"model.safetensors": blob})
-
-    sample = sample_safetensors_weights(REPO, SHA, "model.safetensors", _header(blob), _data_start(blob) - 8)
-
-    assert len(fake.ranges) == sample.requests <= 5
-    assert sum(1 for t in sample.tensors if not t.bytes_read) == 2
-    assert all("request limit" in t.skipped for t in sample.tensors if not t.bytes_read)
+    assert all(t.skipped is None and len(t.ranges) == SAMPLE_WINDOWS for t in sample.tensors)
+    assert sum(len(t.ranges) for t in sample.tensors) == 8000
+    assert sum(t.bytes_read for t in sample.tensors) == 8000 * SAMPLE_WINDOW_BYTES
+    assert "budget_bytes" not in sample.summary() and "max_requests" not in sample.summary()
 
 
 @pytest.mark.claim("C40")
@@ -261,11 +264,11 @@ def test_a_slice_that_cannot_be_read_is_reported_never_clean(monkeypatch, tmp_pa
 
     monkeypatch.setattr("aegis.hub._http_get", failing)
 
-    outcome = next(o for o in scan_remote_repo(TARGET, sample_weights=True) if o["format"] == "safetensors")
+    outcome = next(o for o in scan_remote_repo(TARGET, weights="sample") if o["format"] == "safetensors")
 
     assert "AEGIS-H007" in {f.rule for f in outcome["findings"]}
     assert outcome["verdict"]["level"] == "suspicious"
-    assert outcome["weight_sample"].summary()["complete"] is False
+    assert outcome["weight_scan"].summary()["complete"] is False
 
 
 @pytest.mark.claim("C40")
@@ -273,7 +276,7 @@ def test_clean_sample_is_reported_as_a_sample_never_as_a_full_scan(monkeypatch, 
     blob = _large_model(tmp_path)
     _serve(monkeypatch, {"model.safetensors": blob})
 
-    res = runner.invoke(app, ["scan", TARGET, "--sample-weights", "--format", "json"])
+    res = runner.invoke(app, ["scan", TARGET, "--weights", "sample", "--format", "json"])
 
     assert res.exit_code == 0, res.stdout
     doc = json.loads(res.stdout)
@@ -283,10 +286,10 @@ def test_clean_sample_is_reported_as_a_sample_never_as_a_full_scan(monkeypatch, 
     assert "not read" in entry["verdict"]["reason"]
     assert "Download" in entry["verdict"]["next_step"]
     assert doc["verdict"]["label"] == "NO KNOWN FINDINGS IN SAMPLE"
-    sample = entry["weight_sample"]
-    assert sample["complete"] is False
-    assert sample["budget_bytes"] == MAX_REMOTE_SAMPLE_BYTES == 64 * MIB and sample["max_requests"] == 4096
-    assert 0 < sample["fraction_read"] < 0.1 and sample["bytes_read"] <= sample["budget_bytes"]
+    sample = entry["weight_scan"]
+    assert sample["mode"] == "sample" and sample["complete"] is False
+    assert sample["bytes_read"] == 4 * SAMPLE_WINDOWS * SAMPLE_WINDOW_BYTES
+    assert 0 < sample["fraction_read"] < 0.1
     assert {t["name"] for t in entry["tensors"]} == {f"layer{i}.weight" for i in range(4)}
     assert all(0 < t["fraction_read"] < 1 and t["shape"] == [2 * MIB // 4 * 4] for t in entry["tensors"])
 
@@ -296,7 +299,7 @@ def test_text_report_states_the_fraction_read_and_what_was_not(monkeypatch, tmp_
     blob = _large_model(tmp_path, tensors=2)
     _serve(monkeypatch, {"model.safetensors": blob})
 
-    res = runner.invoke(app, ["scan", TARGET, "--sample-weights"])
+    res = runner.invoke(app, ["scan", TARGET, "--weights", "sample"])
 
     assert res.exit_code == 0, res.stdout
     out = " ".join(res.stdout.split())
@@ -311,10 +314,10 @@ def test_a_sample_that_read_every_byte_says_so(monkeypatch, tmp_path):
     blob = _safetensors(tmp_path, {"w": _clean(5000)})
     _serve(monkeypatch, {"model.safetensors": blob})
 
-    res = runner.invoke(app, ["scan", TARGET, "--sample-weights", "--format", "json"])
+    res = runner.invoke(app, ["scan", TARGET, "--weights", "sample", "--format", "json"])
 
     entry = next(f for f in json.loads(res.stdout)["files"] if f["format"] == "safetensors")
-    assert entry["weight_sample"]["complete"] is True
+    assert entry["weight_scan"]["complete"] is True
     assert entry["verdict"]["label"] == "NO KNOWN FINDINGS"
     assert "read in full" in entry["verdict"]["next_step"]
 
@@ -325,18 +328,18 @@ def test_cli_sampled_scan_with_a_finding_exits_1_and_validates(monkeypatch, tmp_
     blob = _large_model(tmp_path, overwrite="layer0.weight", tensors=2, n=1 << 18)
     _serve(monkeypatch, {"model.safetensors": blob})
 
-    res = runner.invoke(app, ["scan", TARGET, "--sample-weights", "--format", "json"])
+    res = runner.invoke(app, ["scan", TARGET, "--weights", "sample", "--format", "json"])
 
     assert res.exit_code == 1
     doc = json.loads(res.stdout)
     schema = json.loads((ROOT / "docs" / "schema" / "findings-v1.schema.json").read_text())
     jsonschema.Draft202012Validator(schema, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER).validate(doc)
-    text = runner.invoke(app, ["scan", TARGET, "--sample-weights"])
+    text = runner.invoke(app, ["scan", TARGET, "--weights", "sample"])
     assert text.exit_code == 1 and "layer0.weight" in text.stdout and "SUSPICIOUS" in text.stdout
 
 
 @pytest.mark.claim("C23")
-def test_without_the_flag_no_tensor_byte_is_fetched(monkeypatch, tmp_path):
+def test_without_a_weights_mode_no_tensor_byte_is_fetched(monkeypatch, tmp_path):
     blob = _large_model(tmp_path, tensors=2, n=1 << 18)
     fake = _serve(monkeypatch, {"model.safetensors": blob})
 
@@ -346,7 +349,7 @@ def test_without_the_flag_no_tensor_byte_is_fetched(monkeypatch, tmp_path):
     assert fake.tensor_bytes_served("model.safetensors", _data_start(blob)) == 0
     assert len(fake.ranges) == 2
     entry = next(f for f in json.loads(res.stdout)["files"] if f["format"] == "safetensors")
-    assert "weight_sample" not in entry
+    assert "weight_scan" not in entry
 
 
 @pytest.mark.claim("L07")
@@ -355,10 +358,10 @@ def test_gguf_weights_are_not_sampled(monkeypatch):
 
     _serve(monkeypatch, {"model.gguf": gguf_bytes([("general.name", "clean")], [])})
 
-    res = runner.invoke(app, ["scan", TARGET, "--sample-weights", "--format", "json"])
+    res = runner.invoke(app, ["scan", TARGET, "--weights", "sample", "--format", "json"])
 
     entry = next(f for f in json.loads(res.stdout)["files"] if f["format"] == "gguf")
-    assert "weight_sample" not in entry
+    assert "weight_scan" not in entry
     assert entry["verdict"]["next_step"].startswith("Header-only inspection")
 
 
@@ -375,8 +378,8 @@ def test_text_and_json_report_tensors_not_read_and_pooled_ones(monkeypatch, tmp_
     blob = struct.pack("<Q", len(raw)) + raw + blob[_data_start(blob) :]
     _serve(monkeypatch, {"model.safetensors": blob})
 
-    text = runner.invoke(app, ["scan", TARGET, "--sample-weights"])
-    doc = json.loads(runner.invoke(app, ["scan", TARGET, "--sample-weights", "--format", "json"]).stdout)
+    text = runner.invoke(app, ["scan", TARGET, "--weights", "sample"])
+    doc = json.loads(runner.invoke(app, ["scan", TARGET, "--weights", "sample", "--format", "json"]).stdout)
 
     out = " ".join(text.stdout.split())
     assert text.exit_code == 1
@@ -394,7 +397,7 @@ def test_text_and_json_report_tensors_not_read_and_pooled_ones(monkeypatch, tmp_
 def test_text_report_of_a_sample_that_read_every_byte(monkeypatch, tmp_path):
     _serve(monkeypatch, {"model.safetensors": _safetensors(tmp_path, {"w": _clean(5000)})})
 
-    res = runner.invoke(app, ["scan", TARGET, "--sample-weights"])
+    res = runner.invoke(app, ["scan", TARGET, "--weights", "sample"])
 
     assert res.exit_code == 0
     assert "Every Byte Read" in res.stdout and "IN SAMPLE" not in res.stdout
@@ -442,7 +445,7 @@ def test_a_long_list_of_tensors_not_read_is_cut_short_in_text(monkeypatch, tmp_p
     tensors = {f"ids{i:02}": np.arange(8, dtype=np.int32) for i in range(23)}
     _serve(monkeypatch, {"model.safetensors": _safetensors(tmp_path, tensors)})
 
-    out = " ".join(runner.invoke(app, ["scan", TARGET, "--sample-weights"]).stdout.split())
+    out = " ".join(runner.invoke(app, ["scan", TARGET, "--weights", "sample"]).stdout.split())
 
     assert "ids19: not sampled" in out and "ids20: not sampled" not in out
     assert "and 3 more tensor(s) not read" in out
@@ -453,12 +456,13 @@ def test_sizes_are_written_for_people(n, text):
     assert hub.format_size(n) == text
 
 
-def test_the_flag_changes_nothing_for_a_local_file(tmp_path):
+@pytest.mark.parametrize("mode", ["sample", "full"])
+def test_a_weights_mode_changes_nothing_for_a_local_file(tmp_path, mode):
     path = tmp_path / "local.safetensors"
     save_file({"w": _clean(5000)}, path)
 
     plain = runner.invoke(app, ["scan", str(path), "--format", "json"])
-    flagged = runner.invoke(app, ["scan", str(path), "--format", "json", "--sample-weights"])
+    flagged = runner.invoke(app, ["scan", str(path), "--format", "json", "--weights", mode])
 
     assert plain.exit_code == flagged.exit_code == 0
     strip = lambda doc: {**doc, "generated_at": None}  # noqa: E731
@@ -517,8 +521,9 @@ def test_sampled_scan_over_a_real_local_http_server(monkeypatch, tmp_path):
         "aegis.hub._http_get",
         lambda url, headers=None, limit=None: real_get(url.replace("https://huggingface.co", local), headers, limit),
     )
+    monkeypatch.setattr(hub, "HF_ENDPOINT", local)  # tensor bytes go through the real `_http_stream`
     try:
-        outcome = next(o for o in scan_remote_repo(TARGET, sample_weights=True) if o["format"] == "safetensors")
+        outcome = next(o for o in scan_remote_repo(TARGET, weights="sample") if o["format"] == "safetensors")
     finally:
         server.shutdown()
         server.server_close()

@@ -5,10 +5,11 @@
   NO KNOWN FINDINGS  nothing known was found; disarm is still recommended, because the
                      rules are public and a payload can be tuned to stay under them
 
-A sampled weight scan of a remote file (`aegis scan hf://... --sample-weights`) that read only
+A sampled weight scan of a remote file (`aegis scan hf://... --weights sample`) that read only
 part of the tensor data and found nothing is labelled NO KNOWN FINDINGS IN SAMPLE: its level is
 still no_known_findings, but the label and reason say what was not read, so it is never taken
-for a full scan.
+for a full scan. A full weight scan (`--weights full`) that read every tensor byte gets the
+verdict of a local scan; one that could not read a byte has a finding for it.
 
 Each finding also says how a confirmed problem should be disclosed: to the platform
 first (clearly malicious: never contact the uploader, who may be the attacker), to the
@@ -22,6 +23,8 @@ from aegis.disarm import default_disarm_path
 CRITICAL, SUSPICIOUS, NO_KNOWN_FINDINGS = "critical", "suspicious", "no_known_findings"
 LABELS = {CRITICAL: "CRITICAL: do not load", SUSPICIOUS: "SUSPICIOUS", NO_KNOWN_FINDINGS: "NO KNOWN FINDINGS"}
 SAMPLED_LABEL = "NO KNOWN FINDINGS IN SAMPLE"
+PARTIAL_LABEL = "NO KNOWN FINDINGS IN THE BYTES READ"
+PARTIAL_LABELS = (SAMPLED_LABEL, PARTIAL_LABEL)
 DISARMABLE = {"safetensors", "gguf"}
 PICKLE_FORMATS = {"pickle", "pytorch-legacy", "zip", "tar", "7z", "npy"}
 
@@ -69,10 +72,11 @@ def percent(fraction: float) -> str:
     return f"{min(fraction * 100, 99.9):.1f}%"
 
 
-def _sampled(sample: dict[str, Any]) -> str:
+def _partial(weights: dict[str, Any]) -> str:
+    kind = "sampled scan" if weights["mode"] == "sample" else "weight scan"
     return (
-        f"sampled scan: {percent(sample['fraction_read'])} of the tensor bytes read, "
-        f"{sample['tensors_not_read']} of {sample['tensors']} tensor(s) not read"
+        f"{kind}: {percent(weights['fraction_read'])} of the tensor bytes read, "
+        f"{weights['tensors_not_read']} of {weights['tensors']} tensor(s) not read"
     )
 
 
@@ -81,10 +85,10 @@ def file_verdict(
     file_format: str | None,
     findings: list[Any],
     error: str | None = None,
-    sample: dict[str, Any] | None = None,
+    weights: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Verdict for one scanned file. ``findings`` are aegis.findings.Finding objects; ``sample`` is the
-    WeightSample.summary() of a sampled weight scan."""
+    """Verdict for one scanned file. ``findings`` are aegis.findings.Finding objects; ``weights`` is the
+    WeightScan.summary() of a remote weight scan."""
     severities = {f.severity for f in findings}
     is_remote = str(path).startswith("hf://")
     disarm = (
@@ -104,7 +108,7 @@ def file_verdict(
     if "critical" in severities:
         rules = sorted({f.rule for f in findings if f.severity == "critical"})
         cmd = f"aegis report-bundle {path}" if not is_remote else None
-        partial = f" ({_sampled(sample)})" if sample and not sample["complete"] else ""
+        partial = f" ({_partial(weights)})" if weights and not weights["complete"] else ""
         return {
             "level": CRITICAL,
             "label": LABELS[CRITICAL],
@@ -126,7 +130,7 @@ def file_verdict(
             )
         else:
             step = "Get the file from another source, or inspect the findings before loading it."
-        partial = f" ({_sampled(sample)})" if sample and not sample["complete"] else ""
+        partial = f" ({_partial(weights)})" if weights and not weights["complete"] else ""
         return {
             "level": SUSPICIOUS,
             "label": LABELS[SUSPICIOUS],
@@ -135,18 +139,18 @@ def file_verdict(
             "command": disarm,
             "disclosure": disclosure,
         }
-    if is_remote and sample is not None and not sample["complete"]:
+    if is_remote and weights is not None and not weights["complete"]:
         return {
             "level": NO_KNOWN_FINDINGS,
-            "label": SAMPLED_LABEL,
+            "label": SAMPLED_LABEL if weights["mode"] == "sample" else PARTIAL_LABEL,
             "reason": f"no finding at medium severity or above in the bytes read; the rest of the file was not read "
-            f"({_sampled(sample)})",
-            "next_step": "This was a sampled scan: a payload between the slices read is not seen. Download the "
-            "file and run aegis scan on it before loading it.",
+            f"({_partial(weights)})",
+            "next_step": "Part of the file was not read: a payload in the bytes not read is not seen. Download the "
+            "file and run aegis scan on it, or run `aegis scan hf://... --weights full`, before loading it.",
             "command": None,
             "disclosure": disclosure,
         }
-    if is_remote and sample is not None:
+    if is_remote and weights is not None:
         step = (
             "Every tensor was read in full over range requests and no known finding was found. The rules are "
             "public and a payload can be tuned to stay under them: download the file and disarm it before loading."
@@ -183,9 +187,9 @@ def file_verdict(
 def overall(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
     order = [NO_KNOWN_FINDINGS, SUSPICIOUS, CRITICAL]
     worst = max((v["level"] for v in verdicts), key=order.index, default=NO_KNOWN_FINDINGS)
-    sampled = worst == NO_KNOWN_FINDINGS and any(v["label"] == SAMPLED_LABEL for v in verdicts)
+    partial = [v["label"] for v in verdicts if v["label"] in PARTIAL_LABELS] if worst == NO_KNOWN_FINDINGS else []
     return {
         "level": worst,
-        "label": SAMPLED_LABEL if sampled else LABELS[worst],
+        "label": (SAMPLED_LABEL if SAMPLED_LABEL in partial else PARTIAL_LABEL) if partial else LABELS[worst],
         "files": {level: sum(1 for v in verdicts if v["level"] == level) for level in order},
     }

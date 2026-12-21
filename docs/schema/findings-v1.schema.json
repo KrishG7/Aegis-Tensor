@@ -161,7 +161,7 @@
           "items": {
             "type": "object"
           },
-          "description": "Per-tensor metrics for safetensors files. For a sampled remote file, each entry also gives bytes_read, fraction_read and, for a tensor not read, not_read."
+          "description": "Per-tensor metrics for safetensors files. For a remote file with a weight scan, each entry also gives bytes_read, fraction_read and, for a tensor not read, not_read."
         },
         "verdict": {
           "$ref": "#/$defs/verdict",
@@ -212,44 +212,39 @@
             }
           }
         },
-        "weight_sample": {
-          "description": "Added in 1.2.0. Present when `aegis scan hf://... --sample-weights` sampled this remote safetensors file's tensors with HTTP range requests. A sample cannot see a payload between the slices it read: unless `complete` is true, the file was not fully scanned.",
+        "weight_scan": {
+          "description": "Added in 1.2.0. Present when `aegis scan hf://... --weights full|sample` read this remote safetensors file's tensors with HTTP range requests. Unless `complete` is true, the file was not fully scanned: a sample cannot see a payload between the slices it read.",
           "type": "object",
           "required": [
+            "mode",
             "complete",
-            "budget_bytes",
-            "window_bytes",
-            "max_requests",
             "requests",
-            "seed",
             "bytes_read",
             "tensor_bytes",
             "fraction_read",
             "tensors",
             "tensors_read_whole",
             "tensors_sampled",
-            "tensors_not_read"
+            "tensors_not_read",
+            "seconds"
           ],
           "additionalProperties": false,
           "properties": {
+            "mode": {
+              "enum": [
+                "sample",
+                "full"
+              ],
+              "description": "`full`: every tensor byte was to be read and judged as a local scan judges it (`--weights full`). `sample`: slices of each float tensor (`--weights sample`)."
+            },
             "complete": {
               "type": "boolean",
-              "description": "True only when every tensor was read in full and judged, and no read failed."
-            },
-            "budget_bytes": {
-              "type": "integer",
-              "minimum": 0,
-              "description": "Most tensor bytes the sample may fetch from this file."
+              "description": "True only when every tensor was read in full and judged, nothing failed and the layout is one a local scan accepts. Unless it is true, the file was not fully scanned."
             },
             "window_bytes": {
               "type": "integer",
               "minimum": 0,
-              "description": "Bytes per sampled window."
-            },
-            "max_requests": {
-              "type": "integer",
-              "minimum": 0,
-              "description": "Most range requests the sample may make for this file."
+              "description": "Sample only: bytes per sampled window."
             },
             "requests": {
               "type": "integer",
@@ -259,7 +254,7 @@
             "seed": {
               "type": "integer",
               "minimum": 0,
-              "description": "Seed of the random window offsets; the same seed reads the same bytes."
+              "description": "Sample only: seed of the random window offsets; the same seed reads the same bytes."
             },
             "bytes_read": {
               "type": "integer",
@@ -290,12 +285,22 @@
             "tensors_sampled": {
               "type": "integer",
               "minimum": 0,
-              "description": "Tensors read in part (windows)."
+              "description": "Tensors read in part (windows of a sample). Always 0 in a full scan."
             },
             "tensors_not_read": {
               "type": "integer",
               "minimum": 0,
-              "description": "Tensors not read: a dtype the float rules do not judge, a malformed entry, the budget or request cap, or a failed read."
+              "description": "Tensors not read: a dtype a sample does not judge, a malformed entry, a failed read, or too little free disk space to stage them (full scan)."
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Time the weight scan took."
+            },
+            "staged_bytes_max": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Full scan only: size of the largest temporary file the tensor bytes were staged in (deleted after each batch)."
             }
           }
         }

@@ -739,7 +739,7 @@ def to_json_document(files: list[dict[str, Any]], fail_on: str, tool_version: st
                     else {}
                 ),
                 **({"error": entry["error"]} if entry.get("error") else {}),
-                **({"weight_sample": entry["weight_sample"].summary()} if entry.get("weight_sample") else {}),
+                **({"weight_scan": entry["weight_scan"].summary()} if entry.get("weight_scan") else {}),
                 "findings": [asdict(f) for f in entry["findings"]],
                 **({"tensors": entry["tensors"]} if entry.get("tensors") is not None else {}),
             }
