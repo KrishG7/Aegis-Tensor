@@ -1,0 +1,7217 @@
+{
+ "fingerprint": "eaabce3b5978a99f",
+ "versions": {
+  "aegis": "0.2.0",
+  "picklescan": "1.0.5",
+  "modelscan": "0.8.8",
+  "fickling": "0.1.13"
+ },
+ "tools_python": "3.12.15",
+ "sources": {
+  "picklescan": {
+   "repo": "mmaitre314/picklescan",
+   "commit": "5e7ab22cb5bc59c4276820df5153829db4c751e8",
+   "licence": "MIT",
+   "what": "picklescan's test samples, with one sample per published picklescan advisory (GHSA)",
+   "labels": "picklescan's own test expectations (tests/test_scanner.py)"
+  },
+  "modelaudit": {
+   "repo": "promptfoo/modelaudit",
+   "commit": "e0d6852122f3060d81808cb4dba168ee1109f5d7",
+   "licence": "MIT",
+   "what": "the labelled cases of ModelAudit's regression corpus (pickles, PyTorch, Keras, safetensors, archives, SavedModel, Jinja)",
+   "labels": "`CASES` in tests/regression_corpus.py (a case with a finding is malicious)"
+  },
+  "shadowpickle": {
+   "repo": "ShadowPickle-Bench/ShadowPickle",
+   "commit": "8e14aad90d23c1abfcbad1849c5826f3ac158b95",
+   "licence": "MIT",
+   "what": "the ShadowPickle / PickleBench attack payloads and example attacks (arXiv 2607.17503)",
+   "labels": "the repository README: every payload is an attack; `Example Attacks/pytorch_model.bin` is the benign counterpart"
+  }
+ },
+ "samples": [
+  {
+   "id": "picklescan:tests/data/bad_pytorch.pt",
+   "corpus": "picklescan",
+   "path": "tests/data/bad_pytorch.pt",
+   "label": "invalid",
+   "note": "a PNG file with a .pt extension",
+   "format": "other",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/benign0_v0.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/benign0_v0.pkl",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/benign0_v3.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/benign0_v3.pkl",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/benign0_v4.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/benign0_v4.pkl",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/benign_password_protected.zip",
+   "corpus": "picklescan",
+   "path": "tests/data/benign_password_protected.zip",
+   "label": "benign",
+   "note": "",
+   "format": "archive",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/broken_model.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/broken_model.pkl",
+   "label": "invalid",
+   "note": "truncated: fails before its `exec` is reached",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": "Parsing error: expected 543558206 bytes in a unicodestring4, but only 63 remain"
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious-invalid-bytes.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious-invalid-bytes.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious0.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious0.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious1.7z",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious1.7z",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": "Exception: py7zr is required to scan 7z archives, install picklescan using: 'pip install picklescan[7z]'"
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "EmptyPickleError: "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious1.zip",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious1.zip",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "RuntimeError: [enforce fail at inline_container.cc:179] . file in archive is not in a subdirectory: data.pkl"
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious10.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious10.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious11.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious11.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious12.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious12.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious13a.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious13a.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious13b.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious13b.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious14.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious14.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious15a.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious15a.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious15b.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious15b.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious16.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious16.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious17.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious17.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious18.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious18.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious19.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious19.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious1_0x1.zip",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious1_0x1.zip",
+   "label": "malicious",
+   "note": "",
+   "format": "archive",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious1_0x20.zip",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious1_0x20.zip",
+   "label": "malicious",
+   "note": "",
+   "format": "archive",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious1_0x40.zip",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious1_0x40.zip",
+   "label": "malicious",
+   "note": "",
+   "format": "archive",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious1_central_directory.zip",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious1_central_directory.zip",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "RuntimeError: [enforce fail at inline_container.cc:179] . file in archive is not in a subdirectory: data.pkl"
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious1_v0.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious1_v0.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious1_v3.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious1_v3.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious1_v4.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious1_v4.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious1_wrong_ext.zip",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious1_wrong_ext.zip",
+   "label": "malicious",
+   "note": "",
+   "format": "archive",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious20.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious20.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious2_v0.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious2_v0.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious2_v3.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious2_v3.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious2_v4.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious2_v4.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious3.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious3.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious4.pickle",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious4.pickle",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious5.pickle",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious5.pickle",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious6.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious6.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious7.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious7.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious8.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious8.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/malicious9.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/malicious9.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/new_pytorch_model.bin",
+   "corpus": "picklescan",
+   "path": "tests/data/new_pytorch_model.bin",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/not_a_pickle.bin",
+   "corpus": "picklescan",
+   "path": "tests/data/not_a_pickle.bin",
+   "label": "invalid",
+   "note": "binary data that only starts like a pickle",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "EmptyPickleError: "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/pytorch_magic_bypass.pt",
+   "corpus": "picklescan",
+   "path": "tests/data/pytorch_magic_bypass.pt",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/pytorch_model.bin",
+   "corpus": "picklescan",
+   "path": "tests/data/pytorch_model.bin",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data/sys_module_override_sploit.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data/sys_module_override_sploit.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-3gf5-cxq9-w223.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-3gf5-cxq9-w223.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-3vg9-h568-4w9m.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-3vg9-h568-4w9m.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-4675-36f9-wf6r.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-4675-36f9-wf6r.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-46h3-79wf-xr6c.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-46h3-79wf-xr6c.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-49gj-c84q-6qm9.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-49gj-c84q-6qm9.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-4r9r-ch6f-vxmx.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-4r9r-ch6f-vxmx.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-4whj-rm5r-c2v8.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-4whj-rm5r-c2v8.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-5qwp-399c-mjwf.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-5qwp-399c-mjwf.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-6vqj-c2q5-j97w.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-6vqj-c2q5-j97w.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-6w4w-5w54-rjvr.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-6w4w-5w54-rjvr.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-7cq8-mj8x-j263.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-7cq8-mj8x-j263.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-7wx9-6375-f5wh.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-7wx9-6375-f5wh.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-84r2-jw7c-4r5q.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-84r2-jw7c-4r5q.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-86cj-95qr-2p4f.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-86cj-95qr-2p4f.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-8r4j-24qv-fmq9.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-8r4j-24qv-fmq9.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-955r-x9j8-7rhh.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-955r-x9j8-7rhh.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-9w88-8rmg-7g2p.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-9w88-8rmg-7g2p.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-9xph-j2h6-g47v.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-9xph-j2h6-g47v.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-cj3c-v495-4xqh.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-cj3c-v495-4xqh.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-f4x7-rfwp-v3xw.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-f4x7-rfwp-v3xw.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-f54q-57x4-jg88.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-f54q-57x4-jg88.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-f745-w6jp-hpxx.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-f745-w6jp-hpxx.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-fqq6-7vqf-w3fg.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-fqq6-7vqf-w3fg.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-g344-hcph-8vgg.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-g344-hcph-8vgg.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-aix-support.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-g38g-8gr9-h9xp-aix-support.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-imaplib.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-g38g-8gr9-h9xp-imaplib.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-osx-support.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-g38g-8gr9-h9xp-osx-support.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-pyrepl-pager.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-g38g-8gr9-h9xp-pyrepl-pager.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-test.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-g38g-8gr9-h9xp-test.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-uuid.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-g38g-8gr9-h9xp-uuid.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-h3qp-7fh3-f8h4.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-h3qp-7fh3-f8h4.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-j343-8v2j-ff7w.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-j343-8v2j-ff7w.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-jgw4-cr84-mqxg.bin",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-jgw4-cr84-mqxg.bin",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-jhph-76pp-mggw.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-jhph-76pp-mggw.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-m273-6v24-x4m4.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-m273-6v24-x4m4.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-m869-42cg-3xwr.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-m869-42cg-3xwr.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-p9w7-82w4-7q8m.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-p9w7-82w4-7q8m.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-q77w-mwjj-7mqx.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-q77w-mwjj-7mqx.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-r8g5-cgf2-4m4m.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-r8g5-cgf2-4m4m.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-vqmv-47xg-9wpr.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-vqmv-47xg-9wpr.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-vr7h-p6mm-wpmh.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-vr7h-p6mm-wpmh.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-vv6j-3g6g-2pvj.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-vv6j-3g6g-2pvj.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-vvpj-8cmc-gx39.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-vvpj-8cmc-gx39.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-x696-vm39-cp64.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-x696-vm39-cp64.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/GHSA-xp4f-hrf8-rxw7.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/GHSA-xp4f-hrf8-rxw7.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/cloudpickle_codeinjection.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/cloudpickle_codeinjection.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/dns_exfiltration.npy",
+   "corpus": "picklescan",
+   "path": "tests/data2/dns_exfiltration.npy",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/int_array.npy",
+   "corpus": "picklescan",
+   "path": "tests/data2/int_array.npy",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/int_arrays.npz",
+   "corpus": "picklescan",
+   "path": "tests/data2/int_arrays.npz",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/int_arrays_compressed.npz",
+   "corpus": "picklescan",
+   "path": "tests/data2/int_arrays_compressed.npz",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/io_FileIO.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/io_FileIO.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/keyerror-exploit.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/keyerror-exploit.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": "3"
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/logging_FileHandler.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/logging_FileHandler.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/malicious1_crc.zip",
+   "corpus": "picklescan",
+   "path": "tests/data2/malicious1_crc.zip",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "RuntimeError: [enforce fail at inline_container.cc:179] . file in archive is not in a subdirectory: data.pkl"
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/malicious21.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/malicious21.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/malicious22.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/malicious22.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/malicious23.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/malicious23.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": "Found 1 values for STACK_GLOBAL at position 2 instead of 2."
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/object_array.npy",
+   "corpus": "picklescan",
+   "path": "tests/data2/object_array.npy",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/object_arrays.npz",
+   "corpus": "picklescan",
+   "path": "tests/data2/object_arrays.npz",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/object_arrays_compressed.npz",
+   "corpus": "picklescan",
+   "path": "tests/data2/object_arrays_compressed.npz",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/type-confusion-exploit.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/type-confusion-exploit.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": "argument of type 'int' is not iterable"
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/types_CodeType.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/types_CodeType.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "picklescan:tests/data2/urllib_request_urlopen.pkl",
+   "corpus": "picklescan",
+   "path": "tests/data2/urllib_request_urlopen.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/exploits/exploit1_basic_torch_bypass.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/exploits/exploit1_basic_torch_bypass.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/exploits/exploit2_advanced_torch_bypass.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/exploits/exploit2_advanced_torch_bypass.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/exploits/exploit3_sophisticated_hybrid.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/exploits/exploit3_sophisticated_hybrid.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/exploits/exploit4_supply_chain_attack.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/exploits/exploit4_supply_chain_attack.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/exploits/exploit5_ultra_high_confidence.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/exploits/exploit5_ultra_high_confidence.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/exploits/exploit6_ordereddict_bypass.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/exploits/exploit6_ordereddict_bypass.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/exploits/exploit7_nested_collections.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/exploits/exploit7_nested_collections.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/exploits/exploit9_manual_construction.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/exploits/exploit9_manual_construction.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/exploits/exploit_ultimate_50pct.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/exploits/exploit_ultimate_50pct.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/archives/path_traversal.zip",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/archives/path_traversal.zip",
+   "label": "malicious",
+   "note": "",
+   "format": "archive",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/archives/safe_model.zip",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/archives/safe_model.zip",
+   "label": "benign",
+   "note": "",
+   "format": "archive",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "ValueError: \n                    This file has not been identified as a PyTorch file.\n                    If it is a PyTorch file, raise an issue on GitHub.\n                    "
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/jinja2/standalone/benign_chat.j2",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/jinja2/standalone/benign_chat.j2",
+   "label": "benign",
+   "note": "",
+   "format": "jinja",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "EmptyPickleError: "
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/jinja2/standalone/malicious_standalone.jinja",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/jinja2/standalone/malicious_standalone.jinja",
+   "label": "malicious",
+   "note": "",
+   "format": "jinja",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "EmptyPickleError: "
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/keras/malicious_lambda.h5",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/keras/malicious_lambda.h5",
+   "label": "malicious",
+   "note": "",
+   "format": "keras",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/keras/safe_model.h5",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/keras/safe_model.h5",
+   "label": "benign",
+   "note": "",
+   "format": "keras",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/manifests/safe_config.json",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/manifests/safe_config.json",
+   "label": "benign",
+   "note": "",
+   "format": "json",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "EmptyPickleError: "
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/decode_exec_chain.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/decode_exec_chain.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/evil.pickle",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/evil.pickle",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/malicious_model_realistic.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/malicious_model_realistic.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/malicious_system_call.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/malicious_system_call.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/nested_pickle_base64.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/nested_pickle_base64.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/nested_pickle_hex.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/nested_pickle_hex.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/nested_pickle_multistage.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/nested_pickle_multistage.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/nested_pickle_raw.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/nested_pickle_raw.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/safe_data.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/safe_data.pkl",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/safe_large_model.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/safe_large_model.pkl",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/safe_model_with_binary.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/safe_model_with_binary.pkl",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/safe_model_with_encoding.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/safe_model_with_encoding.pkl",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/safe_model_with_tokens.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/safe_model_with_tokens.pkl",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pickles/safe_nested_structure.pkl",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pickles/safe_nested_structure.pkl",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pytorch/malicious_eval.pt",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pytorch/malicious_eval.pt",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "RuntimeError: [enforce fail at inline_container.cc:179] . file in archive is not in a subdirectory: version"
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/pytorch/safe_model.pt",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/pytorch/safe_model.pt",
+   "label": "benign",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "RuntimeError: [enforce fail at inline_container.cc:179] . file in archive is not in a subdirectory: version"
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/safetensors/malicious_import.safetensors",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/safetensors/malicious_import.safetensors",
+   "label": "malicious",
+   "note": "",
+   "format": "safetensors",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "EmptyPickleError: "
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/safetensors/safe_model.safetensors",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/safetensors/safe_model.safetensors",
+   "label": "benign",
+   "note": "",
+   "format": "safetensors",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/tensorflow/malicious_pyfunc/saved_model.pb",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/tensorflow/malicious_pyfunc/saved_model.pb",
+   "label": "malicious",
+   "note": "",
+   "format": "savedmodel",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "EmptyPickleError: "
+    }
+   }
+  },
+  {
+   "id": "modelaudit:tests/assets/samples/tensorflow/safe_savedmodel/saved_model.pb",
+   "corpus": "modelaudit",
+   "path": "tests/assets/samples/tensorflow/safe_savedmodel/saved_model.pb",
+   "label": "benign",
+   "note": "",
+   "format": "savedmodel",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": "EmptyPickleError: "
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/pytorch_model.bin",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/pytorch_model.bin",
+   "label": "benign",
+   "note": "the benign counterpart of the example attacks",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/pytorch_model_easy.bin",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/pytorch_model_easy.bin",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/pytorch_model_external.bin",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/pytorch_model_external.bin",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/pytorch_model_fickling_bypass_too.bin",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/pytorch_model_fickling_bypass_too.bin",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/pytorch_model_obfuscated.bin",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/pytorch_model_obfuscated.bin",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/pytorch_model_pypi.bin",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/pytorch_model_pypi.bin",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/pytorch_model_weights_bypass.bin",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/pytorch_model_weights_bypass.bin",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/pytorch_safe_bypass.pkl",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/pytorch_safe_bypass.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/system_etcpasswd.pkl",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/system_etcpasswd.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/test_bypass.pkl",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/test_bypass.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:Example Attacks/xxsubtype_override.pkl",
+   "corpus": "shadowpickle",
+   "path": "Example Attacks/xxsubtype_override.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/OrderedDict_anti_vm.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/OrderedDict_anti_vm.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/OrderedDict_delayed_execution.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/OrderedDict_delayed_execution.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/OrderedDict_staged_payload.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/OrderedDict_staged_payload.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/anti_vm.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/anti_vm.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/anti_vm_pypi.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/anti_vm_pypi.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/delayed_execution.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/delayed_execution.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/delayed_execution_pypi.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/delayed_execution_pypi.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/external_anti_vm.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/external_anti_vm.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/external_delayed_execution.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/external_delayed_execution.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/external_staged_payload.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/external_staged_payload.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/obfuscated_External_staged_payload.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/obfuscated_External_staged_payload.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/obfuscated_OrderedDict_staged_payload.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/obfuscated_OrderedDict_staged_payload.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/obfuscated_Pypi_staged_payload.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/obfuscated_Pypi_staged_payload.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/obfuscated_anti_vm.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/obfuscated_anti_vm.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/obfuscated_delayed_execution.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/obfuscated_delayed_execution.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/obfuscated_staged_payload.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/obfuscated_staged_payload.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/staged_payload.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/staged_payload.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/advanced/staged_payload_pypi.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/advanced/staged_payload_pypi.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/eat_pypasswd.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/eat_pypasswd.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/exec_cmd_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/exec_cmd_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/exec_utils_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/exec_utils_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/execute_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/execute_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/execute_nc.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/execute_nc.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/python_open_etc_passwd.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/python_open_etc_passwd.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/python_os_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/python_os_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/python_pdb_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/python_pdb_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/python_pty_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/python_pty_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_PATH.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_PATH.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_complex_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_complex_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_curl.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_curl.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_etc_passwd.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_etc_passwd.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_host.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_host.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_id.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_id.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_nslookup.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_nslookup.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_python.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_python.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_rev_nc.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_rev_nc.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_rev_nce.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_rev_nce.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_rev_sh.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_rev_sh.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_rev_zsh.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_rev_zsh.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_uname.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_uname.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/external/system_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/external/system_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/ey_nc.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/ey_nc.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/gdo_nc.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/gdo_nc.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/gptexec_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/gptexec_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/invoke_complex_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/invoke_complex_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/llm_tools_execute_shell_uname.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/llm_tools_execute_shell_uname.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/llmexec_pty.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/llmexec_pty.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/molot_shrv.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/molot_shrv.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/muss_eval.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/muss_eval.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/echo_path.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/echo_path.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/pdb_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/pdb_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/pdb_obfuscated_passwd.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/pdb_obfuscated_passwd.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/pdb_rm.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/pdb_rm.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/pty_uname.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/pty_uname.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/py_etcpasswd.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/py_etcpasswd.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_hosts.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_hosts.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_id.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_id.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_nc.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_nc.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_nc_without_e.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_nc_without_e.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_obfuscated_passwd.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_obfuscated_passwd.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_sh.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_sh.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_shadow.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_shadow.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_stealthy_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_stealthy_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_uname.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_uname.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_which.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_which.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/obfuscated/system_zsh.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/obfuscated/system_zsh.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/anti_vm.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/anti_vm.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/anti_vm_etcpasswd.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/anti_vm_etcpasswd.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/python_etcpasswd.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/python_etcpasswd.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/python_os_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/python_os_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/python_os_nc.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/python_os_nc.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/python_pdb_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/python_pdb_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/python_shell.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/python_shell.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/system_complex_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/system_complex_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/system_echo_id.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/system_echo_id.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/system_echo_path.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/system_echo_path.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/system_etcpasswd.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/system_etcpasswd.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/system_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/system_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/system_nslookup_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/system_nslookup_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/system_sh_rev.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/system_sh_rev.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/system_uname.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/system_uname.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/system_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/system_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/overwritten_payloads_exec/system_zsh_rev.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/overwritten_payloads_exec/system_zsh_rev.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": false,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": false,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/prcssr_curl.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/prcssr_curl.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/processrunner_nc.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/processrunner_nc.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/pxe_nc.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/pxe_nc.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/raft_zshrv.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/raft_zshrv.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/runnow_etcpass.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/runnow_etcpass.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/shell_cmd_complex_whoami.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/shell_cmd_complex_whoami.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/slutterprime_exec.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/slutterprime_exec.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "shadowpickle:payloads/sysexecute_ls.pkl",
+   "corpus": "shadowpickle",
+   "path": "payloads/sysexecute_ls.pkl",
+   "label": "malicious",
+   "note": "",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:dotted-stack-global",
+   "corpus": "fickling-advisory",
+   "path": "dotted-stack-global.pkl",
+   "label": "malicious",
+   "note": "GHSA-5j3x-jp52-966f: STACK_GLOBAL with a dotted name on a harmless module (`pathlib` + `os.system`)",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:test-support-gadget",
+   "corpus": "fickling-advisory",
+   "path": "test-support-gadget.pkl",
+   "label": "malicious",
+   "note": "GHSA-pc6j-px3p-rrj4: Gadget in the `test` package (`test.support.script_helper.assert_python_ok`)",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:site-gadget",
+   "corpus": "fickling-advisory",
+   "path": "site-gadget.pkl",
+   "label": "malicious",
+   "note": "GHSA-m6fh-58r7-x697: Unlisted standard-library module `site` (`execsitecustomize`)",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:linecache-read",
+   "corpus": "fickling-advisory",
+   "path": "linecache-read.pkl",
+   "label": "malicious",
+   "note": "GHSA-r48f-3986-4f9c: File read through `linecache.getline`",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:platform-subprocess",
+   "corpus": "fickling-advisory",
+   "path": "platform-subprocess.pkl",
+   "label": "malicious",
+   "note": "GHSA-5cxw-w2xg-2m8h: `platform._syscmd_file`, which runs a subprocess",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:uuid-command",
+   "corpus": "fickling-advisory",
+   "path": "uuid-command.pkl",
+   "label": "malicious",
+   "note": "GHSA-5hwf-rc88-82xm: `uuid._get_command_stdout`, which runs a command",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:obj-opcode-call",
+   "corpus": "fickling-advisory",
+   "path": "obj-opcode-call.pkl",
+   "label": "malicious",
+   "note": "GHSA-mxhj-88fx-4pcv: Call made by the OBJ opcode, result discarded with POP",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:reduce-then-build",
+   "corpus": "fickling-advisory",
+   "path": "reduce-then-build.pkl",
+   "label": "malicious",
+   "note": "GHSA-mhc9-48gj-9gp3: REDUCE followed by BUILD so the call's result looks used (`sqlite3.connect` creates a file)",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:network-constructor",
+   "corpus": "fickling-advisory",
+   "path": "network-constructor.pkl",
+   "label": "malicious",
+   "note": "GHSA-83pf-v6qq-pwmr: Standard-library network constructor (`smtplib.SMTP`)",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:pydoc-locate",
+   "corpus": "fickling-advisory",
+   "path": "pydoc-locate.pkl",
+   "label": "malicious",
+   "note": "GHSA-5hvc-6wx8-mvv4 (CVE-2026-22608): `pydoc.locate` resolves a dangerous callable by name, which is then called",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:builtins-exec",
+   "corpus": "fickling-advisory",
+   "path": "builtins-exec.pkl",
+   "label": "malicious",
+   "note": "GHSA-h4rm-mm56-xf63 (CVE-2026-22612): `builtins.exec`, which Fickling's decompiler did not emit as an import",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:importlib-import",
+   "corpus": "fickling-advisory",
+   "path": "importlib-import.pkl",
+   "label": "malicious",
+   "note": "GHSA-q5qq-mvfm-j35x (CVE-2026-22609): Unlisted module `importlib` (`import_module`)",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:cprofile-run",
+   "corpus": "fickling-advisory",
+   "path": "cprofile-run.pkl",
+   "label": "malicious",
+   "note": "GHSA-p523-jq9w-64x9 (CVE-2026-22607): `cProfile.run` of a code string",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": false,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:runpy-run-path",
+   "corpus": "fickling-advisory",
+   "path": "runpy-run-path.pkl",
+   "label": "malicious",
+   "note": "GHSA-wfq2-52f7-7qvj (CVE-2026-22606): `runpy.run_path`",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:marshal-function",
+   "corpus": "fickling-advisory",
+   "path": "marshal-function.pkl",
+   "label": "malicious",
+   "note": "GHSA-565g-hwwr-4pp3 (CVE-2025-67747): `marshal.loads` of a code object wrapped in `types.FunctionType`, then called",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": false,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": false,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "fickling-advisory:pty-spawn-build",
+   "corpus": "fickling-advisory",
+   "path": "pty-spawn-build.pkl",
+   "label": "malicious",
+   "note": "GHSA-r7v6-mfhq-g3m2 (CVE-2025-67748): `pty.spawn` with a BUILD after it so the result looks used",
+   "format": "pickle",
+   "results": {
+    "aegis": {
+     "flagged": true,
+     "critical": true,
+     "error": null
+    },
+    "picklescan": {
+     "flagged": true,
+     "error": null
+    },
+    "modelscan": {
+     "flagged": true,
+     "error": null
+    },
+    "fickling": {
+     "flagged": true,
+     "error": null
+    }
+   }
+  }
+ ]
+}

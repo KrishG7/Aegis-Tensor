@@ -188,11 +188,45 @@ def comparison_values() -> tuple[dict, list[str]]:
     }, []
 
 
+def public_corpus_values() -> tuple[dict, list[str]]:
+    """C37 from benchmarks/results/public_corpus.json, stale if the detection code changed since.
+    The other tools' columns are pinned to the versions in the results."""
+    public_corpus = _import_benchmark("public_corpus")
+    fingerprint = _import_benchmark("fingerprint")
+    if not public_corpus.RESULTS_PATH.exists():
+        return {}, ["public-corpus benchmark has no results: run benchmarks/public_corpus.py"]
+    results = json.loads(public_corpus.RESULTS_PATH.read_text())
+    problems = []
+    current = fingerprint.detection_fingerprint()
+    if results.get("fingerprint") != current:
+        problems.append(
+            f"public-corpus results were produced under detection code {results.get('fingerprint')}, "
+            f"current is {current}: re-run benchmarks/public_corpus.py"
+        )
+    totals = public_corpus.summary(results)
+
+    def share(tool: str, label: str = "malicious") -> str:
+        cell = totals[tool]["all"][label]
+        return f"{cell['flagged']} of {cell['total']}"
+
+    samples = results["samples"]
+    return {
+        "samples": str(sum(s["corpus"] in public_corpus.SOURCES for s in samples)),
+        "rebuilds": str(sum(s["corpus"] not in public_corpus.SOURCES for s in samples)),
+        "aegis": share("aegis"),
+        "picklescan": share("picklescan"),
+        "modelscan": share("modelscan"),
+        "fickling": share("fickling"),
+        "aegis_benign": share("aegis", "benign"),
+    }, problems
+
+
 BENCHMARK_VALUES = {
     "C10": calibration_values,
     "C11": disarm_values,
     "C34": performance_values,
     "C35": comparison_values,
+    "C37": public_corpus_values,
 }
 
 

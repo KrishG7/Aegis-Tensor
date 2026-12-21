@@ -27,6 +27,9 @@ SCAN_SOURCES = [
     "aegis/thresholds.py",
 ]
 DISARM_SOURCES = ["aegis/disarm.py"]
+# What decides whether any file Aegis reads gets a finding: the scan sources plus the pickle
+# simulation and credential checks. The public-corpus benchmark records this one.
+DETECTION_SOURCES = [*SCAN_SOURCES, "aegis/picklescan.py", "aegis/secrets.py"]
 
 
 def _normalise_python(text: str) -> str:
@@ -90,5 +93,11 @@ def disarm_fingerprint() -> str:
     return fingerprint(DISARM_SOURCES)
 
 
+def detection_fingerprint() -> str:
+    return fingerprint(DETECTION_SOURCES)
+
+
 if __name__ == "__main__":
-    print(json.dumps({"scan": scan_fingerprint(), "disarm": disarm_fingerprint()}))
+    print(
+        json.dumps({"scan": scan_fingerprint(), "disarm": disarm_fingerprint(), "detection": detection_fingerprint()})
+    )

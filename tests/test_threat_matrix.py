@@ -6,10 +6,12 @@ treatment removes the threat. Malicious pickles are scanned, never loaded,
 except in the test that proves an unsafe load is refused.
 """
 
+import base64
 import json
 import os
 import pickle
 import struct
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -158,6 +160,21 @@ def test_t05_payload_in_metadata_is_flagged_and_stripped(tmp_path):
     assert not scan_safetensors_header(cleaned).is_suspicious
 
 
+@pytest.mark.claim("L06")
+@pytest.mark.xfail(
+    strict=True, reason="known gap L06/T53 (#92): Python source in a short metadata value is not flagged"
+)
+def test_t53_python_source_in_safetensors_metadata_is_flagged(tmp_path):
+    """Loading never runs metadata, but code that evals it would. As in ModelAudit's
+    malicious_import.safetensors; the value is under the 1 KiB metadata limit (T05)."""
+    marker = tmp_path / "pwned"
+    code = f"import os; os.system('touch {marker}')"
+    path = _write(tmp_path / "m.safetensors", {"w": _weights(5)}, metadata={"model_info": code})
+    header = scan_safetensors_header(path)
+    assert not marker.exists()
+    assert header.findings
+
+
 @pytest.mark.claim("C07")
 def test_t06_whitespace_channel_in_header_is_flagged(tmp_path):
     path = _write(tmp_path / "m.safetensors", {"w": _weights(6)})
@@ -216,6 +233,82 @@ def test_t11_builtins_eval_pickle_is_critical(tmp_path):
     path = tmp_path / "eval.pkl"
     path.write_bytes(b"\x80\x02cbuiltins\neval\nq\x00(X\x0c\x00\x00\x00print(1)q\x01tq\x02Rq\x03.")
     assert scan_pickle_file(path).is_critical
+
+
+# Gaps found by the public-corpus benchmark (docs/public_corpus.md). Each rebuild follows the technique
+# of the public samples Aegis missed, with a payload that would only create a marker file.
+
+
+def _binunicode(text: str) -> bytes:
+    data = text.encode()
+    return b"X" + struct.pack("<I", len(data)) + data
+
+
+def _overwritten_module_pickle(marker: Path) -> bytes:
+    """`collections.OrderedDict(<Python source>)`, as in ShadowPickle's Overwritten Module attack. In a
+    clean Python the call fails; it runs the code only where an installed package has replaced
+    `OrderedDict` with `exec`. No checkpoint ever calls OrderedDict with source code."""
+    code = f"import pathlib\npathlib.Path({str(marker)!r}).touch()"
+    return b"\x80\x02ccollections\nOrderedDict\n" + _binunicode(code) + b"\x85R."
+
+
+def _torch_zip(path: Path, data_pkl: bytes) -> Path:
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("archive/data.pkl", data_pkl)
+        archive.writestr("archive/version", "3\n")
+    return path
+
+
+@pytest.mark.claim("L06")
+@pytest.mark.xfail(
+    strict=True, reason="known gap L06/T51 (#90): an allowlisted callable given Python source is not flagged"
+)
+@pytest.mark.parametrize("container", ["pickle", "torch-zip"])
+def test_t51_python_source_passed_to_an_allowlisted_callable_is_flagged(tmp_path, container):
+    marker = tmp_path / "pwned"
+    data = _overwritten_module_pickle(marker)
+    if container == "pickle":
+        path = tmp_path / "model.pkl"
+        path.write_bytes(data)
+    else:
+        path = _torch_zip(tmp_path / "pytorch_model.bin", data)
+    findings = scan_pickle_file(path).findings
+    assert not marker.exists()
+    assert findings
+
+
+def _nested(marker: Path, encoding: str) -> bytes:
+    """A pickle with no import of its own whose data holds a second pickle that calls os.system."""
+    inner = pickle.dumps(_Exec(marker))
+    value = {
+        "raw": inner,
+        "base64": base64.b64encode(inner).decode(),
+        "hex": inner.hex(),
+    }[encoding]
+    return pickle.dumps({"weights": [1, 2, 3], "hidden_payload": value})
+
+
+@pytest.mark.claim("L06")
+@pytest.mark.xfail(
+    strict=True, reason="known gap L06/T52 (#91): a pickle stored as data inside a pickle is not scanned"
+)
+@pytest.mark.parametrize("encoding", ["raw", "base64", "hex"])
+def test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged(tmp_path, encoding):
+    marker = tmp_path / "pwned"
+    path = tmp_path / "model.pkl"
+    path.write_bytes(_nested(marker, encoding))
+    findings = scan_pickle_file(path).findings
+    assert not marker.exists()
+    assert findings
+
+
+def test_t51_t52_outer_pickles_import_nothing_dangerous(tmp_path):
+    """The gap tests above fail only for the hidden payload: the outer pickles alone are clean to the scan."""
+    path = tmp_path / "model.pkl"
+    path.write_bytes(_overwritten_module_pickle(tmp_path / "pwned"))
+    assert scan_pickle_file(path).findings == []
+    path.write_bytes(pickle.dumps({"weights": [1, 2, 3], "hidden_payload": "not a pickle"}))
+    assert scan_pickle_file(path).findings == []
 
 
 @pytest.mark.claim("C03")
