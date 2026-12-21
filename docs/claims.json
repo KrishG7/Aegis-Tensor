@@ -51,7 +51,8 @@
         "gguf_models": 14,
         "template_flagged": 1,
         "template_files": 34
-      }
+      },
+      "status": "pending"
     },
     {
       "id": "C11",
@@ -176,7 +177,8 @@
         "speedup": "6.0",
         "cores": "8",
         "startup": "0.29"
-      }
+      },
+      "status": "pending"
     },
     {
       "id": "C35",
@@ -209,11 +211,16 @@
         "modelscan": "50 of 230",
         "fickling": "193 of 228",
         "aegis_benign": "3 of 21"
-      }
+      },
+      "status": "pending"
     },
     {
       "id": "C38",
       "text": "Flags a pickle that hands a callable it allows a value no checkpoint passes: Python source that imports a module or calls a global the scan reports as critical, such as `collections.OrderedDict(\"import os\\nos.system(...)\")` (AEGIS-P015), or a string or bytes value where only a mapping fits, such as `collections.OrderedDict(\"ls -la\")` (AEGIS-P016). This is ShadowPickle's Overwritten Module attack: the value runs only where an installed package has replaced the callable, and the file passes `torch.load(weights_only=True)`. Call arguments, BUILD state and items added to the object are checked, including strings inside tuples, lists and dicts; bytes are decoded by their coding line as `exec` decodes them; names are read in NFKC form, as Python reads them; and source encoded with an allowed codec or conversion (rot13, base64, hex, zlib, `bytes(s, enc)`) is decoded by the scan and checked. No string is skipped: a value the scan cannot compute, or text over 1 MiB that names an import or a flagged global, is reported as unverified (AEGIS-P017)."
+    },
+    {
+      "id": "C39",
+      "text": "Flags Python source in a safetensors `__metadata__` value that imports a module or calls a global the scan reports as critical, such as `import os; os.system(...)` (AEGIS-H009), written as is, as base64 or hex, or as a string inside a JSON value. Past 4,096 distinct values the rest are reported as not read (AEGIS-H010), never passed. Loading the file never runs metadata; a script that evals the value would. Ordinary metadata as written by transformers, MLX, kohya-ss and Stability AI's model spec, quantization configs, licence strings and model card text are not flagged."
     },
     {
       "id": "L01",
@@ -233,7 +240,7 @@
     {
       "id": "L06",
       "kind": "limit",
-      "text": "**Known gap:** found by the public-corpus benchmark. Aegis does not flag a pickle stored as plain data inside another pickle, raw, base64 or hex (T52), or Python source in a short safetensors metadata value (T53)."
+      "text": "**Known gap:** found by the public-corpus benchmark. Aegis does not flag a pickle stored as plain data inside another pickle, raw, base64 or hex (T52)."
     }
   ]
 }

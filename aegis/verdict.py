@@ -40,6 +40,8 @@ ROUTE = {
             "AEGIS-H001",
             "AEGIS-H002",
             "AEGIS-H003",
+            "AEGIS-H009",
+            "AEGIS-H010",
             "AEGIS-B001",
         )
     },

@@ -155,6 +155,24 @@ RULES: dict[str, dict[str, Any]] = {
         "atlas": ["AML.T0010.003"],
         "owasp": ["ML06", "LLM03"],
     },
+    "AEGIS-H009": {
+        "code": "metadata_source",
+        "name": "python-source-in-metadata",
+        "severity": "high",
+        "confidence": 0.8,
+        "title": "Python source in a __metadata__ value: runs where a script evals it",
+        "treatment": "strip",
+        **_CONTAINER,
+    },
+    "AEGIS-H010": {
+        "code": "metadata_source_unverified",
+        "name": "metadata-not-read-for-source",
+        "severity": "medium",
+        "confidence": 0.5,
+        "title": "__metadata__ has too many values to read all of them for Python source",
+        "treatment": "strip",
+        **_CONTAINER,
+    },
     "AEGIS-H005": {
         "code": "trust_remote_code",
         "name": "hub-trust-remote-code",
@@ -582,7 +600,7 @@ def from_safetensors(path: str, tensor_results, header_result=None) -> list[Find
     for finding in header_result.findings if header_result is not None else []:
         rule = RULE_BY_CODE.get(finding.channel, "AEGIS-H001")
         location = {"file": path}
-        if finding.channel == "metadata":
+        if finding.channel in ("metadata", "metadata_source", "metadata_source_unverified"):
             location["header_key"] = finding.where
         elif finding.channel == "tensor_name":
             location["tensor"] = finding.where

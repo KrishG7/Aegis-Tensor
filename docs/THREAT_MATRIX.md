@@ -63,7 +63,7 @@ catches them.
 | ID | Threat | Precedent | Detected by | Pinpoints | Treatment | Status |
 |---|---|---|---|---|---|---|
 | T05 | Payload in `__metadata__` | Container-level smuggling | Metadata value > 1 KiB or total > 4 KiB | Metadata key | `strip` | tested |
-| T53 | Python source in a short `__metadata__` value, run by a script that evals it | ModelAudit regression corpus (`malicious_import.safetensors`) | Not detected: values under the T05 size limit are not read for code (L06, `test_t53_python_source_in_safetensors_metadata_is_flagged`, strict xfail; #92) | — | `strip` | gap |
+| T53 | Python source in a short `__metadata__` value, run by a script that evals it | ModelAudit regression corpus (`malicious_import.safetensors`) | Every value within the T05 size limit is read with the pickle scan's source check (T51): as written, decoded from base64 or hex (bytes decoded as `exec` decodes them), and each string inside a JSON value. Text that parses as Python and imports a module or calls a global the scan reports as critical is AEGIS-H009. Longer values are already T05 findings. Identical values are read once; past 4,096 distinct values the rest are reported as not read (AEGIS-H010) (C39, `test_t53_python_source_in_safetensors_metadata_is_flagged`, tests/test_metadata_source.py) | Metadata key and the start of the source | `strip` | tested |
 | T06 | Bit channel in header whitespace | Covert channel | More than 16 bytes of unexplained slack | Header | `strip` | tested |
 | T07 | Oversized tensor name | Covert channel | Name > 256 bytes | Tensor name | `quarantine` | tested |
 | T09 | Truncated or corrupt file | Parser confusion | Library rejects; scan fails loudly | File | `refuse` | tested |

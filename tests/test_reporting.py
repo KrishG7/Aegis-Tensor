@@ -89,6 +89,8 @@ def test_every_scanner_code_maps_to_exactly_one_rule():
         "unreadable",
         # Header channels (FormatFinding.channel)
         "metadata",
+        "metadata_source",
+        "metadata_source_unverified",
         "header_whitespace",
         "tensor_name",
         "secret",
