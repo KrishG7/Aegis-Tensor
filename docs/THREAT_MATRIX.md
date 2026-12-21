@@ -63,6 +63,7 @@ catches them.
 | ID | Threat | Precedent | Detected by | Pinpoints | Treatment | Status |
 |---|---|---|---|---|---|---|
 | T05 | Payload in `__metadata__` | Container-level smuggling | Metadata value > 1 KiB or total > 4 KiB | Metadata key | `strip` | tested |
+| T53 | Python source in a short `__metadata__` value, run by a script that evals it | ModelAudit regression corpus (`malicious_import.safetensors`) | Not detected: values under the T05 size limit are not read for code (L06, `test_t53_python_source_in_safetensors_metadata_is_flagged`, strict xfail; #92) | — | `strip` | gap |
 | T06 | Bit channel in header whitespace | Covert channel | More than 16 bytes of unexplained slack | Header | `strip` | tested |
 | T07 | Oversized tensor name | Covert channel | Name > 256 bytes | Tensor name | `quarantine` | tested |
 | T09 | Truncated or corrupt file | Parser confusion | Library rejects; scan fails loudly | File | `refuse` | tested |
@@ -89,6 +90,8 @@ probed and confirmed.
 | T48 | Decompression bomb: a small deflated zip entry (`.pt`, `.npz`, zip) that inflates to many gigabytes | Denial of service against the scanner | Each entry inflates to at most 2 GiB; the rest is not read (C33, `test_deflate_bomb_entry_is_capped_reported_and_its_start_still_scanned`) | Archive entry | inspect | tested |
 | T24 | Object-dtype numpy array (`.npy`/`.npz`) carrying a pickle | Pickle smuggling | Header parsed; object payload scanned | Array and offset | `refuse` | tested |
 | T25 | Unrecognised container format | Scanner evasion | Unknown format is a finding; leading bytes still opcode-scanned | File | inspect | tested |
+| T51 | Python source passed as data to an allowed callable (`collections.OrderedDict("import os\nos.system(...)")`), raw or inside a PyTorch checkpoint | ShadowPickle "Overwritten Module" attack (arXiv 2607.17503): a separate package replaces `OrderedDict` with `exec`; also passes `torch.load(weights_only=True)` | Not detected: allowed callables are trusted by name (L06, `test_t51_python_source_passed_to_an_allowlisted_callable_is_flagged`, strict xfail; #90) | — | `refuse` | gap |
+| T52 | A pickle stored as plain data inside a pickle: a bytes value, or a base64 or hex string | ModelAudit regression corpus (`nested_pickle_*.pkl`, `decode_exec_chain.pkl`) | Not detected: only pickles in torch storages are scanned as nested (T35) (L06, `test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged`, strict xfail; #91) | — | `refuse` | gap |
 
 ## D. Behavioural backdoors (sleeper and trigger)
 

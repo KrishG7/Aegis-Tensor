@@ -717,7 +717,9 @@ def write_report(results: dict) -> None:
         "## Caveats",
         "",
         "- The attack samples come from Aegis's own test suite, written to cover the evasions Aegis "
-        "handles. Other tools may catch techniques this corpus does not include.",
+        "handles. Other tools may catch techniques this corpus does not include. "
+        "[public_corpus.md](public_corpus.md) runs the same four tools on public samples the Aegis team "
+        "did not write.",
         "- Flagged means at least one reported issue, at any severity; it does not compare how each tool "
         "ranks or explains the finding.",
         "- Tool versions are pinned above. Newer versions may behave differently; re-run the benchmark.",

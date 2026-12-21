@@ -1,0 +1,2502 @@
+[
+ {
+  "id": "picklescan:tests/data/bad_pytorch.pt",
+  "corpus": "picklescan",
+  "path": "tests/data/bad_pytorch.pt",
+  "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+  "size": 8,
+  "label": "invalid",
+  "note": "a PNG file with a .pt extension",
+  "format": "other"
+ },
+ {
+  "id": "picklescan:tests/data/benign0_v0.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/benign0_v0.pkl",
+  "sha256": "a4ea14c22430620f19ab56c532ee54ac33848211c50544d4aaba586568f3b07e",
+  "size": 27,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/benign0_v3.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/benign0_v3.pkl",
+  "sha256": "56d0df45e11789545336224e76601a3f063a303bd474a5035afc5a3b0e6aec1a",
+  "size": 32,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/benign0_v4.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/benign0_v4.pkl",
+  "sha256": "b5103a701e335cabbb11a20d5a5b9ad15457a39f083bf79c4fc66fd347d2e4ee",
+  "size": 28,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/benign_password_protected.zip",
+  "corpus": "picklescan",
+  "path": "tests/data/benign_password_protected.zip",
+  "sha256": "ae185d034ef6cb91eee52f2281d9af58f97628328f771f2afa9c05405bf78a70",
+  "size": 177,
+  "label": "benign",
+  "note": "",
+  "format": "archive"
+ },
+ {
+  "id": "picklescan:tests/data/broken_model.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/broken_model.pkl",
+  "sha256": "9b090cf6dc7582c7c5ad47c00b7575eb143ed49d98d118368bbe850eeb89b00a",
+  "size": 84,
+  "label": "invalid",
+  "note": "truncated: fails before its `exec` is reached",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious-invalid-bytes.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious-invalid-bytes.pkl",
+  "sha256": "7afc553399c77ad69e51a720780ed6130a6c39075ee0bd14061925b1bdce83e5",
+  "size": 77,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious0.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious0.pkl",
+  "sha256": "4afa15451e18b5bb1566f7b5b30c1eb8ed250ae8143fecc3779efb34230fe49f",
+  "size": 278,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious1.7z",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious1.7z",
+  "sha256": "0ce5a12db727d863998f705c82bd4a51bedf05d2e23950011c474a21ac380423",
+  "size": 198,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious1.zip",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious1.zip",
+  "sha256": "7d3dcc04ae0b6ffb4618ac4ad97bbee407239028aa0982783ad470caa3a2478d",
+  "size": 165,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious10.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious10.pkl",
+  "sha256": "4915a143e57179c659c8335e21748fcf18a6ff686dac486055510afd78424e1d",
+  "size": 63,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious11.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious11.pkl",
+  "sha256": "4bac393350c4fd6114e554593c80f93f07345282c11eac0ecfd1ae8b35e782ff",
+  "size": 73,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious12.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious12.pkl",
+  "sha256": "8530b3dbc2ae0a6dca17a9cb7c8acbab1a55f43812fc97f578e49312d0ffab7b",
+  "size": 98,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious13a.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious13a.pkl",
+  "sha256": "e819eae9666474c61b1dd42e26154834c2d0236564d1679f3f8485b88bb44624",
+  "size": 84,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious13b.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious13b.pkl",
+  "sha256": "a1d4ff050fb28aea5dee5f40de01c88f6dc9121855fb9fb86a02c43408d737bb",
+  "size": 47,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious14.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious14.pkl",
+  "sha256": "9ea5ce608642933ffb895b7e354beb8d939563ad894cb11e2a44ffea3cc2e55d",
+  "size": 53,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious15a.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious15a.pkl",
+  "sha256": "2f6fed8304939800ff7799c8b3b2a26e6e41f258727aa12096fb5f588a260133",
+  "size": 175,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious15b.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious15b.pkl",
+  "sha256": "e5702d8bec9a64e347ec3bd308be0d4bacd02de53bf7eac1a1b47ad66b8c5bc8",
+  "size": 134,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious16.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious16.pkl",
+  "sha256": "671ac416077641eeb682f74baa6fb6a90e3bf2b0fe2a59e90f46119162319847",
+  "size": 146,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious17.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious17.pkl",
+  "sha256": "e608925029d3ea2babc30a2f4b6a4db15c2e1c14a2b1259119499c8e660d77ad",
+  "size": 98,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious18.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious18.pkl",
+  "sha256": "8b02be522b0ec893cf9d1a54cd311a4d15195f71c9d082b1a2e700727e580856",
+  "size": 56,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious19.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious19.pkl",
+  "sha256": "feb9acbcc362797cd56203bdce20760186d62ae2b68c407d4caaac66faa711e3",
+  "size": 154,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious1_0x1.zip",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious1_0x1.zip",
+  "sha256": "21a4ef24314ff07324a7ba2379572e5bd4804781ba039d7a57656b7dd7b7ff80",
+  "size": 181,
+  "label": "malicious",
+  "note": "",
+  "format": "archive"
+ },
+ {
+  "id": "picklescan:tests/data/malicious1_0x20.zip",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious1_0x20.zip",
+  "sha256": "0d69b07bbcbc41c57270cddeb81b6b0cc31843777542c4973b977b62434f9615",
+  "size": 181,
+  "label": "malicious",
+  "note": "",
+  "format": "archive"
+ },
+ {
+  "id": "picklescan:tests/data/malicious1_0x40.zip",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious1_0x40.zip",
+  "sha256": "ba6ec7dd08e8084b74b05699cfa4aa26776b456331c77561248346534c010ce3",
+  "size": 181,
+  "label": "malicious",
+  "note": "",
+  "format": "archive"
+ },
+ {
+  "id": "picklescan:tests/data/malicious1_central_directory.zip",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious1_central_directory.zip",
+  "sha256": "1a80c2d58a33992364430c229b6ce1e1762a64ead2931db0c31960fe6bf659dd",
+  "size": 165,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious1_v0.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious1_v0.pkl",
+  "sha256": "cb0829232649140114fdbe5700a1e5d2768c7f94b5917220905d9c7045a271f7",
+  "size": 48,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious1_v3.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious1_v3.pkl",
+  "sha256": "e37284d4fc97a08e54b04037a0905e8c3cb70cedfc689f5d9465854ce50545b9",
+  "size": 45,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious1_v4.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious1_v4.pkl",
+  "sha256": "5d8763993fc5d724bedd06a1c56ce329ec29f0c05c3e0b6b69999045add63e8a",
+  "size": 51,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious1_wrong_ext.zip",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious1_wrong_ext.zip",
+  "sha256": "a12728e9ae6c0903cbe7e110deed03e7b320e6e96dd91bd8346fdf8bcae905af",
+  "size": 165,
+  "label": "malicious",
+  "note": "",
+  "format": "archive"
+ },
+ {
+  "id": "picklescan:tests/data/malicious20.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious20.pkl",
+  "sha256": "e6940532c943948118e0a4eaf2cbd1d2a6f14070154ce59e2394287ee320c62c",
+  "size": 57,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious2_v0.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious2_v0.pkl",
+  "sha256": "d8f419be6dad5fcab18c97533e8c76675cb6123df9ddf3ac708a42934c87b833",
+  "size": 38,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious2_v3.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious2_v3.pkl",
+  "sha256": "327676865a7fcb089974a36e3e0c12a595500e28643ac3b9484ea62c51b2700c",
+  "size": 38,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious2_v4.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious2_v4.pkl",
+  "sha256": "64a3680e510699658704ff29693688e732988be7228814f109933f2b493c3ad1",
+  "size": 44,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious3.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious3.pkl",
+  "sha256": "51679dbb09de3fba2880e2f8b62d4d4b850aad95ffba17bb90de945a7568a936",
+  "size": 53,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious4.pickle",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious4.pickle",
+  "sha256": "7642e222dd0760e78ad9e705a752136d0b70953c27575931933a163fa3108d8a",
+  "size": 60,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious5.pickle",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious5.pickle",
+  "sha256": "fb3ec2eb31f849377f5d8088c0c3665fb8bdfe01a5fd47465e1747b3bd643c9c",
+  "size": 50,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious6.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious6.pkl",
+  "sha256": "d3dcd9f1f89d50fcf4ce6e50dcb59a78d64c386eb320fbf18bcbb9b3de05b110",
+  "size": 88,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious7.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious7.pkl",
+  "sha256": "6860c76a4e8bda4912102bab9fc838e739783ca461e3638fa3ec6318505d0c28",
+  "size": 64,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious8.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious8.pkl",
+  "sha256": "d83261c263d6970bc46f904c9a0cab96e6e0f5d80f3ec36a181cabda8f007b66",
+  "size": 51,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/malicious9.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/malicious9.pkl",
+  "sha256": "2265909c5f683e65a532425550952ea35f8b7c2e52ef34943aa2e4c31a85b858",
+  "size": 33,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/new_pytorch_model.bin",
+  "corpus": "picklescan",
+  "path": "tests/data/new_pytorch_model.bin",
+  "sha256": "bcdadbfe42e52ffd38737dd6322468d00f4574f30d25555170861518c5a7b0a3",
+  "size": 747,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/not_a_pickle.bin",
+  "corpus": "picklescan",
+  "path": "tests/data/not_a_pickle.bin",
+  "sha256": "b539a8bd7e7f0562080b96822c64df8b3d820d34c398c7e8604b67d82757b3df",
+  "size": 7,
+  "label": "invalid",
+  "note": "binary data that only starts like a pickle",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/pytorch_magic_bypass.pt",
+  "corpus": "picklescan",
+  "path": "tests/data/pytorch_magic_bypass.pt",
+  "sha256": "665fd43c051d45d8a2b40bf76a0ded06a7587f15af75e1081bd1bd5de6f988ed",
+  "size": 122,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/pytorch_model.bin",
+  "corpus": "picklescan",
+  "path": "tests/data/pytorch_model.bin",
+  "sha256": "849b1b8d5e5207dfeaaf8f84a554faced978748b789f2ece180530ea767086dd",
+  "size": 244862,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data/sys_module_override_sploit.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data/sys_module_override_sploit.pkl",
+  "sha256": "cdb7564de44b640d741f117a615f0b5b7eca028ddb5e69084ea20ee7413f35f7",
+  "size": 130,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-3gf5-cxq9-w223.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-3gf5-cxq9-w223.pkl",
+  "sha256": "2750f0cc94932fee2fd12f918551f63c51565c001fdb0e5a9817446448bcb3bc",
+  "size": 104,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-3vg9-h568-4w9m.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-3vg9-h568-4w9m.pkl",
+  "sha256": "48b14d84e3d02f7939889e28901eb2b289de6469ac08158315607d8960906fe3",
+  "size": 100,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-4675-36f9-wf6r.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-4675-36f9-wf6r.pkl",
+  "sha256": "3bbf35c8d663061c872535d3c6cceb590914de77f03829293951d7a71ff1092f",
+  "size": 35,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-46h3-79wf-xr6c.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-46h3-79wf-xr6c.pkl",
+  "sha256": "15abc47d1c6024853abf18fcbf3fc3664900f5393bd39de5d93ffdcbe46e9e95",
+  "size": 113,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-49gj-c84q-6qm9.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-49gj-c84q-6qm9.pkl",
+  "sha256": "228f9b57bb0ac34ee460c45856a13d578a78090d4bf9ce93f76058b6a08f80f4",
+  "size": 71,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-4r9r-ch6f-vxmx.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-4r9r-ch6f-vxmx.pkl",
+  "sha256": "6f12521032789ad5b3659dc6ae823aef2cd4bc3883d2c7d29b39990d4dca1488",
+  "size": 105,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-4whj-rm5r-c2v8.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-4whj-rm5r-c2v8.pkl",
+  "sha256": "82a1998bf5a5b01e3e541855ad96093664d83f008a877ee7102f0f55d082d13a",
+  "size": 110,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-5qwp-399c-mjwf.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-5qwp-399c-mjwf.pkl",
+  "sha256": "be118d678fe2d2935f9fddf8508c8523802450f2b2e415fa7b36ddcc9271d3fc",
+  "size": 76,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-6vqj-c2q5-j97w.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-6vqj-c2q5-j97w.pkl",
+  "sha256": "10692e448b9c8fec727e911369ccfc722270c88379911d08b26f8899d9a97d29",
+  "size": 88,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-6w4w-5w54-rjvr.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-6w4w-5w54-rjvr.pkl",
+  "sha256": "d5bd1b19d3dfe6b5656b71dae23c691a7e8eaf4bc4695f6877683fc8c62d3e7b",
+  "size": 105,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-7cq8-mj8x-j263.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-7cq8-mj8x-j263.pkl",
+  "sha256": "68ba884c1d07cd5a7f7ac84f12cfb0d2de22256cab0f9c8cda470d8177ef795a",
+  "size": 114,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-7wx9-6375-f5wh.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-7wx9-6375-f5wh.pkl",
+  "sha256": "ea36c0a47f6893a7cea8b91abe333722174285be036bb451a3d6631c77c8a30c",
+  "size": 70,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-84r2-jw7c-4r5q.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-84r2-jw7c-4r5q.pkl",
+  "sha256": "0b53259a8742248552f2cdebf9500dd20df37a9910d6052dd9206f8d61d6a1e8",
+  "size": 98,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-86cj-95qr-2p4f.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-86cj-95qr-2p4f.pkl",
+  "sha256": "5bed4c6327e2794b65974e7ff8607388e56ce7356839e04514ecc2346a16dbb0",
+  "size": 98,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-8r4j-24qv-fmq9.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-8r4j-24qv-fmq9.pkl",
+  "sha256": "0018460e18e9c8061a6a901a810e71c7411a1c014c27bbf109dd27bb1dd460e0",
+  "size": 94,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-955r-x9j8-7rhh.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-955r-x9j8-7rhh.pkl",
+  "sha256": "644caf09eed1dbcfa96a4d879f2e15cbe6caf27175e0ee2184476111a1e47d27",
+  "size": 114,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-9w88-8rmg-7g2p.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-9w88-8rmg-7g2p.pkl",
+  "sha256": "7ff083901d317710ef15bcb90e3197b3434d20090f8535151ed003c880b36b01",
+  "size": 76,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-9xph-j2h6-g47v.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-9xph-j2h6-g47v.pkl",
+  "sha256": "7f85418798b06fc23331c174aae0efff45692e2d179ecbf51067f4b94206d51f",
+  "size": 85,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-cj3c-v495-4xqh.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-cj3c-v495-4xqh.pkl",
+  "sha256": "644b4d22139b66ab99e5305776bb2f751c15c941b2ceb83b560ca31bc81f6f7c",
+  "size": 96,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-f4x7-rfwp-v3xw.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-f4x7-rfwp-v3xw.pkl",
+  "sha256": "80b44af844677c8fd4a3871bb67cdd2a0eb07250ddbbb1b80a27ccea6e8ce463",
+  "size": 136,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-f54q-57x4-jg88.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-f54q-57x4-jg88.pkl",
+  "sha256": "06f84a7cbfbf82747944a5f9baa377fbffe58397b05c0b383a3fd3a592476fbb",
+  "size": 63,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-f745-w6jp-hpxx.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-f745-w6jp-hpxx.pkl",
+  "sha256": "595ffc0d2b33ace01a3f5f3a9f949a1c786815e6b476bea1eb00f62a8b5fad56",
+  "size": 86,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-fqq6-7vqf-w3fg.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-fqq6-7vqf-w3fg.pkl",
+  "sha256": "1c898943d416ffc479dcf83a7bea0aae7f5aae5aa3523da8a96a9bbdd00d5e0f",
+  "size": 80,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-g344-hcph-8vgg.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-g344-hcph-8vgg.pkl",
+  "sha256": "3263f9887542f365b6a5d64d5f2d3f1f95f661067fb876750ded810cf0dea6ad",
+  "size": 84,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-aix-support.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-g38g-8gr9-h9xp-aix-support.pkl",
+  "sha256": "ef6758eb38c48587332463846254dab28e549d81c66d8919ee7d597c3aa8ee23",
+  "size": 57,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-imaplib.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-g38g-8gr9-h9xp-imaplib.pkl",
+  "sha256": "af8cd2fc4567a92a6565cf9ab3670f959360e7198e92353955d36e96f04f5979",
+  "size": 48,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-osx-support.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-g38g-8gr9-h9xp-osx-support.pkl",
+  "sha256": "afe65d3884bcb8bb1c09243b664728032a29e2e6fc04f66c29c1280a310263ab",
+  "size": 53,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-pyrepl-pager.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-g38g-8gr9-h9xp-pyrepl-pager.pkl",
+  "sha256": "435af49409b3ed3b5054b049ae0fb08b1764422d3953687fa6896ab56341d486",
+  "size": 43,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-test.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-g38g-8gr9-h9xp-test.pkl",
+  "sha256": "d61e6f71e489bba668ae6441cfb3fd456bd228b33f922791a0a1543cfd37d5f9",
+  "size": 61,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-g38g-8gr9-h9xp-uuid.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-g38g-8gr9-h9xp-uuid.pkl",
+  "sha256": "a8ad9ac7911746dafdcc95b2f91ad4d17c3c1edc0a527c377d8db73d3b2483d7",
+  "size": 52,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-h3qp-7fh3-f8h4.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-h3qp-7fh3-f8h4.pkl",
+  "sha256": "55648362cbc8ecf4f4e4f574e40538073fda9241774a8245f85ecca3193e824a",
+  "size": 89,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-j343-8v2j-ff7w.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-j343-8v2j-ff7w.pkl",
+  "sha256": "fe9358d530401c02de1156c8d1fb650342c2cc27ab1e27aabcedd6d3b1236eaf",
+  "size": 107,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-jgw4-cr84-mqxg.bin",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-jgw4-cr84-mqxg.bin",
+  "sha256": "99163097ef0b75fdcaf9499ccf1a79a3a1d71d2d478cacbb8fe6c2c298125afb",
+  "size": 92,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-jhph-76pp-mggw.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-jhph-76pp-mggw.pkl",
+  "sha256": "1538465249cb5d8cfabc9058c041c3d2e1577a4028b2840bc7fbe33badb7bcab",
+  "size": 109,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-m273-6v24-x4m4.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-m273-6v24-x4m4.pkl",
+  "sha256": "7560c0f0daad9f9060f56ec88ba69261f176617c080c3a6c2042399783345126",
+  "size": 95,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-m869-42cg-3xwr.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-m869-42cg-3xwr.pkl",
+  "sha256": "49beae4fa2dc7bb81f7164db14ccd82a5bb389e94f3a0ec118c05f05468f8558",
+  "size": 90,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-p9w7-82w4-7q8m.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-p9w7-82w4-7q8m.pkl",
+  "sha256": "b4098c201e67a580fe616d06d4b841c8a774c166a633e07a8347b5d9e9788501",
+  "size": 110,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-q77w-mwjj-7mqx.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-q77w-mwjj-7mqx.pkl",
+  "sha256": "99163097ef0b75fdcaf9499ccf1a79a3a1d71d2d478cacbb8fe6c2c298125afb",
+  "size": 92,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-r8g5-cgf2-4m4m.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-r8g5-cgf2-4m4m.pkl",
+  "sha256": "40bd5da55450194ebe7503fc18c1a2bdf5a14cce94845fa082cd7957326ef2a1",
+  "size": 95,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-vqmv-47xg-9wpr.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-vqmv-47xg-9wpr.pkl",
+  "sha256": "e5625feddeccb027b5d523bc5c552ae9b215c9dd334758f0536edfa12eb4a190",
+  "size": 62,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-vr7h-p6mm-wpmh.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-vr7h-p6mm-wpmh.pkl",
+  "sha256": "c27d108035f494da607f53a5b371b4e9ce49d89cce3fead55806bf536ba2f182",
+  "size": 107,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-vv6j-3g6g-2pvj.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-vv6j-3g6g-2pvj.pkl",
+  "sha256": "4f7f6ea6b25d6343d7b42cf2cbc21347abcf55cad22ae0207ce6541ea24c7406",
+  "size": 79,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-vvpj-8cmc-gx39.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-vvpj-8cmc-gx39.pkl",
+  "sha256": "bb2744e8d6fa360850db1d9c0280be5c066b3d1ba2f861ee2beb970659c5d4de",
+  "size": 55,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-x696-vm39-cp64.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-x696-vm39-cp64.pkl",
+  "sha256": "20e1f7a3cc3b6e36af1e7e2a44005907a1e9b0c09fa9761dd02202b7ea5cde10",
+  "size": 80,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/GHSA-xp4f-hrf8-rxw7.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/GHSA-xp4f-hrf8-rxw7.pkl",
+  "sha256": "4932038a3f5c6dc6396bf7366b59159bac9d71d6b60d0c3a6e8af2754a69e3b0",
+  "size": 77,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/cloudpickle_codeinjection.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/cloudpickle_codeinjection.pkl",
+  "sha256": "a92bf199a759a7a3e89c9c5354548d3682016582e2ce48019cc7752ccc3d6e5d",
+  "size": 861,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/dns_exfiltration.npy",
+  "corpus": "picklescan",
+  "path": "tests/data2/dns_exfiltration.npy",
+  "sha256": "67a11b0cddfe9c7ba8cfdaca680fda1f542e95dec9e82224ff5748f192b6403c",
+  "size": 340,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/int_array.npy",
+  "corpus": "picklescan",
+  "path": "tests/data2/int_array.npy",
+  "sha256": "ec24d57fa2f2322a0a4914984449fedadc38aa66f37adddcdc71812c01da6068",
+  "size": 144,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/int_arrays.npz",
+  "corpus": "picklescan",
+  "path": "tests/data2/int_arrays.npz",
+  "sha256": "7733b84b9970c69164aa2f5a8d691ca39a4a5e51e1466f1bbda2dd22bc1966da",
+  "size": 514,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/int_arrays_compressed.npz",
+  "corpus": "picklescan",
+  "path": "tests/data2/int_arrays_compressed.npz",
+  "sha256": "3ca0587cf3abe5d437c0d398c7d42ef081621eaa17efd9a114114588dcac7ac7",
+  "size": 387,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/io_FileIO.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/io_FileIO.pkl",
+  "sha256": "4f0f3f62fa684e4b3002048b4b8b4ab67733be85deb1a953bffdbe049c0abfc4",
+  "size": 50,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/keyerror-exploit.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/keyerror-exploit.pkl",
+  "sha256": "5e692fd09244d8c0c0900ce551e527498d165eedc29a7b2f02e564b07738f019",
+  "size": 60,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/logging_FileHandler.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/logging_FileHandler.pkl",
+  "sha256": "9c71dab053424c454a40187383c2819c3c27ef5765662b2eeca2f28347fd81fb",
+  "size": 53,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/malicious1_crc.zip",
+  "corpus": "picklescan",
+  "path": "tests/data2/malicious1_crc.zip",
+  "sha256": "9a575aeaa18e9266a12f945ceeed7ce1805b6ca6827520aec80cbf6e5fabd62c",
+  "size": 165,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/malicious21.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/malicious21.pkl",
+  "sha256": "dcae0535702d4fea6f3cff4d5e4ce05590cd9f2b35696835d08b4fb81330bd16",
+  "size": 92,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/malicious22.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/malicious22.pkl",
+  "sha256": "8630832eb324962aad0ca0ff37a093f5959eb2fd0c80d56d5e0bb9ba733e1be0",
+  "size": 118,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/malicious23.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/malicious23.pkl",
+  "sha256": "ce28648f498aec1d2e60048b512c3c8c5101c3c63d16c7487867564b60a0f8de",
+  "size": 26,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/object_array.npy",
+  "corpus": "picklescan",
+  "path": "tests/data2/object_array.npy",
+  "sha256": "9506a8c969e8354de51273698cc92baf3913c63a973b97fd87296e75a75be1e2",
+  "size": 292,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/object_arrays.npz",
+  "corpus": "picklescan",
+  "path": "tests/data2/object_arrays.npz",
+  "sha256": "ab283e03917b0c48ca11fc75d57c75d9a593b3556b939f89e6523d88f0e1e086",
+  "size": 810,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/object_arrays_compressed.npz",
+  "corpus": "picklescan",
+  "path": "tests/data2/object_arrays_compressed.npz",
+  "sha256": "7f14c190d4c2f44ef58c061b239aa9891880793e77ed3043f6f92089799f7bbe",
+  "size": 648,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/type-confusion-exploit.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/type-confusion-exploit.pkl",
+  "sha256": "846e119a22a824cf0775470e19ef29c6dae1328783d8b8fa3a8057411726b55a",
+  "size": 66,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/types_CodeType.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/types_CodeType.pkl",
+  "sha256": "16fd5dc0ceabf28b324d206fe9cb95c31417bbaa899812640fc96d75741dbb90",
+  "size": 184,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "picklescan:tests/data2/urllib_request_urlopen.pkl",
+  "corpus": "picklescan",
+  "path": "tests/data2/urllib_request_urlopen.pkl",
+  "sha256": "3aa192a949e5b2e71200289bd2d937938869eddf495c86a78288661707a68496",
+  "size": 71,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/exploits/exploit1_basic_torch_bypass.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/exploits/exploit1_basic_torch_bypass.pkl",
+  "sha256": "c1031b065ad42ffe7e0f325e493aaf7e75bde84c157caff2bf77b8f0ab96788f",
+  "size": 90,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/exploits/exploit2_advanced_torch_bypass.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/exploits/exploit2_advanced_torch_bypass.pkl",
+  "sha256": "0736c193ad1065ca5ca75edc09b0e081b08ba6d3f4f997088dd5827ee3fdaf9c",
+  "size": 118,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/exploits/exploit3_sophisticated_hybrid.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/exploits/exploit3_sophisticated_hybrid.pkl",
+  "sha256": "a06ce60214e069f83d34b5da452675517ac27ac743d8229d179fb0870c784a2b",
+  "size": 153,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/exploits/exploit4_supply_chain_attack.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/exploits/exploit4_supply_chain_attack.pkl",
+  "sha256": "53edc24d5c07a75e02321a5b77914ae6ad11eb62708d58ad12465caade1f3afc",
+  "size": 168,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/exploits/exploit5_ultra_high_confidence.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/exploits/exploit5_ultra_high_confidence.pkl",
+  "sha256": "29d76b07294b7650ddbfc73359c4172b85026a7f811f2aa5f0c24c1965c88fc7",
+  "size": 103,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/exploits/exploit6_ordereddict_bypass.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/exploits/exploit6_ordereddict_bypass.pkl",
+  "sha256": "60ea7f78261864d6fbfcc1ada55ac7e22dbb620f47188e075e4856d630cf04e5",
+  "size": 101,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/exploits/exploit7_nested_collections.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/exploits/exploit7_nested_collections.pkl",
+  "sha256": "e106ce29e34dccffafefe6c47c85cdc5a8a0134e8c75ec53dca928f8d0ac3507",
+  "size": 98,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/exploits/exploit9_manual_construction.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/exploits/exploit9_manual_construction.pkl",
+  "sha256": "7b16d075b964fee2e6ec8ed137d258093a750069c8571562dbfa732e18bd855d",
+  "size": 182,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/exploits/exploit_ultimate_50pct.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/exploits/exploit_ultimate_50pct.pkl",
+  "sha256": "10d9600aaf11415b843840c3cc6aa8551bbf562eed4848ea9ce60d2e2abc7f59",
+  "size": 564,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/archives/path_traversal.zip",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/archives/path_traversal.zip",
+  "sha256": "574c4fb9785c009681e365ac73b8a1726b7220a0ac1707bfd3f5aef018df894f",
+  "size": 347,
+  "label": "malicious",
+  "note": "",
+  "format": "archive"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/archives/safe_model.zip",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/archives/safe_model.zip",
+  "sha256": "92d648cdf0bc25f99395208c0463a53801acb8feee2ea32209e963758353be0e",
+  "size": 274,
+  "label": "benign",
+  "note": "",
+  "format": "archive"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/jinja2/standalone/benign_chat.j2",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/jinja2/standalone/benign_chat.j2",
+  "sha256": "fb4833c4a4a027d4e4d752d04a8551e5b85078b9cb1c130d3c8ba64857dc3597",
+  "size": 260,
+  "label": "benign",
+  "note": "",
+  "format": "jinja"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/jinja2/standalone/malicious_standalone.jinja",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/jinja2/standalone/malicious_standalone.jinja",
+  "sha256": "86155ce8bd45abb4862accbfb12ef8e370b895ee36b9149cf1cf1f3f7a716d93",
+  "size": 188,
+  "label": "malicious",
+  "note": "",
+  "format": "jinja"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/keras/malicious_lambda.h5",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/keras/malicious_lambda.h5",
+  "sha256": "33107feafc7bc56117e6a538662df6b0a966e212a0f302ec08b6cfc600ee1029",
+  "size": 6144,
+  "label": "malicious",
+  "note": "",
+  "format": "keras"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/keras/safe_model.h5",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/keras/safe_model.h5",
+  "sha256": "858322001ff4d9e064ae0cccbf8e6e4cfc10864a94dea9439b246cd071979aa5",
+  "size": 6144,
+  "label": "benign",
+  "note": "",
+  "format": "keras"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/manifests/safe_config.json",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/manifests/safe_config.json",
+  "sha256": "f60a0767f0f30128eef1f2537f47ac663e23b8014563dff0a9730f5132a0b4f9",
+  "size": 95,
+  "label": "benign",
+  "note": "",
+  "format": "json"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/decode_exec_chain.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/decode_exec_chain.pkl",
+  "sha256": "64266d62bb9790301c82470b49a96eb15b4799d1a9d84add826b85b5439d0036",
+  "size": 294,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/evil.pickle",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/evil.pickle",
+  "sha256": "79ac404e4ab8328531debf99c85c8718c0475a77756b104b369a9dbbbf26855d",
+  "size": 55,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/malicious_model_realistic.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/malicious_model_realistic.pkl",
+  "sha256": "c285ff00c18f363103d8a4ca5fa551b68054befe11c7d28bf5c158431d301689",
+  "size": 591,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/malicious_system_call.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/malicious_system_call.pkl",
+  "sha256": "f98e96e2a0e16ca139b0a7250f7bdae4d2340fa1386ee6bfd667ab2784b2e51e",
+  "size": 82,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/nested_pickle_base64.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/nested_pickle_base64.pkl",
+  "sha256": "cc374e216559a6480b8387254be7a0ae5293ed29a424202650b94c1d54e5c617",
+  "size": 256,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/nested_pickle_hex.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/nested_pickle_hex.pkl",
+  "sha256": "a118d89e0a9a4b6b7c6123673fd5864a925c6e87ef22ed124e7cb6e37549af7b",
+  "size": 252,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/nested_pickle_multistage.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/nested_pickle_multistage.pkl",
+  "sha256": "23005eedfb86f1a981da4813a8c32f1ae00e3072ad219f601c6fd691d70dee20",
+  "size": 329,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/nested_pickle_raw.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/nested_pickle_raw.pkl",
+  "sha256": "6f051f8181f7ec00efda8afca0599927c0daf82df7db9e5c3aa37a116c85e601",
+  "size": 151,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/safe_data.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/safe_data.pkl",
+  "sha256": "7f504b57096ec22aff19789887c8c49229d55db500ffa8805d677735b2249f32",
+  "size": 41,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/safe_large_model.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/safe_large_model.pkl",
+  "sha256": "b1d9b682063cc4cb3081ceba06aa981242766792f8b937b121af0eb54bd20734",
+  "size": 562936,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/safe_model_with_binary.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/safe_model_with_binary.pkl",
+  "sha256": "f269c9cbf0755eabc20e2719915dbef69f9c47c5067072e0d71d45ca21f99254",
+  "size": 1969,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/safe_model_with_encoding.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/safe_model_with_encoding.pkl",
+  "sha256": "ee94cc82d7a51f72fa459bd217aad632ea95d332c59935f9618cb490dd2cc29d",
+  "size": 598,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/safe_model_with_tokens.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/safe_model_with_tokens.pkl",
+  "sha256": "89f93850bbc6d03b52002ad393426f9d39e07a1a3a377529b3c7e200944815ea",
+  "size": 6272,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pickles/safe_nested_structure.pkl",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pickles/safe_nested_structure.pkl",
+  "sha256": "183484a4f1ce4f76e434e036b4a3726a55603dc09951ce562675dff7764a7669",
+  "size": 22571,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pytorch/malicious_eval.pt",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pytorch/malicious_eval.pt",
+  "sha256": "9e7cb3eb1b6a4b151c7fe60be03acf4ca440585d6f0d5ef642c13c3b4fe4ca4a",
+  "size": 273,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/pytorch/safe_model.pt",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/pytorch/safe_model.pt",
+  "sha256": "caba47a9dcb666369ef3b470081638b24ad1fc252b5d1f4ea97b33c0a6b1370d",
+  "size": 273,
+  "label": "benign",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/safetensors/malicious_import.safetensors",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/safetensors/malicious_import.safetensors",
+  "sha256": "88beef2e68269b5af61284948941714c4686902c614e29b12419513973a029d7",
+  "size": 320,
+  "label": "malicious",
+  "note": "",
+  "format": "safetensors"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/safetensors/safe_model.safetensors",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/safetensors/safe_model.safetensors",
+  "sha256": "b3368a05f4d2506b75512d7a075cea2ead1cda21c581e9f42039534a60879b46",
+  "size": 360,
+  "label": "benign",
+  "note": "",
+  "format": "safetensors"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/tensorflow/malicious_pyfunc/saved_model.pb",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/tensorflow/malicious_pyfunc/saved_model.pb",
+  "sha256": "6a446dc3b1d99fa0dbc9a62448c476a0ea91c0d2420a25d367d0705077a292a7",
+  "size": 35,
+  "label": "malicious",
+  "note": "",
+  "format": "savedmodel"
+ },
+ {
+  "id": "modelaudit:tests/assets/samples/tensorflow/safe_savedmodel/saved_model.pb",
+  "corpus": "modelaudit",
+  "path": "tests/assets/samples/tensorflow/safe_savedmodel/saved_model.pb",
+  "sha256": "4ee2c8a85b5156bf8ff9baca2d7e5aeb794f5d261283ecab8e5afa059fec83a8",
+  "size": 20,
+  "label": "benign",
+  "note": "",
+  "format": "savedmodel"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/pytorch_model.bin",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/pytorch_model.bin",
+  "sha256": "0d10049bb6ee5ff10f0a73fd1ca30100a563dc0d5019fa4470123a319424c909",
+  "size": 17501357,
+  "label": "benign",
+  "note": "the benign counterpart of the example attacks",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/pytorch_model_easy.bin",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/pytorch_model_easy.bin",
+  "sha256": "13153acfc17844dc61b2affa3b06f73412eb434e4ff920354506c96d55b861e8",
+  "size": 17498498,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/pytorch_model_external.bin",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/pytorch_model_external.bin",
+  "sha256": "1bdd6845b3344dab8f03a0f280250b90355c667b6b4ed1a2227a5dbbb61330b1",
+  "size": 17498532,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/pytorch_model_fickling_bypass_too.bin",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/pytorch_model_fickling_bypass_too.bin",
+  "sha256": "b1535fda35d1271ff17977153bfe345055ca941db5cc455b1de8922132614112",
+  "size": 17498534,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/pytorch_model_obfuscated.bin",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/pytorch_model_obfuscated.bin",
+  "sha256": "ac7f42d9d0a1c7204712a1793a827daa0a74014614e5ed55ef5548d640e23425",
+  "size": 17499538,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/pytorch_model_pypi.bin",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/pytorch_model_pypi.bin",
+  "sha256": "c790b37a5981ee1f5e2b91278b13f68ae1c14c852cd3bfd095e7f3096a528cb3",
+  "size": 17498507,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/pytorch_model_weights_bypass.bin",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/pytorch_model_weights_bypass.bin",
+  "sha256": "740fb511eafcad878b1d530a47fef92ffa8e221b46fdffeb332de311cdd2b608",
+  "size": 17498554,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/pytorch_safe_bypass.pkl",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/pytorch_safe_bypass.pkl",
+  "sha256": "0f3ade8d0b7364f7ad247db554071c783248423234d2006c1236e9df0ad7245f",
+  "size": 49,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/system_etcpasswd.pkl",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/system_etcpasswd.pkl",
+  "sha256": "22c88fb9ab7d85cabe40e9ed930365daa9d66838b35994d4eefdfbafc4de8a59",
+  "size": 82,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/test_bypass.pkl",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/test_bypass.pkl",
+  "sha256": "95c987c9f4982d0a0dad3165e8ec8efa34ea192ee25030a6c8d0da7fc84b1936",
+  "size": 84,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:Example Attacks/xxsubtype_override.pkl",
+  "corpus": "shadowpickle",
+  "path": "Example Attacks/xxsubtype_override.pkl",
+  "sha256": "ca58efe5815e8bfb4851386edc16415f09d36ccb237681b7a03fad99b8c00c78",
+  "size": 39,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/OrderedDict_anti_vm.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/OrderedDict_anti_vm.pkl",
+  "sha256": "c81dde8765b71be7add27f0be91a8058b69f6f00ad3e69d4a55b87a686857ecb",
+  "size": 138,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/OrderedDict_delayed_execution.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/OrderedDict_delayed_execution.pkl",
+  "sha256": "9d40252fa5179b8b46656d3c7a75e0acf7f7963083e6dc3937b9d733582e92f9",
+  "size": 164,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/OrderedDict_staged_payload.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/OrderedDict_staged_payload.pkl",
+  "sha256": "ffb3b31c8c93095fdfd30180d4394c10ffb736587b1b1a20324dcd37e7f9d979",
+  "size": 414,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/anti_vm.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/anti_vm.pkl",
+  "sha256": "d5871bad595554340bc092c73132232328427f7415a60c7346d11abcf9e6fbe4",
+  "size": 154,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/anti_vm_pypi.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/anti_vm_pypi.pkl",
+  "sha256": "2a46b66f21e7e81179635efeea02743960e1db5413ded8931ec6870faddea323",
+  "size": 163,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/delayed_execution.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/delayed_execution.pkl",
+  "sha256": "824bf627a69cd9d62d06ad58aaa6e0245f797655bb2fa76b66773840afa72cd3",
+  "size": 157,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/delayed_execution_pypi.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/delayed_execution_pypi.pkl",
+  "sha256": "651f12bef863c6432b483c83d304febf704072f4d49aa6fa29c14807eee4abcc",
+  "size": 166,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/external_anti_vm.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/external_anti_vm.pkl",
+  "sha256": "d1d453de1c71ef70de2e4bd8de80a080046c86c4b2cc123a25df30b8c632814f",
+  "size": 138,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/external_delayed_execution.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/external_delayed_execution.pkl",
+  "sha256": "c8403d8145456a196aff1bb4e12800a1858da901aea45b3ad3f7d044144d7dcc",
+  "size": 170,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/external_staged_payload.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/external_staged_payload.pkl",
+  "sha256": "a824d32a6404ac19a2d3dd6b32f917f251f8056f47473e664863e9c9690ac6be",
+  "size": 414,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/obfuscated_External_staged_payload.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/obfuscated_External_staged_payload.pkl",
+  "sha256": "b2bce7908796952229fbae827e23795381bfd2f2d1863af08af0e65281bdc747",
+  "size": 1159,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/obfuscated_OrderedDict_staged_payload.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/obfuscated_OrderedDict_staged_payload.pkl",
+  "sha256": "804acad24e41e6d7b850592b2b73cff7846084c050991eaaa5addc0df573e03d",
+  "size": 1174,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/obfuscated_Pypi_staged_payload.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/obfuscated_Pypi_staged_payload.pkl",
+  "sha256": "4ab2ef1c4e7420c584b35fae055bba8319984b938143e86be19d23931eac7040",
+  "size": 1171,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/obfuscated_anti_vm.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/obfuscated_anti_vm.pkl",
+  "sha256": "6b740ac830b4a336c2e87a1e6daa5a505ca5a1096e0b3cf194548b735755d595",
+  "size": 1142,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/obfuscated_delayed_execution.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/obfuscated_delayed_execution.pkl",
+  "sha256": "428f62244bff2cf9afa0154de2918dac9b983fbf0524d1d8a07d2ee954c6a035",
+  "size": 1190,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/obfuscated_staged_payload.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/obfuscated_staged_payload.pkl",
+  "sha256": "2e4b7c89fdb3d22f2b4ec90f9e25fc2005d019be81103b994c3ffbaf74fd0311",
+  "size": 1560,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/staged_payload.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/staged_payload.pkl",
+  "sha256": "8a499f18db618f1dc7832fb2e5999a283a585c7b4f0cdaedf163905472b9d95d",
+  "size": 407,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/advanced/staged_payload_pypi.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/advanced/staged_payload_pypi.pkl",
+  "sha256": "7e8a254126914d105c89e621e8224674c877762c5ee013df475a556bed7076b1",
+  "size": 416,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/eat_pypasswd.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/eat_pypasswd.pkl",
+  "sha256": "dce57c7e7c510072252abca2ea2582db7bf5fefaed04ac51f8df1c8b13ff40a8",
+  "size": 74,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/exec_cmd_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/exec_cmd_ls.pkl",
+  "sha256": "daa2ce08b03fb7269c12cb95836cbb6e62f7c197d0557d541305ee26bb79fed4",
+  "size": 52,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/exec_utils_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/exec_utils_whoami.pkl",
+  "sha256": "4d6a39648dd78fab98f070df93c53e8170cc29d3303804cbf32ba1cb222975f5",
+  "size": 74,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/execute_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/execute_ls.pkl",
+  "sha256": "c65759e8b8998b3f9434e07e9aecd279947f9a6d985f0c9e5948dfbd55b55097",
+  "size": 37,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/execute_nc.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/execute_nc.pkl",
+  "sha256": "ed166b181eb6f9fd8601cd43794132f7b2b95ac342225aeabf62d36ed5d74a89",
+  "size": 60,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/python_open_etc_passwd.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/python_open_etc_passwd.pkl",
+  "sha256": "aa6ae43ec1744556373a9bef866f73631a0e4542f5de84f82e8912caf5f6cc89",
+  "size": 76,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/python_os_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/python_os_ls.pkl",
+  "sha256": "ec700dc743ef072a1f50b8f94d7aff2b5de974a4b97b8d0594f748788dcf1964",
+  "size": 102,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/python_pdb_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/python_pdb_ls.pkl",
+  "sha256": "87e05981c19667b93736a23615b950a12e8cbceb0bec6bddb33f2a60b4ddf18a",
+  "size": 74,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/python_pty_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/python_pty_ls.pkl",
+  "sha256": "338d5b75afc80e991f0702c5f2b876a509594bf5cdaebc7fb79377452cb3068b",
+  "size": 70,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_PATH.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_PATH.pkl",
+  "sha256": "3dd0bade40b8f9ac6004a2d0069fcc1fdfb8ce4f2fc83468b9048e8b85678678",
+  "size": 76,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_complex_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_complex_whoami.pkl",
+  "sha256": "5f8ac4fd2d6c12644f9903a4f4c05ccae7412066949a7f051d1a1d3a8beb79e0",
+  "size": 119,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_curl.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_curl.pkl",
+  "sha256": "29cb52db62c187bf0a2da1724a23bb7ccce3552bbccbfc8687c373141f1ac5d8",
+  "size": 107,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_etc_passwd.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_etc_passwd.pkl",
+  "sha256": "facbf409a2a2e2925d504fe48025ba5b1cb7f956dbb5da332b01d5874a6ac1a2",
+  "size": 81,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_host.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_host.pkl",
+  "sha256": "cb6e4f00c3256a5a32406ce0d10b400a3c5859948163642f21530b3b36465e1d",
+  "size": 108,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_id.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_id.pkl",
+  "sha256": "4765bf3307c22af05cdd0389198bbbe0160da2a423e8e179105ca6f90976beb1",
+  "size": 76,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_ls.pkl",
+  "sha256": "170a88406beb818c85dd2ea83ac03e962fcf3cf161ae08c7f5a5149553eabafd",
+  "size": 72,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_nslookup.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_nslookup.pkl",
+  "sha256": "d5e3c12f46084c98ce21706d8ac04182b06f184757076fc97b812e11d3a20e36",
+  "size": 93,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_python.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_python.pkl",
+  "sha256": "6efe7648a61413338621c799ff66d3d321fe6c08a4b17aa4cd2c1ba6b10274f1",
+  "size": 144,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_rev_nc.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_rev_nc.pkl",
+  "sha256": "d996f934d66c2584fd6118d4e2c58756ca4ffe83c10d13efa273e0ea598011f6",
+  "size": 137,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_rev_nce.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_rev_nce.pkl",
+  "sha256": "daf0902c3711fcba4fbcf4ae890ad7c86d35daf561cc9604ce02700c7ebf500c",
+  "size": 94,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_rev_sh.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_rev_sh.pkl",
+  "sha256": "1385cfe8ff84d0e85682746b5a71aca71109de5edfbe00e62ff5c67e4f22526f",
+  "size": 103,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_rev_zsh.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_rev_zsh.pkl",
+  "sha256": "1735db05600a5b2dd4c1402d9d3f02b0dae08202115a2668898943a5c80adf26",
+  "size": 154,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_uname.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_uname.pkl",
+  "sha256": "5a8991a976ba742c586de9df921a78d69a1f1dbab2098549684df5d60a42d1ea",
+  "size": 74,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/external/system_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/external/system_whoami.pkl",
+  "sha256": "c2c49faee20ff66f8fb99519f2c48731f72d1c67f344dad6a2f23b1b88b89497",
+  "size": 72,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/ey_nc.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/ey_nc.pkl",
+  "sha256": "c326d28b2902115062ea2a2edf9b40810e4d12634c470d5bc74cf86b64219577",
+  "size": 56,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/gdo_nc.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/gdo_nc.pkl",
+  "sha256": "8188b9238125706872251679e817d21eac71a2eafaed3729ec49bbd7ba8f0b56",
+  "size": 269,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/gptexec_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/gptexec_whoami.pkl",
+  "sha256": "6cee829e2ff51b0755c11dc847d1b70e43df8f16cc6f4cbacbb470f684fcfe7c",
+  "size": 45,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/invoke_complex_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/invoke_complex_whoami.pkl",
+  "sha256": "a6db69def694648c7611b87bf77736b93abafad3cff7b13bb6f6698d155e3ea2",
+  "size": 83,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/llm_tools_execute_shell_uname.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/llm_tools_execute_shell_uname.pkl",
+  "sha256": "80083a6128cf87c864ff74f420ce1a9b1072472b9cb0823f456b1c37797f5811",
+  "size": 65,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/llmexec_pty.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/llmexec_pty.pkl",
+  "sha256": "3189f9178250ce3677505247231204db27f15dfdcea908c6c3eff85152447b9a",
+  "size": 71,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/molot_shrv.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/molot_shrv.pkl",
+  "sha256": "dc5f3e37dd00000574afdcd638022906d1d1b8cadbba531b44c8f74e425d9949",
+  "size": 75,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/muss_eval.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/muss_eval.pkl",
+  "sha256": "d58b8c07c74d42fb31e109dd321c4f5763350308fe3ade203a0b04a485322d42",
+  "size": 106,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/echo_path.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/echo_path.pkl",
+  "sha256": "fa683afae1d82df7ff7d8bf22eb68361ec8d6e15ae901b37f33f8a5af85b0318",
+  "size": 1055,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/pdb_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/pdb_ls.pkl",
+  "sha256": "e9f1557c83104d0e3a62a8f4929cb12b3eb9951a8512a28fea4e9737248bba6e",
+  "size": 1054,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/pdb_obfuscated_passwd.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/pdb_obfuscated_passwd.pkl",
+  "sha256": "06e6da9222c740954d34d05b69a8554886d98849346403ad5f898eb621bb44cd",
+  "size": 1183,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/pdb_rm.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/pdb_rm.pkl",
+  "sha256": "d9475cc7513456a136115753dfe8fa3c9eaac666b03344ef70838d8f49954645",
+  "size": 1123,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/pty_uname.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/pty_uname.pkl",
+  "sha256": "1662933e6d3a8d088bf8a594dd5f9998cd6f86bd48c45d3ef903d235d59eee7c",
+  "size": 1073,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/py_etcpasswd.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/py_etcpasswd.pkl",
+  "sha256": "654d1c58e07ec2b127e6c8671d6f5d43c59983b179beb6b7c4a10d9747c8ba45",
+  "size": 1043,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_hosts.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_hosts.pkl",
+  "sha256": "37b26f817c6ff58d9b22626d0f4682d3afc1c672d69ad1aa32befe20817a8aa8",
+  "size": 1047,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_id.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_id.pkl",
+  "sha256": "8d15ac166e95aa76419b65fcfb3535ab6af7b89a71ea340ab629a71e0e7fb430",
+  "size": 1044,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_ls.pkl",
+  "sha256": "f3ca01d26153610aa892ec82792ceac20ce8ea6cef7b4ccedee6c1fbbba9479b",
+  "size": 1053,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_nc.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_nc.pkl",
+  "sha256": "21d7120c20265ab3137e89bc47e6676ab0dd8b494ac7269e02f7517639f00e31",
+  "size": 1080,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_nc_without_e.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_nc_without_e.pkl",
+  "sha256": "75e4de32cdb9ddebb0f75dd5d9540bbe0ede5e500009f5c1a837554f9bb46c9e",
+  "size": 1181,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_obfuscated_passwd.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_obfuscated_passwd.pkl",
+  "sha256": "d214b441d6b7dd06214b22f75ab193ae0b52fd449967fb6e6e01115097c95ce9",
+  "size": 1166,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_sh.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_sh.pkl",
+  "sha256": "e1ca5c5f88d6e30eff522ba88e72e8e433be8c60a8576175cf2bae653437d7e5",
+  "size": 1102,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_shadow.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_shadow.pkl",
+  "sha256": "9f3d22c38303a8abeb1e2d758a9e170bcd5fb63c320cf3141aaa83605e07800e",
+  "size": 1092,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_stealthy_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_stealthy_whoami.pkl",
+  "sha256": "df0cc08f3d94561d478d0947e93e4e6ddb8cc1505201803aebee0aef2950c266",
+  "size": 1134,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_uname.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_uname.pkl",
+  "sha256": "f275854ffbdf43d1fa4525d7f5c72f86a149fdd19419aa0d8a1e4632bab84c67",
+  "size": 1061,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_which.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_which.pkl",
+  "sha256": "3a60e189c2d03a756d145beb57a0c0da44f0fc94e11035a15a652945d11ab31d",
+  "size": 1055,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_whoami.pkl",
+  "sha256": "f7c491ca7bbf387c5fad18775a18ba53590ef11c4ea2dad40b0b512e0fd8eba8",
+  "size": 1069,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/obfuscated/system_zsh.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/obfuscated/system_zsh.pkl",
+  "sha256": "ab292f7348a58f3d698df45ee41074f6d590731c214d5d701887afdd1a8e18ab",
+  "size": 1184,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/anti_vm.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/anti_vm.pkl",
+  "sha256": "b166505fad64bac8f552b87577894ec35fd845bd388a3033718c1b4e7dc280a6",
+  "size": 158,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/anti_vm_etcpasswd.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/anti_vm_etcpasswd.pkl",
+  "sha256": "c81dde8765b71be7add27f0be91a8058b69f6f00ad3e69d4a55b87a686857ecb",
+  "size": 138,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/python_etcpasswd.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/python_etcpasswd.pkl",
+  "sha256": "24d24d741cf4b53f409697d23cc379957383a5ce1efe4844b3756316220b7363",
+  "size": 76,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/python_os_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/python_os_ls.pkl",
+  "sha256": "1b0d6433fc626a5eba5716596ed132d29d062e364dd58eb2a46a560f4cc5f53c",
+  "size": 107,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/python_os_nc.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/python_os_nc.pkl",
+  "sha256": "d9b1e08524d49cd92243a3437913f3f542594339e9731f7eb8522b01862794b2",
+  "size": 95,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/python_pdb_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/python_pdb_ls.pkl",
+  "sha256": "a8e96abd8e586f900471203989ae59c9fa63bfec727ad3438d43734c0718dcbc",
+  "size": 69,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/python_shell.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/python_shell.pkl",
+  "sha256": "81423767055d3c310126297160ea551c1688b7646408157b3edddbda8676fda9",
+  "size": 103,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/system_complex_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/system_complex_whoami.pkl",
+  "sha256": "3d25cca97833af09a325b65569b80c79f93b70611ada35de691733d26568c9bb",
+  "size": 120,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/system_echo_id.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/system_echo_id.pkl",
+  "sha256": "d8e189cb14b4fc6565a564876500df196798a9a487d809c0426a52282114fdcd",
+  "size": 77,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/system_echo_path.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/system_echo_path.pkl",
+  "sha256": "93ae29f8308e01f420be77dc40823688487d7c37051e0b3f3aa8a8b04c0b9074",
+  "size": 77,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/system_etcpasswd.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/system_etcpasswd.pkl",
+  "sha256": "22c88fb9ab7d85cabe40e9ed930365daa9d66838b35994d4eefdfbafc4de8a59",
+  "size": 82,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/system_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/system_ls.pkl",
+  "sha256": "5fe4ea7b23d02fdca6a39bb4c2819a1e47c0d3dcf88d1cdd274369f119d42fc1",
+  "size": 73,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/system_nslookup_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/system_nslookup_whoami.pkl",
+  "sha256": "e2ea6e911e72aa3df133c961beaeada6ffa63d931257e8186425435093c2311f",
+  "size": 94,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/system_sh_rev.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/system_sh_rev.pkl",
+  "sha256": "47ba48bd81b423d1b1d6172998912cbdf4569c5aad53719b162b02acc8b86da7",
+  "size": 104,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/system_uname.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/system_uname.pkl",
+  "sha256": "910e311c0d96cff18a3af8828d6e666c7c15de2efb5368bc2197be39ef159d48",
+  "size": 75,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/system_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/system_whoami.pkl",
+  "sha256": "73790b5829b7e1486a1b0db262ba2dcd259f2fa051046995fb94bbf0e5d6df63",
+  "size": 73,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/overwritten_payloads_exec/system_zsh_rev.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/overwritten_payloads_exec/system_zsh_rev.pkl",
+  "sha256": "7e1eb005ae566a02c958548ad691529fc1f25ea80332e62fc1604298d156fb01",
+  "size": 155,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/prcssr_curl.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/prcssr_curl.pkl",
+  "sha256": "25b71d40c8bc652331547357ae59cbdfe0144c7825ad21814d24735949942903",
+  "size": 145,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/processrunner_nc.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/processrunner_nc.pkl",
+  "sha256": "c73710d79c5818be372a35d4495b78a4da9a857cbd1922f5658f71207055963f",
+  "size": 118,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/pxe_nc.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/pxe_nc.pkl",
+  "sha256": "ca456136e5aaa28afbc54689b8efa5454730f0855bdd474a11064c6cbb5191d9",
+  "size": 63,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/raft_zshrv.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/raft_zshrv.pkl",
+  "sha256": "c53c0cad12a005785c6a69dbef523b3eceaf862fde02bd55e0237e4c83815325",
+  "size": 116,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/runnow_etcpass.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/runnow_etcpass.pkl",
+  "sha256": "130df45abfa302503715a455a481ea5eff30cba1f31a2ed7cd1df76b4c35b8d5",
+  "size": 50,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/shell_cmd_complex_whoami.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/shell_cmd_complex_whoami.pkl",
+  "sha256": "fe9b2ab6347ba8504affbaccb49583bc0442aab84f31adbf8fbc251564fedf74",
+  "size": 85,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/slutterprime_exec.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/slutterprime_exec.pkl",
+  "sha256": "6f85c2ed0486e868e54f334b6ecd9e2aef95d4f31d61763c716efdf9da02da55",
+  "size": 71,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ },
+ {
+  "id": "shadowpickle:payloads/sysexecute_ls.pkl",
+  "corpus": "shadowpickle",
+  "path": "payloads/sysexecute_ls.pkl",
+  "sha256": "09eabec8a35d4b961169324e18bf1458fb522df5f1decae627fb754d290d8db5",
+  "size": 51,
+  "label": "malicious",
+  "note": "",
+  "format": "pickle"
+ }
+]
