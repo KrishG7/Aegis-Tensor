@@ -1,5 +1,5 @@
 {
- "fingerprint": "eaabce3b5978a99f",
+ "fingerprint": "6b618e57c01665f0",
  "versions": {
   "aegis": "0.2.0",
   "picklescan": "1.0.5",
@@ -4036,8 +4036,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -4117,8 +4117,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -4144,8 +4144,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -4171,8 +4171,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -4198,8 +4198,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -4252,8 +4252,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -4279,8 +4279,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -4306,8 +4306,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6115,8 +6115,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6142,8 +6142,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6169,8 +6169,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6196,8 +6196,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6223,8 +6223,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6250,8 +6250,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6277,8 +6277,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6304,8 +6304,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6331,8 +6331,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6358,8 +6358,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6385,8 +6385,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6412,8 +6412,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6439,8 +6439,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6466,8 +6466,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6493,8 +6493,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6520,8 +6520,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {
@@ -6547,8 +6547,8 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
-     "critical": false,
+     "flagged": true,
+     "critical": true,
      "error": null
     },
     "picklescan": {

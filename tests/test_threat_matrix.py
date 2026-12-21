@@ -259,10 +259,7 @@ def _torch_zip(path: Path, data_pkl: bytes) -> Path:
     return path
 
 
-@pytest.mark.claim("L06")
-@pytest.mark.xfail(
-    strict=True, reason="known gap L06/T51 (#90): an allowlisted callable given Python source is not flagged"
-)
+@pytest.mark.claim("C38")
 @pytest.mark.parametrize("container", ["pickle", "torch-zip"])
 def test_t51_python_source_passed_to_an_allowlisted_callable_is_flagged(tmp_path, container):
     marker = tmp_path / "pwned"
@@ -274,7 +271,7 @@ def test_t51_python_source_passed_to_an_allowlisted_callable_is_flagged(tmp_path
         path = _torch_zip(tmp_path / "pytorch_model.bin", data)
     findings = scan_pickle_file(path).findings
     assert not marker.exists()
-    assert findings
+    assert [(f.code, f.severity) for f in findings] == [("source_argument", "CRITICAL")]
 
 
 def _nested(marker: Path, encoding: str) -> bytes:
@@ -303,10 +300,13 @@ def test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged(tmp_path, encoding
 
 
 def test_t51_t52_outer_pickles_import_nothing_dangerous(tmp_path):
-    """The gap tests above fail only for the hidden payload: the outer pickles alone are clean to the scan."""
+    """The outer pickles import nothing the allowlist reports: T51 is found only from the argument of the
+    call, and the T52 gap test fails only for the hidden payload."""
     path = tmp_path / "model.pkl"
     path.write_bytes(_overwritten_module_pickle(tmp_path / "pwned"))
-    assert scan_pickle_file(path).findings == []
+    result = scan_pickle_file(path)
+    assert result.globals_seen == ["collections.OrderedDict"]
+    assert [f.code for f in result.findings] == ["source_argument"]
     path.write_bytes(pickle.dumps({"weights": [1, 2, 3], "hidden_payload": "not a pickle"}))
     assert scan_pickle_file(path).findings == []
 

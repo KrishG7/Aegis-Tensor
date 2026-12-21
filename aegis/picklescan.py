@@ -16,6 +16,7 @@ checkpoints execute code. This scanner never executes or unpickles anything. It:
 """
 
 import ast
+import functools
 import io
 import mmap
 import pickletools
@@ -202,7 +203,8 @@ class PickleFinding:
     message: str
     location: str = ""
     # Stable machine code: dangerous_import, unknown_import, unresolved_import, unresolved_callable,
-    # extension_registry, malformed_pickle, zip_tampered, no_payload, container_unreadable,
+    # source_argument, impossible_argument, extension_registry, malformed_pickle, zip_tampered,
+    # no_payload, container_unreadable,
     # archive_7z, malformed_npy, npy_object, unknown_format. See aegis/findings.py.
     code: str = "unknown_format"
 
@@ -320,6 +322,19 @@ BYTES_OPS = frozenset({"BINBYTES", "SHORT_BINBYTES", "BINBYTES8", "BYTEARRAY8"})
 # Globals whose call loads their bytes argument as another checkpoint, so the bytes are scanned too.
 EMBEDDED_LOADERS = frozenset({"torch.storage._load_from_bytes"})
 EMBEDDED_TAG = "[embedded]"
+# Shadowed callables (T51). The allowlist trusts a callable by name, but an installed package can replace
+# it: ShadowPickle's Overwritten Module attack swaps collections.OrderedDict for exec or os.system. So a
+# call to any allowed global is also checked by its arguments, for two things no checkpoint passes: a
+# string that parses as Python and imports a module or calls one the scan flags, and a string or bytes
+# where only a mapping fits. Calls to globals the scan reports are already findings, for the import.
+#
+# Callables that raise in a clean Python for any non-empty str or bytes first argument.
+MAPPING_CONSTRUCTORS = frozenset(
+    {"collections.OrderedDict", "collections.defaultdict", "builtins.dict", "__builtin__.dict"}
+)
+# Longest string argument parsed as Python, to bound the time and memory one string can cost.
+MAX_SOURCE_CHARS = 1 << 20
+PREVIEW_CHARS = 60
 
 
 @dataclass(frozen=True)
@@ -362,8 +377,83 @@ def _pop_to_mark(stack: list) -> list:
     return items[::-1]
 
 
+def _dotted(node: ast.expr) -> str:
+    """`os.path.join` for the expression os.path.join; "" for anything but names and attributes.
+
+    Iterative, so a long attribute chain cannot exhaust the recursion limit."""
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if not isinstance(node, ast.Name):
+        return ""
+    return ".".join([node.id, *reversed(parts)])
+
+
+# Cached, because a pickle can memoize one long string and pass it to many calls.
+@functools.lru_cache(maxsize=16)
+def source_action(text: str) -> str:
+    """What ``text`` does when run as Python: "imports os", "calls builtins.open", ...; or "" if it does not
+    parse as Python, or neither imports a module nor calls a global the pickle scan flags as critical.
+
+    A string that only mentions `os` or `import`, or calls something harmless such as print, is "".
+    """
+    if not text or len(text) > MAX_SOURCE_CHARS or "\x00" in text or ("import" not in text and "(" not in text):
+        return ""
+    try:
+        tree = ast.parse(text)
+    except Exception:  # SyntaxError, and on hostile input ValueError, RecursionError or MemoryError
+        return ""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            return f"imports {node.names[0].name}"
+        if isinstance(node, ast.ImportFrom):
+            return f"imports from {node.module or '.'}"
+        if isinstance(node, ast.Call) and (dotted := _dotted(node.func)):
+            module, _, name = dotted.rpartition(".")
+            if _classify(module or "builtins", name)[0] == "CRITICAL":
+                return f"calls {dotted if module else 'builtins.' + name}"
+    return ""
+
+
+def _preview(value: str | bytes | bytearray) -> str:
+    return repr(value[:PREVIEW_CHARS]) + ("..." if len(value) > PREVIEW_CHARS else "")
+
+
+def _check_arguments(func: _Global, args: object, result: PickleScanResult, where: str) -> None:
+    """Arguments an allowed callable never gets in a real checkpoint (T51)."""
+    if not isinstance(args, tuple):
+        return
+    for arg in args:
+        if isinstance(arg, str) and (action := source_action(arg)):
+            result.add(
+                "CRITICAL",
+                f"calls {func} with Python source that {action}: {_preview(arg)}. It runs only where an "
+                f"installed package has replaced {func} with code that runs it (shadowed callable)",
+                where,
+                code="source_argument",
+            )
+            return
+    first = args[0] if args else None
+    if str(func) in MAPPING_CONSTRUCTORS and isinstance(first, (str, bytes, bytearray)) and first:
+        result.add(
+            "CRITICAL",
+            f"calls {func} with {_preview(first)}, which fails in a clean Python: it does something only where "
+            f"an installed package has replaced {func}, for example with os.system (shadowed callable)",
+            where,
+            code="impossible_argument",
+        )
+
+
 def _check_call(func: object, args: object, result: PickleScanResult, where: str) -> None:
     """A call the pickle would make when loaded: REDUCE, NEWOBJ, NEWOBJ_EX or OBJ."""
+    if (
+        isinstance(func, _Global)
+        and _IMPORTABLE.match(func.module)
+        and _IMPORTABLE.match(func.name)
+        and not _classify(func.module, func.name)[0]
+    ):
+        _check_arguments(func, args, result, where)
     if isinstance(func, _Call) and isinstance(func.root, _Global):
         # Rooted at a real import, so not junk bytes read while resynchronising.
         result.add(

@@ -1,0 +1,3343 @@
+{
+  "detection_fingerprint": "6b618e57c01665f0",
+  "max_files_per_repo": 6,
+  "repos": [
+    {
+      "repo": "google-bert/bert-base-uncased",
+      "sha": "86b5e0934494bd15c9632b12f734a8a67f723594",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        },
+        {
+          "file": "coreml/fill-mask/float32_model.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+          "format": "unknown",
+          "globals": 0,
+          "findings": [
+            {
+              "code": "unknown_format",
+              "severity": "SUSPICIOUS",
+              "message": "unrecognised file format: not a pickle, PyTorch zip or tar, numpy, 7z or safetensors file"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            }
+          ]
+        }
+      ],
+      "seconds": 4.5
+    },
+    {
+      "repo": "google-bert/bert-base-cased",
+      "sha": "cd5ef92a9fb2f889e972770a36d4ed042daf221e",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "repo": "google-bert/bert-base-multilingual-cased",
+      "sha": "3f076fdb1ab68d5b2880cb87a0886f315b8146f8",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 2.2
+    },
+    {
+      "repo": "openai-community/gpt2",
+      "sha": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "repo": "openai-community/gpt2-medium",
+      "sha": "6dcaa7a952f72f9298047fd5137cd6e4f05f41da",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "repo": "distilbert/distilgpt2",
+      "sha": "2290a62682d06624634c1f46a6ad5be0f47f38aa",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        },
+        {
+          "file": "coreml/text-generation/float32_model.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+          "format": "unknown",
+          "globals": 0,
+          "findings": [
+            {
+              "code": "unknown_format",
+              "severity": "SUSPICIOUS",
+              "message": "unrecognised file format: not a pickle, PyTorch zip or tar, numpy, 7z or safetensors file"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            }
+          ]
+        }
+      ],
+      "seconds": 5.1
+    },
+    {
+      "repo": "distilbert/distilbert-base-uncased",
+      "sha": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.6
+    },
+    {
+      "repo": "distilbert/distilbert-base-uncased-finetuned-sst-2-english",
+      "sha": "714eb0fa89d2f80546fda750413ed43d93601a13",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.9
+    },
+    {
+      "repo": "FacebookAI/roberta-base",
+      "sha": "e2da8e2f811d1448a5b465c236feacd80ffbac7b",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "repo": "FacebookAI/xlm-roberta-base",
+      "sha": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.6
+    },
+    {
+      "repo": "albert/albert-base-v2",
+      "sha": "8e2f239c5f8a2c0f253781ca60135db913e5c80c",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "repo": "google-t5/t5-small",
+      "sha": "df1b051c49625cf57a3d0d8d3863ed4d13564fe4",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "repo": "google/flan-t5-small",
+      "sha": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 2.8
+    },
+    {
+      "repo": "facebook/bart-base",
+      "sha": "aadd2ab0ae0c8268c7c9693540e9904811f36177",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 2.5
+    },
+    {
+      "repo": "facebook/opt-125m",
+      "sha": "27dcfa74d334bc871f3234de431e71c6eeba5dd6",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 2.6
+    },
+    {
+      "repo": "EleutherAI/gpt-neo-125m",
+      "sha": "21def0189f5705e2521767faed922f1f15e7d7db",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        }
+      ],
+      "seconds": 2.6
+    },
+    {
+      "repo": "EleutherAI/pythia-70m",
+      "sha": "a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        }
+      ],
+      "seconds": 2.4
+    },
+    {
+      "repo": "bigscience/bloom-560m",
+      "sha": "ac2ae5fab2ce3f9f40dc79b5ca9f637430d24971",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 3.3
+    },
+    {
+      "repo": "microsoft/DialoGPT-small",
+      "sha": "49c537161a457d5256512f9d2d38a87d81ae0f0e",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 2.0
+    },
+    {
+      "repo": "microsoft/deberta-v3-base",
+      "sha": "8ccc9b6f36199bec6961081d44eb72fb3f7353f3",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 3.4
+    },
+    {
+      "repo": "google/electra-small-discriminator",
+      "sha": "fa8239aadc095e9164941d05878b98afe9b953c3",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "repo": "allenai/longformer-base-4096",
+      "sha": "301e6a42cb0d9976a6d6a26a079fef81c18aa895",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 2.7
+    },
+    {
+      "repo": "cardiffnlp/twitter-roberta-base-sentiment",
+      "sha": "daefdd1f6ae931839bce4d0f3db0a1a4265cd50f",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        }
+      ],
+      "seconds": 2.6
+    },
+    {
+      "repo": "deepset/roberta-base-squad2",
+      "sha": "adc3b06f79f797d1c575d5479d6f5efe54a9e3b4",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        }
+      ],
+      "seconds": 2.5
+    },
+    {
+      "repo": "dslim/bert-base-NER",
+      "sha": "d1a3e8f13f8c3566299d95fcfc9a8d2382a9affc",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "repo": "nlptown/bert-base-multilingual-uncased-sentiment",
+      "sha": "8f6f4e3a8f70be4b65d3a4a8762b6d781cda240d",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "repo": "sentence-transformers/all-MiniLM-L6-v2",
+      "sha": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        },
+        {
+          "file": "openvino/openvino_model.bin",
+          "format": "unknown",
+          "globals": 0,
+          "findings": [
+            {
+              "code": "unknown_format",
+              "severity": "SUSPICIOUS",
+              "message": "unrecognised file format: not a pickle, PyTorch zip or tar, numpy, 7z or safetensors file"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            }
+          ]
+        },
+        {
+          "file": "openvino/openvino_model_qint8_quantized.bin",
+          "format": "unknown",
+          "globals": 0,
+          "findings": [
+            {
+              "code": "unknown_format",
+              "severity": "SUSPICIOUS",
+              "message": "unrecognised file format: not a pickle, PyTorch zip or tar, numpy, 7z or safetensors file"
+            }
+          ]
+        }
+      ],
+      "seconds": 7.8
+    },
+    {
+      "repo": "sentence-transformers/all-mpnet-base-v2",
+      "sha": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        },
+        {
+          "file": "openvino/openvino_model.bin",
+          "format": "unknown",
+          "globals": 0,
+          "findings": [
+            {
+              "code": "unknown_format",
+              "severity": "SUSPICIOUS",
+              "message": "unrecognised file format: not a pickle, PyTorch zip or tar, numpy, 7z or safetensors file"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            }
+          ]
+        },
+        {
+          "file": "openvino/openvino_model_qint8_quantized.bin",
+          "format": "unknown",
+          "globals": 0,
+          "findings": [
+            {
+              "code": "unknown_format",
+              "severity": "SUSPICIOUS",
+              "message": "unrecognised file format: not a pickle, PyTorch zip or tar, numpy, 7z or safetensors file"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            }
+          ]
+        }
+      ],
+      "seconds": 8.0
+    },
+    {
+      "repo": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "sha": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        },
+        {
+          "file": "openvino/openvino_model.bin",
+          "format": "unknown",
+          "globals": 0,
+          "findings": [
+            {
+              "code": "unknown_format",
+              "severity": "SUSPICIOUS",
+              "message": "unrecognised file format: not a pickle, PyTorch zip or tar, numpy, 7z or safetensors file"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT4 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            }
+          ]
+        },
+        {
+          "file": "openvino/openvino_model_qint8_quantized.bin",
+          "format": "unknown",
+          "globals": 0,
+          "findings": [
+            {
+              "code": "unknown_format",
+              "severity": "SUSPICIOUS",
+              "message": "unrecognised file format: not a pickle, PyTorch zip or tar, numpy, 7z or safetensors file"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT1 resolves a global through the copyreg extension registry"
+            },
+            {
+              "code": "unresolved_import",
+              "severity": "SUSPICIOUS",
+              "message": "STACK_GLOBAL operands could not be resolved statically (obfuscated import)"
+            },
+            {
+              "code": "extension_registry",
+              "severity": "SUSPICIOUS",
+              "message": "EXT2 resolves a global through the copyreg extension registry"
+            }
+          ]
+        }
+      ],
+      "seconds": 7.6
+    },
+    {
+      "repo": "openai/clip-vit-base-patch32",
+      "sha": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        }
+      ],
+      "seconds": 2.7
+    },
+    {
+      "repo": "google/vit-base-patch16-224",
+      "sha": "3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 3.1
+    },
+    {
+      "repo": "microsoft/resnet-50",
+      "sha": "34c2154c194f829b11125337b98c8f5f9965ff19",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        }
+      ],
+      "seconds": 2.5
+    },
+    {
+      "repo": "facebook/detr-resnet-50",
+      "sha": "1d5f47bd3bdd2c4bbfa585418ffe6da5028b4c0b",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        }
+      ],
+      "seconds": 5.1
+    },
+    {
+      "repo": "timm/resnet50.a1_in1k",
+      "sha": "767268603ca0cb0bfe326fa87277f19c419566ef",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        }
+      ],
+      "seconds": 2.7
+    },
+    {
+      "repo": "openai/whisper-tiny",
+      "sha": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 2.5
+    },
+    {
+      "repo": "facebook/wav2vec2-base-960h",
+      "sha": "22aad52d435eb6dbaf354bdad9b0da84ce7d6156",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 2.7
+    },
+    {
+      "repo": "Helsinki-NLP/opus-mt-en-de",
+      "sha": "6183067f769a302e3861815543b9f312c71b0ca4",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 3,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "repo": "ProsusAI/finbert",
+      "sha": "0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "pytorch-legacy",
+          "globals": 4,
+          "findings": []
+        }
+      ],
+      "seconds": 2.7
+    },
+    {
+      "repo": "j-hartmann/emotion-english-distilroberta-base",
+      "sha": "0e1cd914e3d46199ed785853e12b57304e04178b",
+      "files": [
+        {
+          "file": "pytorch_model.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": []
+        },
+        {
+          "file": "training_args.bin",
+          "format": "zip",
+          "globals": 4,
+          "findings": [
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global transformers.training_args.TrainingArguments"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global transformers.trainer_utils.IntervalStrategy"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global transformers.trainer_utils.SchedulerType"
+            }
+          ]
+        }
+      ],
+      "seconds": 3.4
+    },
+    {
+      "repo": "Ultralytics/YOLOv8",
+      "sha": "27f858f2dc238503a66ce10248cf7ec71a3ded5d",
+      "files": [
+        {
+          "file": "yolov8l.pt",
+          "format": "zip",
+          "globals": 23,
+          "findings": [
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.tasks.DetectionModel"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Conv"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.C2f"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Bottleneck"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.SPPF"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Concat"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Detect"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.DFL"
+            }
+          ]
+        },
+        {
+          "file": "yolov8m.pt",
+          "format": "zip",
+          "globals": 23,
+          "findings": [
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.tasks.DetectionModel"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Conv"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.C2f"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Bottleneck"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.SPPF"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Concat"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Detect"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.DFL"
+            }
+          ]
+        },
+        {
+          "file": "yolov8n.pt",
+          "format": "zip",
+          "globals": 23,
+          "findings": [
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.tasks.DetectionModel"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Conv"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.C2f"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Bottleneck"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.SPPF"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Concat"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Detect"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.DFL"
+            }
+          ]
+        },
+        {
+          "file": "yolov8s.pt",
+          "format": "zip",
+          "globals": 23,
+          "findings": [
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.tasks.DetectionModel"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Conv"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.C2f"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Bottleneck"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.SPPF"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Concat"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Detect"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.DFL"
+            }
+          ]
+        },
+        {
+          "file": "yolov8x.pt",
+          "format": "zip",
+          "globals": 23,
+          "findings": [
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.tasks.DetectionModel"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Conv"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.C2f"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Bottleneck"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.SPPF"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Concat"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.Detect"
+            },
+            {
+              "code": "unknown_import",
+              "severity": "SUSPICIOUS",
+              "message": "imports unrecognised global ultralytics.nn.modules.DFL"
+            }
+          ]
+        }
+      ],
+      "seconds": 12.8
+    }
+  ]
+}
