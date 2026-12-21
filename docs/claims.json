@@ -46,7 +46,7 @@
         "safetensors_flagged": 1,
         "safetensors_models": 55,
         "mlx_flagged": 0,
-        "mlx_models": 14,
+        "mlx_models": 23,
         "gguf_flagged": 0,
         "gguf_models": 14,
         "template_flagged": 1,
@@ -145,7 +145,7 @@
     },
     {
       "id": "C31",
-      "text": "Random bytes replacing the packed weights of a GPTQ (4- or 8-bit), AWQ 4-bit, bitsandbytes 4-bit or FP8 tensor of at least 100,000 values are flagged (AEGIS-T007) by the entropy of the unpacked values."
+      "text": "Random bytes replacing the packed weights of a GPTQ (4- or 8-bit), AWQ 4-bit, bitsandbytes 4-bit, FP8 or MLX 4- or 8-bit tensor of at least 100,000 values are flagged (AEGIS-T007) by the entropy of the unpacked values. In MLX tensors, a group of values without a level-0 value (AEGIS-T009) also catches a 10% scattered payload, and in 8-bit MLX the most random 4,096-value window (AEGIS-T008) catches a 1% block."
     },
     {
       "id": "C32",
@@ -164,8 +164,8 @@
         "machine": "Apple M3 (8 cores, 16 GiB)",
         "small_gb": "0.27",
         "large_gb": "4.3",
-        "mem_small": "651",
-        "mem_large": "853",
+        "mem_small": "656",
+        "mem_large": "891",
         "w_gb": "1.61",
         "w_tensors": "587",
         "w_seconds": "1.6",
@@ -173,9 +173,9 @@
         "q7_kb": "47",
         "q72_gb": "145",
         "q72_kb": "122",
-        "speedup": "5.5",
+        "speedup": "6.0",
         "cores": "8",
-        "startup": "0.31"
+        "startup": "0.29"
       }
     },
     {
@@ -204,7 +204,7 @@
     {
       "id": "L04",
       "kind": "limit",
-      "text": "A payload covering about 10% of a packed 4-bit tensor stays under the packed-entropy threshold and is not detected, because the entropy is measured over the whole tensor. The AWQ and bitsandbytes 4-bit limits sit 0.06 and 0.08 bits above clean models; for bitsandbytes NF4 this is inherent, because its levels are chosen so that clean weights fill them evenly. GPTQ and AWQ tensors are judged only when the repo's quantize_config.json or config.json sits next to the weights and gives a calibrated width; without it, and for 2- or 3-bit GPTQ and 2- or 8-bit AWQ, the packed rule does not run. MLX quantized weights are not unpacked at all."
+      "text": "A payload covering about 10% of a packed 4-bit tensor stays under the packed-entropy threshold and is not detected, because the entropy is measured over the whole tensor. The AWQ and bitsandbytes 4-bit limits sit 0.06 and 0.08 bits above clean models; for bitsandbytes NF4 this is inherent, because its levels are chosen so that clean weights fill them evenly. GPTQ and AWQ tensors are judged only when the repo's quantize_config.json or config.json sits next to the weights and gives a calibrated width; without it, and for 2- or 3-bit GPTQ and 2- or 8-bit AWQ, the packed rule does not run. In a 4-bit MLX tensor under about 400,000 values, a 1% block of random values is caught by none of the MLX rules, and 3- and 6-bit MLX layers are not judged."
     },
     {
       "id": "L05",

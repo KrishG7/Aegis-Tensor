@@ -678,37 +678,115 @@ def test_t41_small_payload_in_packed_tensor_is_flagged(tmp_path):
     assert rules == ["AEGIS-T007"]
 
 
-def _mlx_model(tmp_path: Path, payload: float) -> Path:
-    """An MLX 4-bit layer: `weight` is U32 words of eight 4-bit values with `scales` and `biases`
-    siblings, and config.json declares `quantization`, as mlx-community repos ship them."""
+def _mlx_quantize(weights: np.ndarray, bits: int, group: int) -> np.ndarray:
+    """Levels of `weights` [rows, cols] as MLX's affine quantizer writes them: per group, the
+    larger-magnitude extreme maps exactly to level 0 and the other to about 2**bits - 1."""
+    top = 2**bits - 1
+    w = weights.reshape(weights.shape[0], -1, group)
+    w_max, w_min = w.max(axis=-1, keepdims=True), w.min(axis=-1, keepdims=True)
+    low_edge = np.abs(w_min) > np.abs(w_max)
+    scale = np.maximum((w_max - w_min) / top, 1e-7)
+    scale = np.where(low_edge, scale, -scale)
+    edge = np.where(low_edge, w_min, w_max)
+    q0 = np.round(edge / scale)
+    scale = np.where(q0 != 0, edge / np.where(q0 != 0, q0, 1), scale)
+    bias = np.where(q0 == 0, 0, edge)
+    return np.clip(np.round((w - bias) / scale), 0, top).astype(np.uint32).reshape(weights.shape)
+
+
+def _mlx_model(tmp_path: Path, payload: float, spread: bool = False, rows: int = 32, bits: int = 4) -> Path:
+    """An MLX layer quantized the way MLX does it: `weight` is U32 words of 32 / `bits` values,
+    [rows, 4096 * bits / 32], with [rows, 4096 / 64] `scales` and `biases`, and config.json declares
+    `quantization`, as mlx-community repos ship them. `payload` is the fraction of the values replaced
+    with random ones: one contiguous run, or scattered over the tensor when `spread`."""
     rng = np.random.default_rng(43)
-    values = _levels(rng, N_VALUES // 8 * 8, 7.5, 16 / 6, 15)
-    raw = bytearray(_pack_words(values, 4).tobytes())
-    n = int(len(raw) * payload)
-    raw[:n] = rng.integers(0, 256, n, dtype=np.uint8).tobytes()
-    groups = len(values) // 64
-    side = np.full(groups, 0.01, dtype=np.float16).tobytes()
-    (tmp_path / "config.json").write_text(json.dumps({"quantization": {"group_size": 64, "bits": 4}}))
+    cols, group = 4096, 64
+    values = _mlx_quantize(rng.normal(0, 0.02, (rows, cols)), bits, group).reshape(-1)
+    n = int(len(values) * payload)
+    if spread:
+        where = rng.choice(len(values), n, replace=False)
+        values[where] = rng.integers(0, 2**bits, n)
+    else:
+        values[:n] = rng.integers(0, 2**bits, n)
+    raw = _pack_words(values, bits).tobytes()
+    side = np.full(rows * cols // group, 0.01, dtype=np.float16).tobytes()
+    (tmp_path / "config.json").write_text(json.dumps({"quantization": {"group_size": group, "bits": bits}}))
     return _write_raw(
         tmp_path / "model.safetensors",
         {
-            "layer.weight": ("U32", [len(raw) // 4], bytes(raw)),
-            "layer.scales": ("F16", [groups], side),
-            "layer.biases": ("F16", [groups], side),
+            "layer.weight": ("U32", [rows, cols * bits // 32], raw),
+            "layer.scales": ("F16", [rows, cols // group], side),
+            "layer.biases": ("F16", [rows, cols // group], side),
         },
     )
 
 
+def _mlx_rules(path: Path) -> tuple[list[str], int]:
+    """(packed, window and anchor rule ids found, exit code) of an `aegis scan` of an MLX model."""
+    result = runner.invoke(app, ["scan", str(path), "--format", "json"])
+    packed = {"AEGIS-T007", "AEGIS-T008", "AEGIS-T009"}
+    found = sorted(f["rule"] for f in json.loads(result.output)["files"][0]["findings"] if f["rule"] in packed)
+    return found, result.exit_code
+
+
+@needs_core
+@pytest.mark.claim("C31")
+def test_t49_one_percent_payload_in_an_mlx_int8_weight_is_flagged_by_the_window_rule(tmp_path):
+    """One percent of a 1M-value layer: the whole-tensor entropy barely moves, one window is all payload."""
+    rules, exit_code = _mlx_rules(_mlx_model(tmp_path, payload=0.01, rows=256, bits=8))
+    assert "AEGIS-T008" in rules
+    assert exit_code == 1
+
+
+@needs_core
+@pytest.mark.claim("C31")
+def test_t49_one_percent_payload_in_an_mlx_int4_weight_is_flagged_by_the_group_anchor_rule(tmp_path):
+    """4-bit MLX has no window limit (a random window scores within 0.01 bit of a clean one), so a
+    one-percent block is found by the groups it leaves without a level-0 value."""
+    rules, exit_code = _mlx_rules(_mlx_model(tmp_path, payload=0.01, rows=256))
+    assert rules == ["AEGIS-T009"]
+    assert exit_code == 1
+
+
+@needs_core
+@pytest.mark.claim("C31")
+@pytest.mark.parametrize("bits", [4, 8])
+def test_t49_scattered_payload_in_an_mlx_weight_is_flagged_by_the_group_anchor_rule(tmp_path, bits):
+    """Ten percent of the values, scattered: no window stands out, but groups lose their level-0 anchor."""
+    rules, exit_code = _mlx_rules(_mlx_model(tmp_path, payload=0.10, spread=True, rows=256, bits=bits))
+    assert "AEGIS-T009" in rules
+    assert exit_code == 1
+
+
+@needs_core
+@pytest.mark.claim("C31")
+@pytest.mark.parametrize("bits", [4, 8])
+def test_clean_1m_value_mlx_weight_raises_no_finding(tmp_path, bits):
+    assert _mlx_rules(_mlx_model(tmp_path, payload=0.0, rows=256, bits=bits)) == ([], 0)
+
+
+@needs_core
+@pytest.mark.claim("C31")
+@pytest.mark.parametrize("bits", [4, 8])
+def test_t49_half_overwritten_mlx_quantized_weight_is_flagged(tmp_path, bits):
+    rules, exit_code = _packed_findings(_mlx_model(tmp_path, payload=0.5, bits=bits))
+    assert rules == ["AEGIS-T007"]
+    assert exit_code == 1
+
+
 @needs_core
 @pytest.mark.claim("L04")
-@pytest.mark.xfail(strict=True, reason="known gap L04/T49: MLX quantized weights are not unpacked by the packed rule")
-def test_t49_half_overwritten_mlx_quantized_weight_is_flagged(tmp_path):
-    rules, _ = _packed_findings(_mlx_model(tmp_path, payload=0.5))
-    assert rules == ["AEGIS-T007"]
+@pytest.mark.xfail(strict=True, reason="known gap L04/T49b: a 1% block in a small 4-bit MLX tensor evades every rule")
+def test_t49_one_percent_payload_in_a_small_mlx_int4_weight_is_flagged(tmp_path):
+    """131,072 values: the block covers about 20 groups, and a random group of 64 4-bit values
+    lacks a 0 only 1.6% of the time, so the anchor rule usually sees nothing."""
+    rules, _ = _mlx_rules(_mlx_model(tmp_path, payload=0.01, rows=32))
+    assert rules != []
 
 
 @needs_core
-def test_clean_mlx_quantized_weight_raises_no_finding(tmp_path):
-    """The fixture is a realistic clean layer, so the gap test above fails only for the payload."""
-    result = runner.invoke(app, ["scan", str(_mlx_model(tmp_path, payload=0.0)), "--format", "json"])
+@pytest.mark.claim("C31")
+@pytest.mark.parametrize("bits", [4, 8])
+def test_clean_mlx_quantized_weight_raises_no_finding(tmp_path, bits):
+    result = runner.invoke(app, ["scan", str(_mlx_model(tmp_path, payload=0.0, bits=bits)), "--format", "json"])
     assert json.loads(result.output)["files"][0]["findings"] == []

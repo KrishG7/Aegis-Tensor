@@ -23,6 +23,8 @@ TENSOR_RULE_SEVERITY = {
     "out_of_range": "high",
     "low_plane": "high",
     "packed_entropy": "high",
+    "packed_window_entropy": "high",
+    "mlx_group_anchor": "high",
     "pooled_entropy": "medium",
     "benford": "low",
 }

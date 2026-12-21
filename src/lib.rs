@@ -581,6 +581,12 @@ fn analyze_small_tensor_pool(
 ///    entropy of the unpacked values above the per-format limit (`packed_entropy_thresholds`,
 ///    defaults in `DEFAULT_PACKED_THRESHOLDS`), for tensors of at least 100,000 values. A tensor
 ///    named in `packed_formats` whose bytes cannot be unpacked is flagged `unreadable`.
+///    The same tensors also get two narrower rules: `packed_window_entropy`, the most random
+///    window of 4,096 values above the per-format limit (`packed_window_entropy_thresholds`),
+///    which finds a payload over a small part of a tensor; and, for MLX, `mlx_group_anchor`,
+///    more groups without a level-0 value than `mlx_group_anchor_limit`, which finds values the
+///    quantizer did not write even when scattered across the tensor. An MLX tensor whose
+///    `scales` sibling does not fit its shape is flagged `unreadable`.
 ///
 /// Benford's Law MAD is reported on every tensor, but it only flags a tensor when
 /// `benford_mad_threshold` is given. It is noisy on small tensors and is off by default.
@@ -593,7 +599,9 @@ fn analyze_small_tensor_pool(
     plane_floor = 7.5,
     exponent_f16_entropy_threshold = 7.2,
     packed_formats = None,
-    packed_entropy_thresholds = None
+    packed_entropy_thresholds = None,
+    packed_window_entropy_thresholds = None,
+    mlx_group_anchor_limit = None
 ))]
 #[allow(clippy::too_many_arguments)]
 pub fn scan_safetensors(
@@ -605,8 +613,12 @@ pub fn scan_safetensors(
     exponent_f16_entropy_threshold: f64,
     packed_formats: Option<HashMap<String, (String, u32)>>,
     packed_entropy_thresholds: Option<HashMap<String, f64>>,
+    packed_window_entropy_thresholds: Option<HashMap<String, f64>>,
+    mlx_group_anchor_limit: Option<usize>,
 ) -> PyResult<Vec<TensorScanResult>> {
     let packed_limits = packed_entropy_thresholds.unwrap_or_default();
+    let window_limits = packed_window_entropy_thresholds.unwrap_or_default();
+    let anchor_limit = mlx_group_anchor_limit.or(DEFAULT_MLX_GROUP_ANCHOR_LIMIT);
     // tensor name -> packed format and bit width, as read by Python from the repo's config.
     let mut packed_kinds: HashMap<String, PackedKind> = HashMap::new();
     for (tensor, (format, bits)) in packed_formats.unwrap_or_default() {
@@ -683,7 +695,17 @@ pub fn scan_safetensors(
             let declared = packed_kinds.get(name).copied();
             let packed_kind =
                 declared.or((dtype == Dtype::F8_E4M3).then_some(PackedKind::Fp8E4M3));
-            match packed_kind.map(|kind| packed_stats(kind, tensor_view.data())) {
+            let unpacked = packed_kind.map(|kind| {
+                // MLX groups are judged against the group size the `scales` sibling implies.
+                let group = match kind {
+                    PackedKind::MlxInt { bits } => {
+                        Some(mlx_group_of(&tensors, name, tensor_view.shape(), bits)?)
+                    }
+                    _ => None,
+                };
+                packed_stats(kind, tensor_view.data(), group)
+            });
+            match unpacked {
                 Some(Ok(stats)) => result.packed = Some(stats),
                 // The repo's config says this tensor is packed, but its bytes cannot be unpacked:
                 // flag it rather than skip the packed rule silently.
@@ -704,6 +726,26 @@ pub fn scan_safetensors(
                 .and_then(|stats| packed_entropy_reason(stats, &packed_limits))
             {
                 result.rules.push("packed_entropy".to_string());
+                result.anomaly_reasons.push(reason);
+                result.is_suspicious = true;
+            }
+            // Rule: one window of the unpacked values looks random (payload in part of the tensor).
+            if let Some(reason) = result
+                .packed
+                .as_ref()
+                .and_then(|stats| packed_window_reason(stats, &window_limits))
+            {
+                result.rules.push("packed_window_entropy".to_string());
+                result.anomaly_reasons.push(reason);
+                result.is_suspicious = true;
+            }
+            // Rule: MLX groups without the level-0 value every quantized group has.
+            if let Some(reason) = result
+                .packed
+                .as_ref()
+                .and_then(|stats| mlx_group_anchor_reason(stats, anchor_limit))
+            {
+                result.rules.push("mlx_group_anchor".to_string());
                 result.anomaly_reasons.push(reason);
                 result.is_suspicious = true;
             }
@@ -886,6 +928,10 @@ pub enum PackedKind {
     /// lanes). Its clean values run higher than GPTQ's, so it is reported and judged as its own
     /// format (docs/calibration.md, P3).
     AwqInt { bits: u32 },
+    /// MLX affine quantization: uint32 words holding 32 / `bits` integers, lowest bits first,
+    /// with `scales` and `biases` sibling tensors. Reported as its own format, because its clean
+    /// values have not been shown to match GPTQ's.
+    MlxInt { bits: u32 },
     /// bitsandbytes 4-bit: one byte holds two values, the first in the high nibble.
     Bnb4,
     /// FP8 E4M3: one value per byte, laid out as sign (1) | exponent (4) | mantissa (3).
@@ -898,15 +944,17 @@ const MIN_PACKED_VALUES: usize = 100_000;
 
 /// Default entropy limit of the unpacked values, in bits, per format. Each is the highest clean
 /// value seen in calibration plus a margin; a random payload scores about the width of the value
-/// (4 or 8 bits). See docs/calibration.md, P3. Formats not listed (2-bit GPTQ, 8-bit AWQ) were not
-/// calibrated and have no rule. `aegis/thresholds.py` holds the same table, and a test checks
-/// that the two agree.
-const DEFAULT_PACKED_THRESHOLDS: [(&str, f64); 5] = [
+/// (4 or 8 bits). See docs/calibration.md, P3. Formats not listed (2-bit GPTQ, 8-bit AWQ, 3- and
+/// 6-bit MLX) were not calibrated and have no rule. `aegis/thresholds.py` holds the same table,
+/// and a test checks that the two agree.
+const DEFAULT_PACKED_THRESHOLDS: [(&str, f64); 7] = [
     ("gptq_int4", 3.60),
     ("awq_int4", 3.97),
     ("bnb_4bit", 3.97),
     ("gptq_int8", 7.70),
     ("fp8_e4m3", 7.20),
+    ("mlx_int4", 3.92),
+    ("mlx_int8", 7.85),
 ];
 
 fn default_packed_threshold(format: &str) -> Option<f64> {
@@ -942,11 +990,113 @@ fn packed_entropy_reason(stats: &PackedStats, overrides: &HashMap<String, f64>) 
     }
 }
 
+/// Values per window of the windowed packed entropy (`max_window_entropy`). At 4 bits a window
+/// is 2 KiB of payload; a contiguous payload of two windows always fills one.
+const PACKED_WINDOW_VALUES: usize = 4096;
+
+/// Default limit of `max_window_entropy`, per format: the highest clean window in calibration
+/// plus a margin (docs/calibration.md, P3). 4-bit MLX has none: a random 4,096-value window
+/// scores 3.997 to 4.0 and the highest clean one 3.987, too close for a limit. Formats not listed
+/// are not judged by this rule. `aegis/thresholds.py` holds the same table.
+const DEFAULT_PACKED_WINDOW_THRESHOLDS: [(&str, f64); 1] = [("mlx_int8", 7.93)];
+
+/// Default most MLX groups without a level-0 value a tensor may have. MLX's quantizer maps one
+/// value of every group to 0, and no clean group of about 433 million in calibration lacked one.
+const DEFAULT_MLX_GROUP_ANCHOR_LIMIT: Option<usize> = Some(0);
+
+/// The window limits the core applies when `scan_safetensors` is given none.
+#[pyfunction]
+pub fn default_packed_window_entropy_thresholds() -> HashMap<String, f64> {
+    DEFAULT_PACKED_WINDOW_THRESHOLDS
+        .iter()
+        .map(|(name, limit)| (name.to_string(), *limit))
+        .collect()
+}
+
+/// The MLX group-anchor limit the core applies when `scan_safetensors` is given none.
+#[pyfunction]
+pub fn default_mlx_group_anchor_limit() -> Option<usize> {
+    DEFAULT_MLX_GROUP_ANCHOR_LIMIT
+}
+
+/// The reason text if one window of a packed tensor looks random (a payload over part of the
+/// tensor), otherwise None. `overrides` replaces the default limit of a format.
+fn packed_window_reason(stats: &PackedStats, overrides: &HashMap<String, f64>) -> Option<String> {
+    let limit = overrides.get(&stats.format).copied().or_else(|| {
+        DEFAULT_PACKED_WINDOW_THRESHOLDS
+            .iter()
+            .find(|(name, _)| *name == stats.format)
+            .map(|(_, limit)| *limit)
+    })?;
+    let window = stats.max_window_entropy?;
+    (stats.num_values >= MIN_PACKED_VALUES && window > limit).then(|| {
+        format!(
+            "A run of {PACKED_WINDOW_VALUES} unpacked {} values is near-uniform ({:.4} > threshold {:.4} of at most {} bits) - part of the packed weights overwritten with encrypted or compressed data",
+            stats.format, window, limit, stats.bits
+        )
+    })
+}
+
+/// The reason text if more MLX groups than `limit` have no value at level 0, otherwise None.
+fn mlx_group_anchor_reason(stats: &PackedStats, limit: Option<usize>) -> Option<String> {
+    let limit = limit?;
+    let (groups, without_zero) = (stats.groups?, stats.groups_without_zero?);
+    (without_zero > limit).then(|| {
+        format!(
+            "{without_zero} of {groups} {} quantization groups have no value at level 0 (limit {limit}) - MLX always quantizes one value of every group to 0, so these values were not written by the quantizer",
+            stats.format
+        )
+    })
+}
+
+/// The MLX group size of a packed `weight` tensor, from its shape and its `scales` sibling's:
+/// both have the same leading dimensions, and each row of `32 / bits` values per word splits into
+/// as many groups as the scales row has entries. An error if the shapes do not fit together.
+fn mlx_group_size(
+    weight_shape: &[usize],
+    scales_shape: &[usize],
+    bits: u32,
+) -> Result<usize, String> {
+    let mismatch = || {
+        format!("MLX scales shape {scales_shape:?} does not fit packed weight shape {weight_shape:?} at {bits} bits")
+    };
+    let (Some((&words, lead)), Some((&scales, scales_lead))) =
+        (weight_shape.split_last(), scales_shape.split_last())
+    else {
+        return Err(mismatch());
+    };
+    if lead != scales_lead || scales == 0 || bits == 0 || 32 % bits != 0 {
+        return Err(mismatch());
+    }
+    let values = words * (32 / bits) as usize;
+    if values == 0 || !values.is_multiple_of(scales) {
+        return Err(mismatch());
+    }
+    Ok(values / scales)
+}
+
+/// The MLX group size of packed tensor `name` in `tensors`, from its `scales` sibling.
+fn mlx_group_of(
+    tensors: &SafeTensors,
+    name: &str,
+    shape: &[usize],
+    bits: u32,
+) -> Result<usize, String> {
+    let scales = name
+        .strip_suffix(".weight")
+        .map(|module| format!("{module}.scales"))
+        .ok_or_else(|| format!("MLX packed tensor '{name}' is not a .weight tensor"))?;
+    let view = tensors
+        .tensor(&scales)
+        .map_err(|e| format!("MLX scales tensor '{scales}' cannot be read ({e})"))?;
+    mlx_group_size(shape, view.shape(), bits)
+}
+
 /// Statistics of the unpacked values of one tensor.
 #[pyclass]
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct PackedStats {
-    /// "gptq_int2", "gptq_int4", "gptq_int8", "bnb_4bit" or "fp8_e4m3".
+    /// "gptq_int2", "gptq_int4", "gptq_int8", "awq_int4", "mlx_int4", "bnb_4bit", "fp8_e4m3", ...
     #[pyo3(get)]
     pub format: String,
     /// Bits per unpacked value.
@@ -965,6 +1115,19 @@ pub struct PackedStats {
     /// Fraction of values whose bit `i` is set, for `i` in 0..bits (0 = least significant).
     #[pyo3(get)]
     pub plane_one_fractions: Vec<f64>,
+    /// Highest bias-corrected entropy of any aligned window of `PACKED_WINDOW_VALUES` values, in
+    /// bits. A payload over a small part of a tensor barely moves `value_entropy` but fills the
+    /// windows it covers. None for FP8 and for tensors shorter than one window.
+    #[pyo3(get)]
+    pub max_window_entropy: Option<f64>,
+    /// MLX only, when the group size is known: the number of quantization groups.
+    #[pyo3(get)]
+    pub groups: Option<usize>,
+    /// MLX only, when the group size is known: groups with no value at level 0. MLX maps the
+    /// larger-magnitude extreme of every group exactly to level 0, so a clean group always holds
+    /// one; random values miss it in about 1.6% of 4-bit and 78% of 8-bit groups of 64.
+    #[pyo3(get)]
+    pub groups_without_zero: Option<usize>,
 }
 
 /// The values of one GPTQ/AWQ int32 word, lowest bits first. `bits` must be 2, 4 or 8.
@@ -1004,28 +1167,38 @@ fn histogram_entropy(counts: &[u64; 256], cap: f64) -> f64 {
     corrected.min(cap)
 }
 
-/// Unpack `data` in place and summarise the values. Errors if the format cannot be unpacked
-/// or `data` is not a whole number of packed units.
-pub fn packed_stats(kind: PackedKind, data: &[u8]) -> Result<PackedStats, String> {
+/// Unpack `data` in place and summarise the values. `group` is the MLX quantization group size;
+/// with it, MLX groups without a level-0 value are counted (it is ignored for other formats).
+/// Errors if the format cannot be unpacked, `data` is not a whole number of packed units, or
+/// `group` does not divide the values.
+pub fn packed_stats(
+    kind: PackedKind,
+    data: &[u8],
+    group: Option<usize>,
+) -> Result<PackedStats, String> {
     let (format, bits, lane_caps, unit): (String, u32, Vec<f64>, usize) = match kind {
-        PackedKind::GptqInt { bits } | PackedKind::AwqInt { bits } if matches!(bits, 2 | 4 | 8) => {
+        PackedKind::GptqInt { bits }
+        | PackedKind::AwqInt { bits }
+        | PackedKind::MlxInt { bits }
+            if matches!(bits, 2 | 4 | 8) =>
+        {
+            let family = match kind {
+                PackedKind::AwqInt { .. } => "awq",
+                PackedKind::MlxInt { .. } => "mlx",
+                _ => "gptq",
+            };
             (
-                format!(
-                    "{}_int{bits}",
-                    if matches!(kind, PackedKind::AwqInt { .. }) {
-                        "awq"
-                    } else {
-                        "gptq"
-                    }
-                ),
+                format!("{family}_int{bits}"),
                 bits,
                 vec![bits as f64; (32 / bits) as usize],
                 4,
             )
         }
-        PackedKind::GptqInt { bits } | PackedKind::AwqInt { bits } => {
+        PackedKind::GptqInt { bits }
+        | PackedKind::AwqInt { bits }
+        | PackedKind::MlxInt { bits } => {
             return Err(format!(
-                "cannot unpack {bits}-bit GPTQ/AWQ words: only 2, 4 and 8 are supported"
+                "cannot unpack {bits}-bit GPTQ/AWQ/MLX words: only 2, 4 and 8 are supported"
             ))
         }
         PackedKind::Bnb4 => ("bnb_4bit".to_string(), 4, vec![4.0, 4.0], 1),
@@ -1038,11 +1211,26 @@ pub fn packed_stats(kind: PackedKind, data: &[u8]) -> Result<PackedStats, String
             unit
         ));
     }
+    // Only MLX has the level-0 anchor in every group.
+    let group = group.filter(|_| matches!(kind, PackedKind::MlxInt { .. }));
+    if let Some(size) = group {
+        let total = data.len() * 8 / bits as usize;
+        if size == 0 || !total.is_multiple_of(size) {
+            return Err(format!(
+                "{total} values do not split into MLX groups of {size}"
+            ));
+        }
+    }
 
     let mut values = [0u64; 256];
     let mut lanes = vec![[0u64; 256]; lane_caps.len()];
     let mut ones = vec![0u64; bits as usize];
     let mut count = 0u64;
+    let mut window = [0u64; 256];
+    let mut in_window = 0usize;
+    let mut max_window: Option<f64> = None;
+    let (mut in_group, mut group_has_zero) = (0usize, false);
+    let (mut groups, mut groups_without_zero) = (0usize, 0usize);
     let mut record = |lane: usize, value: u8| {
         lanes[lane][value as usize] += 1;
         values[value as usize] += 1;
@@ -1050,10 +1238,29 @@ pub fn packed_stats(kind: PackedKind, data: &[u8]) -> Result<PackedStats, String
         for (plane, set) in ones.iter_mut().enumerate() {
             *set += ((value >> plane) & 1) as u64;
         }
+        window[value as usize] += 1;
+        in_window += 1;
+        if in_window == PACKED_WINDOW_VALUES {
+            let entropy = histogram_entropy(&window, bits as f64);
+            max_window = Some(max_window.map_or(entropy, |m| m.max(entropy)));
+            window = [0u64; 256];
+            in_window = 0;
+        }
+        if let Some(size) = group {
+            group_has_zero |= value == 0;
+            in_group += 1;
+            if in_group == size {
+                groups += 1;
+                groups_without_zero += usize::from(!group_has_zero);
+                (in_group, group_has_zero) = (0, false);
+            }
+        }
     };
 
     match kind {
-        PackedKind::GptqInt { bits } | PackedKind::AwqInt { bits } => {
+        PackedKind::GptqInt { bits }
+        | PackedKind::AwqInt { bits }
+        | PackedKind::MlxInt { bits } => {
             let mask = (1u32 << bits) - 1;
             // `data.len()` is a multiple of 4 (checked above), so no bytes are left over.
             for chunk in data.as_chunks::<4>().0 {
@@ -1101,6 +1308,9 @@ pub fn packed_stats(kind: PackedKind, data: &[u8]) -> Result<PackedStats, String
                 .map(|(hist, cap)| histogram_entropy(hist, *cap))
                 .collect(),
             plane_one_fractions: field_ones.iter().map(|&c| c as f64 / n as f64).collect(),
+            max_window_entropy: None,
+            groups: None,
+            groups_without_zero: None,
         });
     }
 
@@ -1115,6 +1325,9 @@ pub fn packed_stats(kind: PackedKind, data: &[u8]) -> Result<PackedStats, String
             .map(|(hist, cap)| histogram_entropy(hist, *cap))
             .collect(),
         plane_one_fractions: ones.iter().map(|&c| c as f64 / count as f64).collect(),
+        max_window_entropy: max_window,
+        groups: group.map(|_| groups),
+        groups_without_zero: group.map(|_| groups_without_zero),
     })
 }
 
@@ -1123,22 +1336,29 @@ fn parse_packed_kind(format: &str, bits: u32) -> Result<PackedKind, String> {
     match format {
         "gptq" => Ok(PackedKind::GptqInt { bits }),
         "awq" => Ok(PackedKind::AwqInt { bits }),
+        "mlx" => Ok(PackedKind::MlxInt { bits }),
         "bnb4" | "bnb_4bit" => Ok(PackedKind::Bnb4),
         "fp8_e4m3" => Ok(PackedKind::Fp8E4M3),
         other => Err(format!(
-            "unknown packed format '{other}': use gptq, awq, bnb4 or fp8_e4m3"
+            "unknown packed format '{other}': use gptq, awq, mlx, bnb4 or fp8_e4m3"
         )),
     }
 }
 
 /// Statistics of the values packed inside one tensor's raw bytes.
 ///
-/// `format` is "gptq", "awq" (int32 words, `bits` = 2, 4 or 8), "bnb4" or "fp8_e4m3".
+/// `format` is "gptq", "awq", "mlx" (32-bit words, `bits` = 2, 4 or 8), "bnb4" or "fp8_e4m3".
+/// `group_size` is the MLX quantization group size; given, MLX groups are counted.
 #[pyfunction]
-#[pyo3(signature = (format, data, bits = 4))]
-pub fn unpack_stats(format: &str, data: &[u8], bits: u32) -> PyResult<PackedStats> {
+#[pyo3(signature = (format, data, bits = 4, group_size = None))]
+pub fn unpack_stats(
+    format: &str,
+    data: &[u8],
+    bits: u32,
+    group_size: Option<usize>,
+) -> PyResult<PackedStats> {
     let kind = parse_packed_kind(format, bits).map_err(pyo3::exceptions::PyValueError::new_err)?;
-    packed_stats(kind, data).map_err(pyo3::exceptions::PyValueError::new_err)
+    packed_stats(kind, data, group_size).map_err(pyo3::exceptions::PyValueError::new_err)
 }
 
 /// Aegis-Tensor core native extension module.
@@ -1148,6 +1368,11 @@ fn aegis_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PackedStats>()?;
     m.add_function(wrap_pyfunction!(unpack_stats, m)?)?;
     m.add_function(wrap_pyfunction!(default_packed_entropy_thresholds, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        default_packed_window_entropy_thresholds,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(default_mlx_group_anchor_limit, m)?)?;
     m.add_function(wrap_pyfunction!(scan_tensor_bytes, m)?)?;
     m.add_function(wrap_pyfunction!(scan_small_tensor_pool, m)?)?;
     m.add_function(wrap_pyfunction!(shannon_entropy_bytes, m)?)?;
@@ -1532,7 +1757,7 @@ mod tests {
             .iter()
             .flat_map(|w| w.to_le_bytes())
             .collect();
-        let stats = packed_stats(PackedKind::GptqInt { bits: 4 }, &data).unwrap();
+        let stats = packed_stats(PackedKind::GptqInt { bits: 4 }, &data, None).unwrap();
         assert_eq!(stats.num_values, 16);
         assert_eq!(stats.bits, 4);
         assert_eq!(stats.lane_entropies.len(), 8);
@@ -1561,8 +1786,8 @@ mod tests {
                 (a << 4) | b
             })
             .collect();
-        let random_stats = packed_stats(PackedKind::Bnb4, &random).unwrap();
-        let peaked_stats = packed_stats(PackedKind::Bnb4, &peaked).unwrap();
+        let random_stats = packed_stats(PackedKind::Bnb4, &random, None).unwrap();
+        let peaked_stats = packed_stats(PackedKind::Bnb4, &peaked, None).unwrap();
         assert_eq!(random_stats.num_values, 80_000);
         assert!(
             random_stats.value_entropy > 3.95,
@@ -1580,7 +1805,7 @@ mod tests {
     #[test]
     fn fp8_stats_report_sign_exponent_and_mantissa_fields() {
         let data: Vec<u8> = (0..=255u8).collect();
-        let stats = packed_stats(PackedKind::Fp8E4M3, &data).unwrap();
+        let stats = packed_stats(PackedKind::Fp8E4M3, &data, None).unwrap();
         assert_eq!(stats.num_values, 256);
         // Lanes are the fields [sign, exponent, mantissa].
         assert_eq!(stats.lane_entropies.len(), 3);
@@ -1591,10 +1816,10 @@ mod tests {
 
     #[test]
     fn packed_stats_reject_what_cannot_be_unpacked() {
-        assert!(packed_stats(PackedKind::GptqInt { bits: 3 }, &[0; 8]).is_err());
+        assert!(packed_stats(PackedKind::GptqInt { bits: 3 }, &[0; 8], None).is_err());
         // An int32 tensor whose byte length is not a whole number of words.
-        assert!(packed_stats(PackedKind::GptqInt { bits: 4 }, &[0; 7]).is_err());
-        assert!(packed_stats(PackedKind::GptqInt { bits: 4 }, &[]).is_err());
+        assert!(packed_stats(PackedKind::GptqInt { bits: 4 }, &[0; 7], None).is_err());
+        assert!(packed_stats(PackedKind::GptqInt { bits: 4 }, &[], None).is_err());
     }
 
     fn stats_with(format: &str, bits: u32, num_values: usize, value_entropy: f64) -> PackedStats {
@@ -1605,6 +1830,9 @@ mod tests {
             value_entropy,
             lane_entropies: Vec::new(),
             plane_one_fractions: Vec::new(),
+            max_window_entropy: None,
+            groups: None,
+            groups_without_zero: None,
         }
     }
 
@@ -1618,6 +1846,8 @@ mod tests {
             ("bnb_4bit", 4, 3.97),
             ("gptq_int8", 8, 7.70),
             ("fp8_e4m3", 8, 7.20),
+            ("mlx_int4", 4, 3.92),
+            ("mlx_int8", 8, 7.85),
         ] {
             assert!(
                 packed_entropy_reason(&stats_with(format, bits, 200_000, limit - 0.01), &none)
@@ -1637,12 +1867,27 @@ mod tests {
             parse_packed_kind("awq", 4),
             Ok(PackedKind::AwqInt { bits: 4 })
         );
-        let gptq = packed_stats(PackedKind::GptqInt { bits: 4 }, &data).unwrap();
-        let awq = packed_stats(PackedKind::AwqInt { bits: 4 }, &data).unwrap();
+        let gptq = packed_stats(PackedKind::GptqInt { bits: 4 }, &data, None).unwrap();
+        let awq = packed_stats(PackedKind::AwqInt { bits: 4 }, &data, None).unwrap();
         assert_eq!(awq.format, "awq_int4");
         assert_eq!(awq.num_values, gptq.num_values);
         assert_eq!(awq.value_entropy, gptq.value_entropy);
-        assert!(packed_stats(PackedKind::AwqInt { bits: 3 }, &data).is_err());
+        assert!(packed_stats(PackedKind::AwqInt { bits: 3 }, &data, None).is_err());
+    }
+
+    #[test]
+    fn mlx_words_unpack_like_gptq_but_report_their_own_format() {
+        let data: Vec<u8> = (0..64u8).collect();
+        assert_eq!(
+            parse_packed_kind("mlx", 8),
+            Ok(PackedKind::MlxInt { bits: 8 })
+        );
+        let gptq = packed_stats(PackedKind::GptqInt { bits: 4 }, &data, None).unwrap();
+        let mlx = packed_stats(PackedKind::MlxInt { bits: 4 }, &data, None).unwrap();
+        assert_eq!(mlx.format, "mlx_int4");
+        assert_eq!(mlx.num_values, gptq.num_values);
+        assert_eq!(mlx.lane_entropies, gptq.lane_entropies);
+        assert!(packed_stats(PackedKind::MlxInt { bits: 6 }, &data, None).is_err());
     }
 
     #[test]
@@ -1666,5 +1911,188 @@ mod tests {
         );
         // The override only touches its own format.
         assert!(packed_entropy_reason(&stats_with("fp8_e4m3", 8, 200_000, 7.0), &limits).is_none());
+    }
+
+    /// Little-endian 32-bit words packing `values` lowest bits first, as GPTQ and MLX store them.
+    fn pack_words(values: &[u8], bits: u32) -> Vec<u8> {
+        values
+            .chunks(32 / bits as usize)
+            .flat_map(|chunk| {
+                chunk
+                    .iter()
+                    .enumerate()
+                    .fold(0u32, |word, (lane, &v)| {
+                        word | ((v as u32) << (lane as u32 * bits))
+                    })
+                    .to_le_bytes()
+            })
+            .collect()
+    }
+
+    /// 4-bit values that look like quantized weights: a few levels around the middle, and level
+    /// 0 at the start of every group of 64 (the MLX anchor).
+    fn mlx_like_values(count: usize) -> Vec<u8> {
+        (0..count)
+            .map(|i| if i % 64 == 0 { 0 } else { 7 + (i % 3) as u8 })
+            .collect()
+    }
+
+    #[test]
+    fn packed_stats_report_the_most_random_window() {
+        let mut values = mlx_like_values(40 * PACKED_WINDOW_VALUES);
+        // One window, aligned, of uniform 4-bit values: a payload of 1/40 of the tensor.
+        let start = 17 * PACKED_WINDOW_VALUES;
+        let noise = pseudo_random_bytes(PACKED_WINDOW_VALUES, 11);
+        for (slot, byte) in values[start..start + PACKED_WINDOW_VALUES]
+            .iter_mut()
+            .zip(noise)
+        {
+            *slot = byte & 0x0F;
+        }
+        let stats = packed_stats(
+            PackedKind::GptqInt { bits: 4 },
+            &pack_words(&values, 4),
+            None,
+        )
+        .unwrap();
+        let window = stats.max_window_entropy.unwrap();
+        assert!(window > 3.9, "{window}");
+        // The whole-tensor entropy barely moves.
+        assert!(stats.value_entropy < 2.0, "{}", stats.value_entropy);
+
+        let clean = mlx_like_values(40 * PACKED_WINDOW_VALUES);
+        let clean_stats = packed_stats(
+            PackedKind::GptqInt { bits: 4 },
+            &pack_words(&clean, 4),
+            None,
+        )
+        .unwrap();
+        assert!(clean_stats.max_window_entropy.unwrap() < 2.0);
+    }
+
+    #[test]
+    fn packed_window_entropy_needs_a_full_window_and_skips_fp8() {
+        let short = mlx_like_values(PACKED_WINDOW_VALUES - 8);
+        let stats = packed_stats(
+            PackedKind::GptqInt { bits: 4 },
+            &pack_words(&short, 4),
+            None,
+        )
+        .unwrap();
+        assert_eq!(stats.max_window_entropy, None);
+        let bnb = packed_stats(PackedKind::Bnb4, &[0x78; PACKED_WINDOW_VALUES / 2], None).unwrap();
+        assert!(bnb.max_window_entropy.is_some());
+        let fp8 =
+            packed_stats(PackedKind::Fp8E4M3, &[0x38; 2 * PACKED_WINDOW_VALUES], None).unwrap();
+        assert_eq!(fp8.max_window_entropy, None);
+    }
+
+    #[test]
+    fn mlx_stats_count_the_groups_without_a_zero() {
+        let mut values = mlx_like_values(64 * 1000);
+        // Three groups lose their anchor.
+        for group in [3usize, 500, 999] {
+            values[group * 64] = 9;
+        }
+        let data = pack_words(&values, 4);
+        let stats = packed_stats(PackedKind::MlxInt { bits: 4 }, &data, Some(64)).unwrap();
+        assert_eq!(stats.groups, Some(1000));
+        assert_eq!(stats.groups_without_zero, Some(3));
+        // Without a group size, or for a format with no anchor, nothing is counted.
+        let ungrouped = packed_stats(PackedKind::MlxInt { bits: 4 }, &data, None).unwrap();
+        assert_eq!(
+            (ungrouped.groups, ungrouped.groups_without_zero),
+            (None, None)
+        );
+        let gptq = packed_stats(PackedKind::GptqInt { bits: 4 }, &data, Some(64)).unwrap();
+        assert_eq!(gptq.groups, None);
+        // A group size that does not divide the values cannot be right.
+        assert!(packed_stats(PackedKind::MlxInt { bits: 4 }, &data, Some(48)).is_err());
+        assert!(packed_stats(PackedKind::MlxInt { bits: 4 }, &data, Some(0)).is_err());
+    }
+
+    #[test]
+    fn mlx_group_size_comes_from_the_scales_shape() {
+        // 4-bit: a [256, 64] word tensor holds 256 rows of 512 values; [256, 8] scales -> groups of 64.
+        assert_eq!(mlx_group_size(&[256, 64], &[256, 8], 4), Ok(64));
+        assert_eq!(mlx_group_size(&[256, 128], &[256, 8], 8), Ok(64));
+        assert_eq!(mlx_group_size(&[4096], &[512], 4), Ok(64));
+        // Shapes that do not fit together are an error, never a guess.
+        assert!(mlx_group_size(&[256, 64], &[128, 8], 4).is_err());
+        assert!(mlx_group_size(&[256, 64], &[256, 7], 4).is_err());
+        assert!(mlx_group_size(&[256, 64], &[256, 8, 1], 4).is_err());
+        assert!(mlx_group_size(&[256, 64], &[256, 0], 4).is_err());
+        assert!(mlx_group_size(&[], &[], 4).is_err());
+    }
+
+    fn windowed(format: &str, window: f64) -> PackedStats {
+        PackedStats {
+            max_window_entropy: Some(window),
+            ..stats_with(format, 4, 200_000, 3.0)
+        }
+    }
+
+    #[test]
+    fn packed_window_rule_fires_only_above_a_format_limit() {
+        let mut limits = HashMap::new();
+        limits.insert("mlx_int4".to_string(), 3.95);
+        assert!(packed_window_reason(&windowed("mlx_int4", 3.94), &limits).is_none());
+        let reason = packed_window_reason(&windowed("mlx_int4", 3.99), &limits).unwrap();
+        assert!(
+            reason.contains("3.9900") && reason.contains("3.9500") && reason.contains("mlx_int4")
+        );
+        // No limit for the format (given or default): not judged.
+        assert!(packed_window_reason(&windowed("gptq_int2", 2.0), &limits).is_none());
+        assert!(packed_window_reason(&stats_with("mlx_int4", 4, 200_000, 4.0), &limits).is_none());
+        // The window rule judges tensors of the same size as the whole-tensor rule.
+        let small = PackedStats {
+            num_values: MIN_PACKED_VALUES - 1,
+            ..windowed("mlx_int4", 4.0)
+        };
+        assert!(packed_window_reason(&small, &limits).is_none());
+    }
+
+    #[test]
+    fn packed_window_rule_has_a_default_limit_for_mlx_int8_only() {
+        let none = HashMap::new();
+        let int8 = |window| PackedStats {
+            max_window_entropy: Some(window),
+            ..stats_with("mlx_int8", 8, 200_000, 7.0)
+        };
+        assert!(packed_window_reason(&int8(7.92), &none).is_none());
+        assert!(packed_window_reason(&int8(7.94), &none).is_some());
+        // A random 4-bit window scores within 0.01 bit of the most random clean one, so 4-bit
+        // MLX has no window limit and is left to the group-anchor rule.
+        assert!(packed_window_reason(&windowed("mlx_int4", 4.0), &none).is_none());
+        assert_eq!(
+            default_packed_window_entropy_thresholds(),
+            HashMap::from([("mlx_int8".to_string(), 7.93)])
+        );
+    }
+
+    #[test]
+    fn mlx_group_anchor_rule_is_on_by_default_with_a_limit_of_zero() {
+        assert_eq!(default_mlx_group_anchor_limit(), Some(0));
+    }
+
+    fn anchored(without_zero: usize) -> PackedStats {
+        PackedStats {
+            groups: Some(10_000),
+            groups_without_zero: Some(without_zero),
+            ..stats_with("mlx_int4", 4, 640_000, 3.7)
+        }
+    }
+
+    #[test]
+    fn mlx_group_anchor_rule_counts_groups_over_the_limit() {
+        assert!(mlx_group_anchor_reason(&anchored(0), Some(0)).is_none());
+        let reason = mlx_group_anchor_reason(&anchored(3), Some(0)).unwrap();
+        assert!(reason.contains("3 of 10000") && reason.contains("mlx_int4"));
+        assert!(mlx_group_anchor_reason(&anchored(3), Some(3)).is_none());
+        // No limit: the rule is off. No groups counted: nothing to judge.
+        assert!(mlx_group_anchor_reason(&anchored(3), None).is_none());
+        assert!(
+            mlx_group_anchor_reason(&stats_with("mlx_int4", 4, 640_000, 3.7), Some(0)).is_none()
+        );
     }
 }

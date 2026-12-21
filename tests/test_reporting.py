@@ -83,6 +83,8 @@ def test_every_scanner_code_maps_to_exactly_one_rule():
         "out_of_range",
         "low_plane",
         "packed_entropy",
+        "packed_window_entropy",
+        "mlx_group_anchor",
         "benford",
         "unreadable",
         # Header channels (FormatFinding.channel)
