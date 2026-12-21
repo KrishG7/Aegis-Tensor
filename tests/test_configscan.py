@@ -275,6 +275,37 @@ def test_a_gzipped_archive_past_the_unpack_limit_is_reported(tmp_path, monkeypat
     assert "decompression_limit" in codes
 
 
+def test_a_tar_split_across_concatenated_gzip_members_is_read_whole(tmp_path):
+    """tarfile reads concatenated gzip members as one stream, so a config in the second member counts."""
+    plain = _nemo(tmp_path / "plain.nemo", "_target_: os.system\n").read_bytes()
+    path = tmp_path / "model.nemo"
+    path.write_bytes(gzip.compress(plain[:512]) + gzip.compress(plain[512:]))
+    assert [f.code for f in _findings(path)[0]] == ["instantiate_dangerous_target"]
+
+
+@pytest.mark.parametrize("damage", ["header", "stream"])
+def test_a_damaged_gzip_is_reported(tmp_path, damage):
+    data = gzip.compress(_nemo(tmp_path / "plain.nemo", BENIGN_NEMO).read_bytes())
+    path = tmp_path / "model.nemo"
+    if damage == "header":
+        path.write_bytes(b"\x1f\x8b" + b"\xff" * 64)
+        assert "unknown_format" in [f.code for f in scan_pickle_file(path).findings]
+    else:
+        path.write_bytes(data[:200] + bytes(b ^ 0x55 for b in data[200:400]) + data[400:])
+        assert "container_unreadable" in [f.code for f in scan_pickle_file(path).findings]
+
+
+def test_a_json_config_over_the_size_limit_is_searched_as_text(tmp_path, monkeypatch):
+    import aegis.configscan as configscan
+
+    monkeypatch.setattr(configscan, "MAX_JSON_BYTES", 32)
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"note": "x" * 64, "_target_": "nemo.core.Model"}))
+    codes = [f.code for f in scan_pickle_file(path).findings]
+    assert "instantiate_unresolved" in codes
+    assert "unknown_format" in codes
+
+
 # --- Reporting -------------------------------------------------------------------------------------
 
 
