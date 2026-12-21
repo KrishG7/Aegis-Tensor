@@ -36,6 +36,8 @@ MAX_TENSOR_NAME_BYTES = 256
 MAX_SOURCE_CHECKED_VALUES = 4096
 _BASE64 = re.compile(r"[A-Za-z0-9+/]+={0,2}|[A-Za-z0-9_-]+={0,2}")
 _HEX = re.compile(r"(?:[0-9A-Fa-f]{2})+")
+# Findings on __metadata__, which `aegis disarm --strip-metadata` treats.
+_METADATA_CHANNELS = frozenset({"metadata", "metadata_source", "metadata_source_unverified", "secret"})
 
 
 @dataclass
@@ -45,6 +47,7 @@ class FormatFinding:
     where: str  # pinpoints the key, tensor or byte count
     message: str
     treatment: str  # sanitize (strip metadata or rewrite header) | quarantine
+    key: str | None = None  # the __metadata__ key of a finding on one value; None for anything else
 
 
 @dataclass
@@ -104,10 +107,47 @@ def _metadata_source(value: str) -> str:
         text = reading if isinstance(reading, str) else _source_text(reading)
         if not text:
             continue
-        code, detail = source_check(text)
+        code, detail = source_check(text, dangerous_only=True)
         if code:
             return f"{how}Python source that {detail}: {_preview(text)}"
     return ""
+
+
+def _metadata_scan(metadata: dict) -> FormatScanResult:
+    raw = json.dumps({"__metadata__": metadata}, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return scan_safetensors_header_bytes(raw, len(raw))
+
+
+def strip_flagged_metadata(metadata: dict) -> tuple[dict, list[str]]:
+    """``metadata`` without the values the header scan flags, and the keys removed (sorted).
+
+    A value is removed when it is flagged itself: over the size limit, Python source that does something
+    dangerous, or a credential. Every other key is kept. If the rest is still over the total limit, the
+    largest values go first until it fits, never the `format` tag that loaders read; values that were not
+    read for source (past MAX_SOURCE_CHECKED_VALUES) are read once it fits, and removed if flagged.
+    Raises ValueError if the result would still be flagged, which the steps above rule out.
+    """
+    kept = dict(metadata)
+    removed: list[str] = []
+
+    def drop_flagged() -> None:
+        for finding in _metadata_scan(kept).findings:
+            if finding.key is not None and finding.key in kept:
+                del kept[finding.key]
+                removed.append(finding.key)
+
+    drop_flagged()
+    total = sum(len(str(value).encode("utf-8")) for value in kept.values())
+    by_size = sorted((k for k in kept if k != "format"), key=lambda k: (-len(str(kept[k]).encode("utf-8")), k))
+    for key in by_size:
+        if total <= MAX_METADATA_TOTAL_BYTES and len(set(map(str, kept.values()))) <= MAX_SOURCE_CHECKED_VALUES:
+            break
+        total -= len(str(kept.pop(key)).encode("utf-8"))
+        removed.append(key)
+    drop_flagged()
+    if any(f.channel in _METADATA_CHANNELS for f in _metadata_scan(kept).findings):
+        raise ValueError("metadata is still flagged after the flagged values were removed")
+    return kept, sorted(removed)
 
 
 def scan_safetensors_header_bytes(raw: bytes, header_len: int, label: str = "") -> FormatScanResult:
@@ -131,6 +171,7 @@ def scan_safetensors_header_bytes(raw: bytes, header_len: int, label: str = "") 
                     f"__metadata__['{key}']",
                     f"metadata value is {size} bytes (limit {MAX_METADATA_VALUE_BYTES}) - possible hidden payload",
                     "sanitize",
+                    key,
                 )
             )
             continue
@@ -148,6 +189,7 @@ def scan_safetensors_header_bytes(raw: bytes, header_len: int, label: str = "") 
                     f"__metadata__['{key}']",
                     f"metadata value {action}. Loading the file never runs it; a script that evals the value would",
                     "sanitize",
+                    key,
                 )
             )
     if unread:
@@ -181,6 +223,7 @@ def scan_safetensors_header_bytes(raw: bytes, header_len: int, label: str = "") 
                     f"__metadata__['{key}']",
                     f"{kind} in metadata ({masked}) - leaked credential; tell the owner privately and have it revoked",
                     "sanitize",
+                    key,
                 )
             )
 

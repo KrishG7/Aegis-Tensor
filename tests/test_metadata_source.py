@@ -286,3 +286,174 @@ def test_finding_names_the_key_and_the_cli_verdict_is_suspicious(tmp_path, marke
     assert "AEGIS-H009" in {f["rule"] for f in entry["findings"]}
     assert entry["verdict"]["level"] == "suspicious"
     assert entry["verdict"]["disclosure"] == "platform"
+
+
+# --- Only source that does something dangerous is a finding ------------------------------------
+# Metadata is written by Python tooling, and a usage snippet in it imports the libraries it needs.
+# Source is a finding only when it imports a module the pickle scan treats as dangerous, calls or passes a
+# global it reports as critical (through any alias), or reaches into the interpreter or the namespace of
+# the script that evals it. (A shadowed pickle callable is stricter: there any import is a finding, T51.)
+
+
+@pytest.mark.claim("C39")
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import torch",
+        "import torch\nmodel = torch.nn.Linear(4, 4)",
+        "from transformers import AutoModel\nmodel = AutoModel.from_pretrained('gpt2')",
+        "import numpy as np\nx = np.zeros(3)",
+        "import json; json.loads('{}')",
+        "from diffusers import DiffusionPipeline",
+        "from safetensors.torch import load_file\nweights = load_file('model.safetensors')",
+        "from . import config",
+        "import builtins",
+        "open_mode = 'rb'",
+        "input",
+    ],
+)
+def test_source_that_does_nothing_dangerous_is_not_flagged(tmp_path, code):
+    _, result = _header(tmp_path, {"usage": code})
+    assert _source_findings(result) == []
+
+
+@pytest.mark.claim("C39")
+@pytest.mark.parametrize(
+    ("template", "action"),
+    [
+        ("import torch\nimport os\nos.system('touch {m}')", "imports os"),
+        ("import json, subprocess", "imports subprocess"),
+        ("import os.path", "imports os.path"),
+        ("import torch.hub", "imports torch.hub"),
+        ("from torch import hub\nhub.load('a/b', 'c')", "imports torch.hub"),
+        ("from builtins import exec as run\nrun('pass')", "imports builtins.exec"),
+        ("from os import *", "imports os.*"),
+        ("import torch\ntorch.load('{m}')", "calls torch.load"),
+        ("import torch as t\nt.hub.load('a/b', 'c')", "calls torch.hub.load"),
+        ("import numpy as np\nnp.load('{m}', allow_pickle=True)", "calls numpy.load"),
+        ("import builtins as b\nb.exec('pass')", "calls builtins.exec"),
+        ("run = eval\nrun('1')", "calls builtins.eval"),
+        ("load = torch.load\nload('{m}')", "calls torch.load"),
+        ("list(map(exec, ['pass']))", "passes builtins.exec"),
+        ("sorted(['{m}'], key=os.remove)", "passes os.remove"),
+        ("().__class__.__base__.__subclasses__()", "uses __subclasses__"),
+        ("[c for c in object.__subclasses__()]", "uses __subclasses__"),
+        ("f.__globals__['os'].system('touch {m}')", "uses __globals__"),
+        ("__builtins__['exec']('pass')", "uses __builtins__"),
+        ("globals()['os'].system('touch {m}')", "calls builtins.globals"),
+        ("vars()['__import__']('os')", "calls builtins.vars"),
+    ],
+)
+def test_source_that_does_something_dangerous_is_flagged(tmp_path, marker, template, action):
+    _, result = _header(tmp_path, {"usage": template.format(m=marker)})
+    findings = _source_findings(result)
+    assert len(findings) == 1
+    assert f"Python source that {action}" in findings[0].message
+
+
+def test_a_shadowed_pickle_callable_still_flags_any_import():
+    """The pickle check stays strict: no checkpoint hands an allowed callable source at all (T51)."""
+    from aegis.picklescan import source_check
+
+    assert source_check("import torch") == ("source_argument", "imports torch")
+    assert source_check("import torch", dangerous_only=True) == ("", "")
+
+
+# --- disarm --strip-metadata removes only what the scan flags ----------------------------------
+
+_SECRET = "hf_" + "a1B2c3D4e5" * 4
+
+
+def _metadata_of(path) -> dict:
+    from safetensors import safe_open
+
+    with safe_open(str(path), framework="numpy") as handle:
+        return handle.metadata() or {}
+
+
+def _strip(tmp_path, metadata: dict):
+    from aegis.disarm import disarm_file
+
+    path, _ = _header(tmp_path, metadata)
+    cleaned = tmp_path / "stripped.safetensors"
+    report = disarm_file(path, cleaned, low_bits=8, strip_metadata=True)
+    return cleaned, report
+
+
+@pytest.mark.claim("C39")
+def test_strip_metadata_removes_only_flagged_values_and_keeps_every_other_key(tmp_path, marker):
+    kept = {"format": "pt", "usage": "import torch\nmodel = torch.nn.Linear(4, 4)", **_MODELSPEC}
+    flagged = {
+        "post_load": f"import os; os.system('touch {marker}')",
+        "note": "A" * (MAX_METADATA_VALUE_BYTES + 1),
+        "upload_token": _SECRET,
+    }
+    cleaned, report = _strip(tmp_path, {**kept, **flagged})
+    assert _metadata_of(cleaned) == kept
+    assert report.metadata_removed == sorted(flagged)
+    assert not scan_safetensors_header(cleaned).is_suspicious
+
+
+def test_strip_metadata_keeps_metadata_with_no_findings_whole(tmp_path):
+    cleaned, report = _strip(tmp_path, _KOHYA)
+    assert _metadata_of(cleaned) == _KOHYA
+    assert report.metadata_removed == []
+
+
+def test_strip_metadata_over_the_total_limit_removes_the_largest_values_and_keeps_the_format_tag(tmp_path):
+    """No single value is flagged, so the largest go first until the metadata fits; the format tag stays."""
+    size = MAX_METADATA_VALUE_BYTES - 24
+    metadata = {"format": "pt"} | {f"k{i}": chr(65 + i) * (size - i) for i in range(6)}
+    assert sum(len(v) for v in metadata.values()) > formatscan.MAX_METADATA_TOTAL_BYTES
+    cleaned, report = _strip(tmp_path, metadata)
+    assert report.metadata_removed == ["k0", "k1"]
+    assert set(_metadata_of(cleaned)) == {"format", "k2", "k3", "k4", "k5"}
+    assert not scan_safetensors_header(cleaned).is_suspicious
+
+
+def test_strip_metadata_reads_every_value_it_keeps(tmp_path, marker):
+    """Values past the check limit were not read; once the metadata is cut to size they are, and source in
+    them is removed too, so the copy never keeps a value the scan did not read."""
+    metadata = {f"k{i:05}": f"{i}" for i in range(MAX_SOURCE_CHECKED_VALUES)}
+    metadata["late"] = f"import os; os.system('touch {marker}')"
+    cleaned, report = _strip(tmp_path, metadata)
+    assert "late" in report.metadata_removed
+    assert "late" not in _metadata_of(cleaned)
+    assert not scan_safetensors_header(cleaned).is_suspicious
+
+
+def test_strip_metadata_drops_the_block_when_every_value_is_flagged(tmp_path, marker):
+    cleaned, report = _strip(tmp_path, {"run": f"exec('touch {marker}')"})
+    assert _metadata_of(cleaned) == {}
+    assert report.metadata_removed == ["run"]
+
+
+def test_cli_lists_the_metadata_values_it_removed(tmp_path, marker):
+    path, _ = _header(tmp_path, {"format": "pt", "post_load": f"import os; os.system('touch {marker}')"})
+    out = tmp_path / "out.safetensors"
+    cli = runner.invoke(app, ["disarm", str(path), str(out), "--strip-metadata"])
+    assert cli.exit_code == 0, cli.output
+    assert "Removed 1 metadata value" in cli.output
+    assert "post_load" in cli.output
+    assert _metadata_of(out) == {"format": "pt"}
+
+
+def test_strip_metadata_removes_a_metadata_block_that_is_not_an_object(tmp_path):
+    """The library writes a string-to-string object; anything else is not metadata and is removed whole."""
+    import struct
+
+    from aegis.disarm import disarm_file
+
+    weights = _weights().tobytes()
+    header = {
+        "__metadata__": ["import os"],
+        "w": {"dtype": "F32", "shape": [1 << 12], "data_offsets": [0, len(weights)]},
+    }
+    blob = json.dumps(header).encode()
+    blob += b" " * ((-len(blob)) % 8)
+    path = tmp_path / "list.safetensors"
+    path.write_bytes(struct.pack("<Q", len(blob)) + blob + weights)
+    cleaned = tmp_path / "stripped.safetensors"
+    report = disarm_file(path, cleaned, low_bits=8, strip_metadata=True)
+    assert report.metadata_removed == ["__metadata__"]
+    assert _metadata_of(cleaned) == {}
