@@ -16,13 +16,17 @@ checkpoints execute code. This scanner never executes or unpickles anything. It:
 """
 
 import ast
-import functools
+import bz2
+import codecs
+import encodings.aliases
 import io
 import mmap
 import pickletools
 import re
 import struct
 import tarfile
+import tokenize
+import unicodedata
 import zipfile
 import zlib
 from collections.abc import Iterator
@@ -218,6 +222,10 @@ class PickleScanResult:
     # When a list, every pickle stream found is copied here as (location, bytes), for the
     # optional engines in aegis/engines.py. None (the default) keeps nothing.
     streams: list[tuple[str, bytes]] | None = field(default=None, repr=False, compare=False)
+    # Per scan: source checks already made (a memoized string can be passed to many calls), and the bytes
+    # produced by computing codec and conversion calls (T51).
+    source_checks: dict = field(default_factory=dict, repr=False, compare=False)
+    folded_bytes: int = field(default=0, repr=False, compare=False)
 
     @property
     def is_suspicious(self) -> bool:
@@ -323,18 +331,39 @@ BYTES_OPS = frozenset({"BINBYTES", "SHORT_BINBYTES", "BINBYTES8", "BYTEARRAY8"})
 EMBEDDED_LOADERS = frozenset({"torch.storage._load_from_bytes"})
 EMBEDDED_TAG = "[embedded]"
 # Shadowed callables (T51). The allowlist trusts a callable by name, but an installed package can replace
-# it: ShadowPickle's Overwritten Module attack swaps collections.OrderedDict for exec or os.system. So a
-# call to any allowed global is also checked by its arguments, for two things no checkpoint passes: a
-# string that parses as Python and imports a module or calls one the scan flags, and a string or bytes
-# where only a mapping fits. Calls to globals the scan reports are already findings, for the import.
+# it: ShadowPickle's Overwritten Module attack swaps collections.OrderedDict for exec or os.system. A
+# replaced class runs code wherever the pickle hands it a value: as a call argument, as BUILD state
+# (__setstate__) and as items added to it (SETITEM, SETITEMS, APPEND, APPENDS, ADDITEMS). Every such
+# value is checked, including strings inside tuples, lists and dicts, bytes decoded as exec() would
+# decode them, and strings the pickle builds with an allowed codec or conversion, which the scan
+# computes itself. Calls to globals the scan reports are already findings, for the import.
 #
 # Callables that raise in a clean Python for any non-empty str or bytes first argument.
 MAPPING_CONSTRUCTORS = frozenset(
     {"collections.OrderedDict", "collections.defaultdict", "builtins.dict", "__builtin__.dict"}
 )
-# Longest string argument parsed as Python, to bound the time and memory one string can cost.
-MAX_SOURCE_CHARS = 1 << 20
+# Longest text parsed as Python. Parsing costs about 0.3 to 0.6 s and 200 to 300 MiB of memory per MiB, so
+# longer text that names an import or a flagged global is reported as unverified, never passed unread.
+MAX_PARSE_CHARS = 1 << 20
+# Most bytes one computed codec or conversion call may produce, and all such calls in one scan.
+MAX_FOLD_BYTES = 16 << 20
+MAX_FOLD_TOTAL = 256 << 20
+# Most strings kept per list, dict or set, and most values checked per sink.
+MAX_CONTAINER_ITEMS = 1 << 20
+MAX_CHECKED_VALUES = 1 << 21
 PREVIEW_CHARS = 60
+# Codecs whose result the scan computes. Any other codec name makes the result unverified.
+FOLD_CODECS = frozenset(
+    {
+        "latin_1", "utf_8", "utf_8_sig", "ascii", "cp1252", "utf_7",
+        "utf_16", "utf_16_le", "utf_16_be", "utf_32", "utf_32_le", "utf_32_be",
+        "rot_13", "base64_codec", "hex_codec", "zlib_codec", "bz2_codec",
+        "unicode_escape", "raw_unicode_escape", "quopri_codec", "uu_codec",
+    }
+)  # fmt: skip
+FOLD_ERRORS = frozenset(
+    {"strict", "ignore", "replace", "surrogateescape", "surrogatepass", "backslashreplace", "xmlcharrefreplace"}
+)
 
 
 @dataclass(frozen=True)
@@ -353,6 +382,8 @@ class _Call:
     """The value a call returns; only its callable is kept, to name the chain."""
 
     func: object
+    # A string or bytes value built at runtime from values the scan cannot read (T51).
+    opaque: bool = False
 
     def __str__(self) -> str:
         return f"{self.func if isinstance(self.func, (_Global, _Call)) else 'an unresolved callable'}(...)"
@@ -360,6 +391,27 @@ class _Call:
     @property
     def root(self) -> object:
         return self.func.root if isinstance(self.func, _Call) else self.func
+
+
+class _Container:
+    """A list, dict or set the pickle builds with opcodes; only the values that could carry source are kept."""
+
+    __slots__ = ("items", "truncated")
+
+    def __init__(self, items: list | None = None):
+        self.items: list = []
+        self.truncated = False
+        self.add(items or [])
+
+    def add(self, values: list) -> None:
+        for value in values:
+            if isinstance(value, (str, bytes, bytearray, tuple, _Container)) or (
+                isinstance(value, _Call) and value.opaque
+            ):
+                if len(self.items) >= MAX_CONTAINER_ITEMS:
+                    self.truncated = True
+                    return
+                self.items.append(value)
 
 
 def _pop(stack: list) -> object:
@@ -390,16 +442,29 @@ def _dotted(node: ast.expr) -> str:
     return ".".join([node.id, *reversed(parts)])
 
 
-# Cached, because a pickle can memoize one long string and pass it to many calls.
-@functools.lru_cache(maxsize=16)
-def source_action(text: str) -> str:
-    """What ``text`` does when run as Python: "imports os", "calls builtins.open", ...; or "" if it does not
-    parse as Python, or neither imports a module nor calls a global the pickle scan flags as critical.
+# Every name the parse-based check can act on: `import`, and the first name of every global it flags.
+_TRIGGERS = frozenset(
+    {"import", *DANGEROUS_MODULES, *DANGEROUS_BUILTINS}
+    | {name.split(".")[0] for name in (*DANGEROUS_GLOBALS, *DANGEROUS_MODULE_PREFIXES)}
+)
+_NOT_IDENTIFIER = {c: " " for c in range(128) if not (chr(c).isalnum() or chr(c) == "_")}
 
-    A string that only mentions `os` or `import`, or calls something harmless such as print, is "".
+
+def _trigger_names(text: str) -> list[str]:
+    """The trigger names that appear in ``text`` as whole names, as Python would read them.
+
+    The gate before parsing. It reads the whole text in one pass at C speed (about 10 ms per MiB) and is
+    exact in one direction: text without a trigger name cannot import or call anything the parse-based
+    check flags. Python reads non-ASCII names in NFKC form (full-width `os` is `os`), so the text is normalised first.
     """
-    if not text or len(text) > MAX_SOURCE_CHARS or "\x00" in text or ("import" not in text and "(" not in text):
-        return ""
+    if not text.isascii():
+        text = unicodedata.normalize("NFKC", text)
+    return sorted(_TRIGGERS.intersection(text.translate(_NOT_IDENTIFIER).split()))
+
+
+def _parsed_action(text: str) -> str:
+    """What ``text`` does when run as Python, from its syntax tree: "imports os", "calls builtins.open";
+    "" if it does not parse, or neither imports a module nor calls a global the pickle scan flags."""
     try:
         tree = ast.parse(text)
     except Exception:  # SyntaxError, and on hostile input ValueError, RecursionError or MemoryError
@@ -416,24 +481,112 @@ def source_action(text: str) -> str:
     return ""
 
 
+def source_check(text: str) -> tuple[str, str]:
+    """("source_argument", what the source does), ("source_unverified", why it was not parsed) or ("", "").
+
+    Every character is read: the gate clears text that names nothing the check acts on, text up to
+    MAX_PARSE_CHARS is parsed, and longer text that names a trigger is reported, never skipped.
+    """
+    if "\x00" in text:  # Python refuses source with a null byte
+        return "", ""
+    names = _trigger_names(text)
+    if not names:
+        return "", ""
+    if len(text) > MAX_PARSE_CHARS:
+        return "source_unverified", (
+            f"a string of {len(text):,} characters that names {', '.join(names[:6])}, too long to parse "
+            f"(limit {MAX_PARSE_CHARS:,})"
+        )
+    action = _parsed_action(text)
+    return ("source_argument", action) if action else ("", "")
+
+
+def _source_text(value: str | bytes | bytearray) -> str | None:
+    """The text exec() would run for ``value``: bytes are decoded by their coding line or BOM, as compile()
+    decodes them (`# coding: utf-7` hides `import` from a search of the raw bytes)."""
+    if isinstance(value, str):
+        return value
+    data = bytes(value)
+    if b"\x00" in data:
+        return None
+    try:
+        encoding, _ = tokenize.detect_encoding(io.BytesIO(data).readline)
+        return data.decode(encoding)
+    except Exception:  # bad coding line, unknown codec or undecodable bytes: compile() refuses it too
+        return None
+
+
+def _checked(value: str | bytes | bytearray, result: PickleScanResult) -> tuple[str, str]:
+    key = value if isinstance(value, (str, bytes)) else bytes(value)
+    if key not in result.source_checks:
+        text = _source_text(value)
+        result.source_checks[key] = source_check(text) if text else ("", "")
+    return result.source_checks[key]
+
+
 def _preview(value: str | bytes | bytearray) -> str:
     return repr(value[:PREVIEW_CHARS]) + ("..." if len(value) > PREVIEW_CHARS else "")
 
 
+def _check_values(func: _Global, values: list | tuple, how: str, result: PickleScanResult, where: str) -> bool:
+    """Check the values the pickle hands to an allowed (and possibly replaced) callable; True on a finding.
+    Tuples, lists and dicts are walked, each container once."""
+    todo, seen, count = list(values), set(), 0
+    while todo:
+        value = todo.pop()
+        count += 1
+        if count > MAX_CHECKED_VALUES:
+            detail = f"more than {MAX_CHECKED_VALUES:,} values, too many to check"
+            return _unverified(func, how, detail, result, where)
+        if isinstance(value, (str, bytes, bytearray)):
+            code, detail = _checked(value, result)
+            if code == "source_argument":
+                result.add(
+                    "CRITICAL",
+                    f"{how} Python source that {detail}: {_preview(value)}. It runs only where an installed "
+                    f"package has replaced {func} with code that runs it (shadowed callable)",
+                    where,
+                    code="source_argument",
+                )
+                return True
+            if code:
+                return _unverified(func, how, detail, result, where)
+        elif isinstance(value, _Call) and value.opaque:
+            detail = f"a value built at runtime by {value.func} from values the scan cannot read"
+            return _unverified(func, how, detail, result, where)
+        elif isinstance(value, (tuple, _Container)) and id(value) not in seen:
+            seen.add(id(value))
+            if isinstance(value, _Container) and value.truncated:
+                detail = f"a container of more than {MAX_CONTAINER_ITEMS:,} strings, too many to check"
+                return _unverified(func, how, detail, result, where)
+            todo.extend(value if isinstance(value, tuple) else value.items)
+    return False
+
+
+def _unverified(func: _Global, how: str, detail: str, result: PickleScanResult, where: str) -> bool:
+    result.add(
+        "SUSPICIOUS",
+        f"{how} {detail}. It could hide Python source that runs where an installed package has replaced "
+        f"{func} (shadowed callable)",
+        where,
+        code="source_unverified",
+    )
+    return True
+
+
+def _allowed(func: object) -> bool:
+    """True for an imported global the allowlist lets through (not junk bytes read while resynchronising)."""
+    return (
+        isinstance(func, _Global)
+        and bool(_IMPORTABLE.match(func.module) and _IMPORTABLE.match(func.name))
+        and not _classify(func.module, func.name)[0]
+    )
+
+
 def _check_arguments(func: _Global, args: object, result: PickleScanResult, where: str) -> None:
     """Arguments an allowed callable never gets in a real checkpoint (T51)."""
-    if not isinstance(args, tuple):
+    if not isinstance(args, tuple) or _check_values(func, args, f"calls {func} with", result, where):
         return
-    for arg in args:
-        if isinstance(arg, str) and (action := source_action(arg)):
-            result.add(
-                "CRITICAL",
-                f"calls {func} with Python source that {action}: {_preview(arg)}. It runs only where an "
-                f"installed package has replaced {func} with code that runs it (shadowed callable)",
-                where,
-                code="source_argument",
-            )
-            return
     first = args[0] if args else None
     if str(func) in MAPPING_CONSTRUCTORS and isinstance(first, (str, bytes, bytearray)) and first:
         result.add(
@@ -445,15 +598,94 @@ def _check_arguments(func: _Global, args: object, result: PickleScanResult, wher
         )
 
 
+def _receiver(obj: object) -> _Global | None:
+    """The allowed global whose call made ``obj``, if any: such an object may be of a replaced class."""
+    return obj.func if isinstance(obj, _Call) and _allowed(obj.func) else None  # type: ignore[return-value]
+
+
+def _add_items(receiver: object, items: list, result: PickleScanResult, where: str) -> None:
+    """SETITEM(S), APPEND(S), ADDITEMS: kept for a container the pickle built, checked for an allowed object."""
+    if isinstance(receiver, _Container):
+        receiver.add(items)
+    elif (func := _receiver(receiver)) is not None:
+        _check_values(func, items, f"adds to a {func} object", result, where)
+
+
+_OPAQUE = object()
+
+
+def _codec(value: object, encoding: object, errors: object, decode: bool, result: PickleScanResult) -> object:
+    """The result of codecs.decode/encode(value, encoding, errors), computed with bounded output, or _OPAQUE."""
+    if not (isinstance(value, (str, bytes, bytearray)) and isinstance(encoding, str) and errors in FOLD_ERRORS):
+        return _OPAQUE
+    normal = encodings.normalize_encoding(encoding).lower()
+    name = encodings.aliases.aliases.get(normal, normal)
+    if name not in FOLD_CODECS:
+        return _OPAQUE
+    limit = min(MAX_FOLD_BYTES, MAX_FOLD_TOTAL - result.folded_bytes)
+    try:
+        if decode and name in ("zlib_codec", "bz2_codec"):
+            data = bytes(value) if not isinstance(value, str) else value.encode("latin-1")
+            if name == "zlib_codec":
+                inflater = zlib.decompressobj()
+                out: object = inflater.decompress(data, limit + 1)
+            else:
+                out = bz2.BZ2Decompressor().decompress(data, max_length=limit + 1)
+        else:
+            out = (codecs.decode if decode else codecs.encode)(value, name, str(errors))  # type: ignore[arg-type]
+    except Exception:  # what the call would raise in a clean Python
+        return _OPAQUE
+    if not isinstance(out, (str, bytes, bytearray)) or len(out) > limit:
+        return _OPAQUE
+    result.folded_bytes += len(out)
+    return out
+
+
+def _fold(func: _Global, args: object, result: PickleScanResult) -> object:
+    """The str or bytes an allowed codec or conversion call returns, computed statically; _OPAQUE when the
+    scan cannot compute it; None for any other call. Nothing is imported or run."""
+    module, name = func.module, func.name
+    args = args if isinstance(args, tuple) else ()
+    if module == "_codecs":
+        if name in ("encode", "decode") and 1 <= len(args) <= 3:
+            encoding = args[1] if len(args) > 1 else "utf-8"
+            return _codec(args[0], encoding, args[2] if len(args) > 2 else "strict", name == "decode", result)
+        return _OPAQUE
+    if module not in BUILTIN_MODULES:
+        return None
+    kind = name.split(".")[0]
+    if kind not in ("str", "bytes", "bytearray"):
+        return None
+    if "." in name or len(args) > 3:
+        return _OPAQUE
+    if not args:
+        return {"str": "", "bytes": b"", "bytearray": bytearray()}[kind]
+    value = args[0]
+    if len(args) > 1:  # str(b, encoding[, errors]) decodes; bytes(s, encoding[, errors]) encodes
+        out = _codec(value, args[1], args[2] if len(args) > 2 else "strict", kind == "str", result)
+        return bytearray(out) if kind == "bytearray" and isinstance(out, bytes) else out
+    if kind == "str":
+        return value if isinstance(value, str) else repr(value) if isinstance(value, (bytes, bytearray)) else _OPAQUE
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value) if kind == "bytes" else bytearray(value)
+    return _OPAQUE
+
+
+def _call_result(func: object, args: object, result: PickleScanResult) -> object:
+    """What a call leaves on the stack: a computed string, or the call itself."""
+    if _allowed(func):
+        folded = _fold(func, args, result)  # type: ignore[arg-type]
+        if folded is _OPAQUE:
+            return _Call(func, opaque=True)
+        if folded is not None:
+            return folded
+    return _Call(func)
+
+
 def _check_call(func: object, args: object, result: PickleScanResult, where: str) -> None:
     """A call the pickle would make when loaded: REDUCE, NEWOBJ, NEWOBJ_EX or OBJ."""
-    if (
-        isinstance(func, _Global)
-        and _IMPORTABLE.match(func.module)
-        and _IMPORTABLE.match(func.name)
-        and not _classify(func.module, func.name)[0]
-    ):
-        _check_arguments(func, args, result, where)
+    if _allowed(func):
+        _check_arguments(func, args, result, where)  # type: ignore[arg-type]
     if isinstance(func, _Call) and isinstance(func.root, _Global):
         # Rooted at a real import, so not junk bytes read while resynchronising.
         result.add(
@@ -504,25 +736,41 @@ def _step(op, arg, offset: int, stack: list, memo: dict, result: PickleScanResul
         _record(module, attr, result, where)
         imported = _Global(module, attr)
         if name == "INST":
-            _check_call(imported, tuple(_pop_to_mark(stack)), result, where)
-            stack.append(_Call(imported))
+            inst_args = tuple(_pop_to_mark(stack))
+            _check_call(imported, inst_args, result, where)
+            stack.append(_call_result(imported, inst_args, result))
         else:
             stack.append(imported)
     elif name in ("REDUCE", "NEWOBJ"):
         args, func = _pop(stack), _pop(stack)
         _check_call(func, args, result, where)
-        stack.append(_Call(func))
+        stack.append(_call_result(func, args, result))
     elif name == "NEWOBJ_EX":
         _kwargs, args, func = _pop(stack), _pop(stack), _pop(stack)
         _check_call(func, args, result, where)
-        stack.append(_Call(func))
+        stack.append(_call_result(func, args, result))
     elif name == "OBJ":
         items = _pop_to_mark(stack)
         func = items[0] if items else _UNKNOWN
         _check_call(func, tuple(items[1:]), result, where)
-        stack.append(_Call(func))
+        stack.append(_call_result(func, tuple(items[1:]), result))
     elif name == "BUILD":
-        _pop(stack)  # the state; the object being built stays on the stack
+        state = _pop(stack)  # the object being built stays on the stack
+        if stack and (built := _receiver(stack[-1])) is not None:
+            _check_values(built, [state], f"sets the state of a {built} object to", result, where)
+    elif name in ("EMPTY_LIST", "EMPTY_DICT", "EMPTY_SET"):
+        stack.append(_Container())
+    elif name in ("LIST", "DICT", "FROZENSET"):
+        stack.append(_Container(_pop_to_mark(stack)))
+    elif name == "APPEND":
+        item = _pop(stack)
+        _add_items(stack[-1] if stack else None, [item], result, where)
+    elif name == "SETITEM":
+        value, key = _pop(stack), _pop(stack)
+        _add_items(stack[-1] if stack else None, [key, value], result, where)
+    elif name in ("APPENDS", "SETITEMS", "ADDITEMS"):
+        items = _pop_to_mark(stack)
+        _add_items(stack[-1] if stack else None, items, result, where)
     elif name == "STACK_GLOBAL":
         attr_operand, module_operand = _pop(stack), _pop(stack)
         if isinstance(module_operand, str) and isinstance(attr_operand, str):

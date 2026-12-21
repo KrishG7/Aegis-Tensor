@@ -99,6 +99,7 @@ def test_every_scanner_code_maps_to_exactly_one_rule():
         "unresolved_callable",
         "source_argument",
         "impossible_argument",
+        "source_unverified",
         "extension_registry",
         "malformed_pickle",
         "zip_tampered",

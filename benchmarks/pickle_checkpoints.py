@@ -3,8 +3,8 @@
 Each repository is resolved to a commit, and every pickle checkpoint in it (`.bin`, `.pt`, `.pth`,
 `.pkl`, `.ckpt`, at most MAX_FILES_PER_REPO, top-level files first) is scanned in place over HTTP
 range requests by `aegis.hub.fetch_pickle`, so tensor storages are never downloaded and nothing is
-loaded. Every finding is recorded. The argument checks for shadowed callables (AEGIS-P015
-`source_argument`, AEGIS-P016 `impossible_argument`, T51) must raise none on these files.
+loaded. Every finding is recorded. The checks for shadowed callables (AEGIS-P015 `source_argument`,
+AEGIS-P016 `impossible_argument`, AEGIS-P017 `source_unverified`, T51) must raise none on these files.
 
 Usage:
     python benchmarks/pickle_checkpoints.py              # scan and write the results and the report
@@ -28,7 +28,7 @@ from benchmarks.fingerprint import detection_fingerprint  # noqa: E402
 RESULTS_PATH = ROOT / "benchmarks" / "results" / "pickle_checkpoints.json"
 REPORT_PATH = ROOT / "docs" / "pickle_checkpoints.md"
 MAX_FILES_PER_REPO = 6
-T51_CODES = ("source_argument", "impossible_argument")
+T51_CODES = ("source_argument", "impossible_argument", "source_unverified")
 
 # Widely downloaded repositories that still ship pickle checkpoints: encoders, decoders, seq2seq,
 # vision, speech and sentence-embedding models from several organisations, old (legacy torch.save)
@@ -132,7 +132,7 @@ def report(results: dict) -> str:
         "range requests: tensor storages were not downloaded and nothing was loaded. Every file is assumed clean.",
         "",
         f"**{len(rows)} files from {len(repos)} repositories; {len(pickles)} of them are pickle checkpoints.** "
-        f"{len(t51)} raised a shadowed-callable finding (AEGIS-P015 or AEGIS-P016, T51). {len(flagged)} pickle "
+        f"{len(t51)} raised a shadowed-callable finding (AEGIS-P015, P016 or P017, T51). {len(flagged)} pickle "
         "checkpoints raised another finding, each listed with its reason below.",
         "",
         "| Repository | Commit | File | Format | Globals | Findings |",

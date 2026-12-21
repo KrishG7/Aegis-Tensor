@@ -221,7 +221,7 @@ def test_one_string_passed_to_many_calls_is_parsed_once(tmp_path, monkeypatch):
     parses = []
     real_parse = ast.parse
     monkeypatch.setattr(picklescan.ast, "parse", lambda text, *a, **k: parses.append(1) or real_parse(text, *a, **k))
-    source = f"value = compute({str(tmp_path)!r})\n" * 2000  # parses, calls nothing flagged
+    source = f"value = os.sep + {str(tmp_path)!r}\n" * 2000  # names os, so it is parsed; calls nothing
     calls = b"".join(b"cbuiltins\nstr\nh\x00\x85R0" for _ in range(500))  # str(memo[0]); POP
     data = b"\x80\x02" + _str(source) + b"q\x000" + calls + b"N."
     assert _scan(tmp_path, data).findings == []
@@ -233,3 +233,221 @@ def test_both_codes_have_catalogue_entries():
         rule = RULES[RULE_BY_CODE[code]]
         assert rule["severity"] == "critical"
         assert rule["treatment"] == "refuse"
+
+
+# --- Nothing is skipped: every string is read, whatever its size or encoding -----------------------
+
+import base64  # noqa: E402
+import random  # noqa: E402
+import zlib  # noqa: E402
+
+import aegis.picklescan as picklescan  # noqa: E402
+
+
+def _bytes(data: bytes) -> bytes:
+    """BINBYTES opcode for ``data``."""
+    return b"B" + struct.pack("<I", len(data)) + data
+
+
+def _codecs_call(text: bytes, codec: str, name: str = "decode") -> bytes:
+    """_codecs.<name>(<text>, <codec>) left on the stack (no STOP)."""
+    return b"c_codecs\n" + name.encode() + b"\n(" + text + _str(codec) + b"tR"
+
+
+def _wrap(module: str, name: str, inner: bytes) -> bytes:
+    """module.name(<inner value>) for an inner value that is itself a call."""
+    return b"\x80\x02c" + f"{module}\n{name}\n".encode() + b"(" + inner + b"tR."
+
+
+def _codes(tmp_path, data: bytes) -> list[str]:
+    return [f.code for f in _scan(tmp_path, data).findings]
+
+
+@pytest.mark.claim("C38")
+def test_source_over_the_parse_limit_is_reported_not_skipped(tmp_path, marker, monkeypatch):
+    """Padding the source past the parse limit used to hide it. Now it is reported as unverified."""
+    monkeypatch.setattr(picklescan, "MAX_PARSE_CHARS", 1000)
+    source = f"import os\nos.system('touch {marker}')\n" + "#" * 5000
+    found = _scan(tmp_path, _call("builtins", "str", _str(source))).findings
+    assert [(f.code, f.severity) for f in found] == [("source_unverified", "SUSPICIOUS")]
+    assert "import" in found[0].message and "os" in found[0].message
+
+
+def test_a_long_string_that_names_nothing_is_cleared_without_parsing(tmp_path, monkeypatch):
+    """The gate reads the whole string and proves it cannot import or call anything the check flags."""
+    parses = []
+    monkeypatch.setattr(picklescan.ast, "parse", lambda *a, **k: parses.append(1))
+    text = "value = compute(alpha, beta[3], {'k': 1})\n" * 60_000  # 2.4 MiB of valid Python
+    assert _codes(tmp_path, _call("builtins", "str", _str(text))) == []
+    assert parses == []
+
+
+@pytest.mark.claim("C38")
+@pytest.mark.parametrize(
+    "source",
+    [
+        "\uff4f\uff53.system('touch {m}')",  # full-width letters: Python reads the name as os
+        "ºs.system('touch {m}')",  # U+00BA normalises to o
+        "\uff45\uff58\uff45\uff43('1')",
+    ],
+)
+def test_unicode_lookalike_names_are_read_as_python_reads_them(tmp_path, marker, source):
+    assert _codes(tmp_path, _call("builtins", "str", _str(source.format(m=marker)))) == ["source_argument"]
+
+
+@pytest.mark.claim("C38")
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"import os\nos.system('touch {m}')",
+        b"\xef\xbb\xbfimport os\nos.system('touch {m}')",  # UTF-8 byte-order mark
+        b"# coding: utf-7\n+AGk-mport os\nos.system('touch {m}')",  # 'import' never appears in the bytes
+        b"# coding: unicode_escape\n\\x69mport os\nos.system('touch {m}')",
+    ],
+)
+def test_bytes_are_decoded_as_python_decodes_source(tmp_path, marker, data):
+    """exec() and eval() take bytes too, decoded by their coding line, so bytes are checked the same way."""
+    payload = data.replace(b"{m}", str(marker).encode())
+    assert _codes(tmp_path, _call("builtins", "str", _bytes(payload))) == ["source_argument"]
+
+
+@pytest.mark.claim("C38")
+@pytest.mark.parametrize(
+    ("codec", "encoded"),
+    [
+        ("rot13", _str("vzcbeg bf\nbf.flfgrz('rpub')")),
+        ("base64", _bytes(base64.b64encode(b"import os\nos.system('echo')"))),
+        ("hex", _bytes(b"import os\nos.system('echo')".hex().encode())),
+        ("zlib", _bytes(zlib.compress(b"import os\nos.system('echo')"))),
+        ("unicode_escape", _bytes(b"\\x69mport os\\nos.system('echo')")),
+    ],
+)
+def test_source_encoded_with_a_codec_is_decoded_and_checked(tmp_path, codec, encoded):
+    """`_codecs` is allowed, so `OrderedDict(_codecs.decode(<rot13 text>, 'rot13'))` hides the source from
+    a check that reads only literal strings. The scan computes the decode itself (nothing is loaded)."""
+    data = _wrap("collections", "OrderedDict", _codecs_call(encoded, codec))
+    assert "source_argument" in _codes(tmp_path, data)
+
+
+@pytest.mark.claim("C38")
+def test_bytes_and_str_conversions_are_computed_and_checked(tmp_path):
+    inner = b"cbuiltins\nbytes\n(" + _str("import os\nos.system('echo')") + _str("utf-8") + b"tR"
+    assert "source_argument" in _codes(tmp_path, _wrap("builtins", "str", inner))
+
+
+@pytest.mark.claim("C38")
+def test_a_string_built_from_values_the_scan_cannot_read_is_reported(tmp_path):
+    """bytes([105, 109, ...]) builds text from integers. The scan does not guess: the result is unverified."""
+    ints = b"]q\x00(" + b"".join(b"K" + bytes([c]) for c in b"import os") + b"e"
+    inner = b"cbuiltins\nbytes\n(" + ints + b"tR"
+    assert _codes(tmp_path, _wrap("builtins", "str", inner)) == ["source_unverified"]
+
+
+@pytest.mark.claim("C38")
+def test_an_unknown_codec_makes_the_result_unverified(tmp_path):
+    data = _wrap("collections", "OrderedDict", _codecs_call(_str("abc"), "made_up_codec"))
+    assert "source_unverified" in _codes(tmp_path, data)
+
+
+def test_a_decompression_bomb_in_a_codec_is_bounded(tmp_path, monkeypatch):
+    monkeypatch.setattr(picklescan, "MAX_FOLD_BYTES", 1 << 16)
+    bomb = zlib.compress(b"A" * (1 << 24))  # 16 MiB of output from about 16 KB
+    data = _wrap("collections", "OrderedDict", _codecs_call(_bytes(bomb), "zlib"))
+    assert "source_unverified" in _codes(tmp_path, data)
+
+
+# A replaced class runs code in more places than its constructor: __setstate__ (BUILD), __setitem__
+# (SETITEM, SETITEMS), append and extend (APPEND, APPENDS) and add (ADDITEMS).
+
+
+@pytest.mark.claim("C38")
+def test_source_given_as_build_state_of_an_allowed_object_is_critical(tmp_path, marker):
+    data = b"\x80\x02ccollections\nOrderedDict\n)R" + _str(f"import os\nos.system('touch {marker}')") + b"b."
+    assert _codes(tmp_path, data) == ["source_argument"]
+
+
+@pytest.mark.claim("C38")
+def test_source_inside_a_dict_given_as_build_state_is_critical(tmp_path, marker):
+    state = b"}" + _str("k") + _str(f"import os\nos.system('touch {marker}')") + b"s"  # {"k": source}
+    data = b"\x80\x02ccollections\nOrderedDict\n)R" + state + b"b."
+    assert _codes(tmp_path, data) == ["source_argument"]
+
+
+@pytest.mark.claim("C38")
+@pytest.mark.parametrize(
+    ("receiver", "items"),
+    [
+        (b"ccollections\nOrderedDict\n)R", b"(" + _str("k") + _str("import os\nos.system('echo')") + b"u"),
+        (b"ccollections\nOrderedDict\n)R", _str("k") + _str("import os\nos.system('echo')") + b"s"),
+        (b"ccollections\ndeque\n)R", _str("import os\nos.system('echo')") + b"a"),
+        (b"ccollections\ndeque\n)R", b"(" + _str("import os\nos.system('echo')") + b"e"),
+        (b"cbuiltins\nset\n)R", b"(" + _str("import os\nos.system('echo')") + b"\x90"),
+    ],
+)
+def test_source_added_to_an_allowed_object_is_critical(tmp_path, receiver, items):
+    assert _codes(tmp_path, b"\x80\x04" + receiver + items + b".") == ["source_argument"]
+
+
+@pytest.mark.claim("C38")
+def test_source_inside_a_list_argument_is_critical(tmp_path):
+    pairs = b"](" + _str("k") + _str("import os\nos.system('echo')") + b"\x86e"  # [("k", source)]
+    assert _codes(tmp_path, _call("collections", "OrderedDict", pairs)) == ["source_argument"]
+
+
+def test_source_kept_as_plain_data_is_not_a_finding(tmp_path):
+    """A plain dict or list is made by an opcode, not by an importable class, so no package can replace it:
+    loading the file only builds the data. (Code a script may later run from data is T52/T53.)"""
+    value = {"snippet": "import os\nos.system('echo')", "list": ["import os\nos.system('echo')"]}
+    for protocol in (0, 2, 4):
+        assert _codes(tmp_path, pickle.dumps(value, protocol=protocol)) == []
+
+
+def test_a_container_that_contains_itself_does_not_hang_the_scan(tmp_path):
+    loop = b"\x80\x02]q\x00h\x00a" + b"ccollections\nOrderedDict\nh\x00\x85R."  # l = []; l.append(l)
+    assert _codes(tmp_path, loop) == []
+
+
+def test_the_gate_never_clears_a_string_the_full_check_would_flag():
+    """Soundness of the fast gate: whenever it finds no name that could make the check fire, the full
+    parse-based check agrees. Random strings built from names, punctuation and look-alike letters."""
+    pieces = [
+        "os",
+        "\uff4f\uff53",
+        "ºs",
+        "import",
+        "from",
+        "exec",
+        "eval",
+        "open",
+        "torch",
+        "load",
+        "hub",
+        "x",
+        "_",
+        "é",
+        ".",
+        "(",
+        ")",
+        "'",
+        '"',
+        " ",
+        "\n",
+        "\\\n",
+        ";",
+        ":",
+        "#",
+        "=",
+        ",",
+        "1",
+        "sys",
+        "pty",
+        "spawn",
+    ]
+    rng = random.Random(90)  # noqa: S311 (a fixed seed, not cryptography)
+    checked = 0
+    for _ in range(20_000):
+        text = "".join(rng.choice(pieces) for _ in range(rng.randint(1, 12)))
+        if not picklescan._trigger_names(text):
+            assert picklescan._parsed_action(text) == "", text
+            checked += 1
+    assert checked > 1000

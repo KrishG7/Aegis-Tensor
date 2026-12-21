@@ -339,6 +339,15 @@ RULES: dict[str, dict[str, Any]] = {
         "treatment": "refuse",
         **_CONTAINER,
     },
+    "AEGIS-P017": {
+        "code": "source_unverified",
+        "name": "pickle-shadowed-callable-unverified",
+        "severity": "medium",
+        "confidence": 0.5,
+        "title": "Pickle gives an allowed callable a value that could hide Python source and could not be checked",
+        "treatment": "refuse",
+        **_CONTAINER,
+    },
     "AEGIS-G001": {
         "code": "gguf_template",
         "name": "chat-template-injection",
