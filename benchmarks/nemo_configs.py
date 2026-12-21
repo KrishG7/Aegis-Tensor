@@ -217,10 +217,20 @@ def report(results: dict) -> str:
             f"{config['targets']} | {_summary(config['findings'])} |"
         )
     if flagged:
-        lines += ["", "## Configs with findings", ""]
+        lines += [
+            "",
+            "## Configs with findings",
+            "",
+            "A tar may hold several members of the same name (an archive appended to); each is checked, and a "
+            "finding repeated across them is listed once with its count.",
+            "",
+        ]
+        counted: dict[str, int] = {}
         for row, entry, config in flagged:
             for finding in config["findings"]:
-                lines.append(f"- {row['repo']} `{entry['file']}:{config['member']}`: {finding['message']}")
+                line = f"- {row['repo']} `{entry['file']}:{config['member']}`: {finding['message']}"
+                counted[line] = counted.get(line, 0) + 1
+        lines += [line + (f" (x{n})" if n > 1 else "") for line, n in counted.items()]
     if unread:
         lines += ["", "## Archives not read", ""]
         lines += [f"- {row['repo']} `{entry['file']}`: {entry['note']}" for row, entry in unread]
