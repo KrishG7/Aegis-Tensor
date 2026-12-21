@@ -301,6 +301,11 @@
               "type": "integer",
               "minimum": 0,
               "description": "Full scan only: size of the largest temporary file the tensor bytes were staged in (deleted after each batch)."
+            },
+            "tensors_confirmed": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Sample only: tensors a sample flagged, then read whole and judged again; their result is the whole-tensor one."
             }
           }
         }

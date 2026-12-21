@@ -125,10 +125,40 @@ def test_sampled_scan_finds_an_overwritten_tensor_from_a_fraction_of_the_file(mo
     flagged = {f.location.get("tensor") for f in outcome["findings"] if f.rule.startswith("AEGIS-T")}
     assert flagged == {"layer2.weight"}, outcome["findings"]
     assert outcome["verdict"]["level"] == "suspicious"
+    # The sample of every tensor is a fraction of it; only the flagged tensor is then read whole.
     served = fake.tensor_bytes_served("model.safetensors", _data_start(blob))
-    assert 0 < served <= len(blob) // 16, f"read {served} of {len(blob)} bytes"
+    one_tensor = (len(blob) - _data_start(blob)) // 4
+    assert served == one_tensor + 4 * SAMPLE_WINDOWS * SAMPLE_WINDOW_BYTES, f"read {served} of {len(blob)} bytes"
+    scan = outcome["weight_scan"]
+    assert [t.name for t in scan.tensors if t.whole] == ["layer2.weight"]
+    assert all(t.fraction_read < 0.1 for t in scan.tensors if t.name != "layer2.weight")
     finding = next(f for f in outcome["findings"] if f.location.get("tensor") == "layer2.weight")
-    assert "sample" in finding.message and finding.evidence["fraction_read"] < 0.1
+    assert "flagged in the sample, then read whole" in finding.message
+    assert finding.evidence["confirmed_from_sample"] is True
+
+
+@pytest.mark.claim("C40")
+def test_a_sampled_finding_the_whole_tensor_does_not_raise_is_dropped(monkeypatch, tmp_path):
+    """Joined slices can look unlike the tensor: here the sample's low-bit-plane entropy (7.997) is under a
+    7.999 floor that the whole tensor (8.0) passes. The tensor is read whole and the local result kept."""
+    blob = _safetensors(tmp_path, {"w": _clean(1 << 20)})
+    _serve(monkeypatch, {"model.safetensors": blob})
+    strict = {**DEFAULT_THRESHOLDS, "plane": 7.999}
+    plan = plan_weight_sample(_header(blob), _data_start(blob), seed=7)
+    sampled = b"".join(blob[a:b] for a, b in plan.tensors[0].ranges)
+    from aegis import scan_tensor_bytes
+
+    limits = (strict["entropy"], strict["benford"], strict["exponent"], strict["plane"])
+    assert "low_plane" in scan_tensor_bytes("w", "F32", [len(sampled) // 4], sampled, *limits).rules
+
+    sample = sample_safetensors_weights(
+        REPO, SHA, "model.safetensors", _header(blob), _data_start(blob) - 8, thresholds=strict, seed=7
+    )
+
+    assert _rules(sample.results) == {}
+    tensor = sample.tensors[0]
+    assert tensor.confirmed and tensor.whole
+    assert sample.summary()["tensors_confirmed"] == 1
 
 
 @pytest.mark.claim("C40")
@@ -529,4 +559,6 @@ def test_sampled_scan_over_a_real_local_http_server(monkeypatch, tmp_path):
         server.server_close()
 
     assert {f.location.get("tensor") for f in outcome["findings"]} == {"layer1.weight"}, outcome["findings"]
-    assert sum(served) < len(blob) // 4
+    # layer0 is sampled; layer1, flagged by its sample, is then read whole to confirm it.
+    sampled = 2 * SAMPLE_WINDOWS * SAMPLE_WINDOW_BYTES
+    assert sum(served) <= (len(blob) - _data_start(blob)) // 2 + sampled + _data_start(blob) + 1

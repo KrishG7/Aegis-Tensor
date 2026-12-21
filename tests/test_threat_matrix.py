@@ -923,7 +923,10 @@ def test_t54_overwritten_tensor_in_a_remote_file_is_found_by_the_sampled_scan(mo
     sample, _ = _remote_sample(monkeypatch, tmp_path, tensors)
     flagged = {r.name for r in sample.results if r.is_suspicious}
     assert flagged == {"overwritten"}
-    assert sample.fraction_read < 0.1 and not sample.complete
+    # Found from its sample, then read whole to confirm; the clean tensor stays a sample.
+    clean = next(t for t in sample.tensors if t.name == "clean")
+    assert clean.fraction_read < 0.1 and not sample.complete
+    assert next(t for t in sample.tensors if t.name == "overwritten").confirmed
 
 
 @needs_core

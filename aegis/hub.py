@@ -603,6 +603,7 @@ class TensorRead:
     ranges: list[tuple[int, int]] = field(default_factory=list)
     skipped: str | None = None  # why the tensor was not read, or not judged
     result: Any = field(default=None, repr=False)
+    confirmed: bool = False  # a sample flagged it, so it was read whole and judged again
 
     @property
     def bytes_read(self) -> int:
@@ -674,7 +675,11 @@ class WeightScan:
             "seconds": round(self.seconds, 3),
         }
         if self.mode == "sample":
-            summary.update(seed=self.seed, window_bytes=self.window)
+            summary.update(
+                seed=self.seed,
+                window_bytes=self.window,
+                tensors_confirmed=sum(1 for t in self.tensors if t.confirmed),
+            )
         else:
             summary["staged_bytes_max"] = self.staged_bytes_max
         return summary
@@ -1055,14 +1060,44 @@ def sample_safetensors_weights(
     started = time.monotonic()
     seed = secrets.randbits(63) if seed is None else seed
     data_start = 8 + header_len
+    thresholds = thresholds or DEFAULT_THRESHOLDS
     scan = plan_weight_sample(header, data_start, seed)
+    url = _stream_url(repo, sha, filename)
     with _Connections() as connections:
-        data, total = _fetch_sample(_stream_url(repo, sha, filename), scan, connections)
-    _judge_sample(scan, data, thresholds or DEFAULT_THRESHOLDS)
+        data, total = _fetch_sample(url, scan, connections)
+        _judge_sample(scan, data, thresholds)
+        _confirm_sampled_findings(scan, url, thresholds, connections)
     size = _remote_file_size(repo, sha, filename)
     scan.findings.extend(_layout_findings(scan, data_start, size if size is not None else total))
     scan.seconds = time.monotonic() - started
     return scan
+
+
+def _confirm_sampled_findings(
+    scan: WeightScan, url: str, thresholds: dict[str, Any], connections: _Connections
+) -> None:
+    """Read whole every tensor whose sample raised a finding, and keep the whole-tensor result instead.
+
+    The tensor rules are calibrated on whole tensors, and slices joined from far apart can look unlike any
+    real tensor (the low-bit-plane rule flags the sampled word embeddings of all-MiniLM-L6-v2 for 199 of 200
+    seeds; the whole tensor passes). Reading the flagged tensor whole, through the full scan's staging, gives
+    the local scan's result for it: a payload the rules flag stays flagged, and nothing is loosened. If the
+    tensor cannot be read whole, the sampled result is kept and the failure is a finding.
+    """
+    suspects = [t for t in scan.tensors if t.result is not None and t.result.is_suspicious and not t.whole]
+    if not suspects:
+        return
+    with tempfile.TemporaryDirectory(prefix="aegis-weights-") as directory:
+        for index, tensor in enumerate(suspects):
+            sampled, windows = tensor.result, tensor.ranges
+            scan.results.remove(sampled)
+            tensor.result = None
+            _stage_and_scan(_Batch([tensor]), url, Path(directory), index, {}, thresholds, scan, connections)
+            if tensor.result is None:  # not read whole: keep what the sample found
+                tensor.result, tensor.ranges, tensor.skipped = sampled, windows, None
+                scan.results.append(sampled)
+            else:
+                tensor.confirmed = True
 
 
 # --- Full weight scan --------------------------------------------------------------------------
@@ -1325,7 +1360,10 @@ def _weight_findings(path: str, scan: WeightScan) -> list[Finding]:
     by_name = {t.name: t for t in scan.tensors}
     for finding in findings:
         tensor = by_name.get(finding.location.get("tensor", ""))
-        if tensor is not None and not tensor.whole:
+        if tensor is not None and tensor.confirmed:
+            finding.message += " (flagged in the sample, then read whole and judged again)"
+            finding.evidence.update(confirmed_from_sample=True)
+        elif tensor is not None and not tensor.whole:
             finding.message += f" (in a sample of {percent(tensor.fraction_read)} of the tensor)"
             finding.evidence.update(
                 bytes_read=tensor.bytes_read, tensor_bytes=tensor.nbytes, fraction_read=round(tensor.fraction_read, 6)
