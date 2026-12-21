@@ -98,7 +98,7 @@ def _rules(results) -> dict[str, list[str]]:
     return {r.name: sorted(r.rules) for r in results if r.rules}
 
 
-@pytest.mark.claim("C39")
+@pytest.mark.claim("C40")
 def test_sampled_scan_finds_an_overwritten_tensor_from_a_fraction_of_the_file(monkeypatch, tmp_path):
     blob = _large_model(tmp_path, overwrite="layer2.weight")
     fake = _serve(monkeypatch, {"model.safetensors": blob})
@@ -114,7 +114,7 @@ def test_sampled_scan_finds_an_overwritten_tensor_from_a_fraction_of_the_file(mo
     assert "sample" in finding.message and finding.evidence["fraction_read"] < 0.1
 
 
-@pytest.mark.claim("C39")
+@pytest.mark.claim("C40")
 def test_sampled_scan_finds_structured_low_bits_in_a_large_tensor(monkeypatch, tmp_path):
     n = 1 << 20
     words = _clean(n).view(np.uint32).copy()
@@ -129,7 +129,7 @@ def test_sampled_scan_finds_structured_low_bits_in_a_large_tensor(monkeypatch, t
     assert not sample.complete
 
 
-@pytest.mark.claim("C39")
+@pytest.mark.claim("C40")
 def test_sampled_scan_never_reads_more_than_its_budget(monkeypatch, tmp_path):
     budget = 3 * 2 * SAMPLE_WINDOW_BYTES  # the minimum sample of three tensors
     monkeypatch.setattr(hub, "MAX_REMOTE_SAMPLE_BYTES", budget)
@@ -160,7 +160,7 @@ def test_sampled_scan_caps_the_number_of_range_requests(monkeypatch, tmp_path):
     assert all("request limit" in t.skipped for t in sample.tensors if not t.bytes_read)
 
 
-@pytest.mark.claim("C39")
+@pytest.mark.claim("C40")
 def test_small_remote_file_is_read_whole_and_matches_the_local_scan(monkeypatch, tmp_path):
     """Tensors under the per-tensor sample are read whole, and tiny ones are pooled as the local scan pools them
     (T19), so the remote result is the local one."""
@@ -196,7 +196,7 @@ def test_tensors_the_float_rules_do_not_cover_are_listed_as_not_sampled(monkeypa
     assert not sample.complete
 
 
-@pytest.mark.claim("C39")
+@pytest.mark.claim("C40")
 def test_sample_windows_are_random_reproducible_and_start_at_the_tensor(tmp_path):
     blob = _large_model(tmp_path, tensors=3, n=1 << 20)
     header, start = _header(blob), _data_start(blob)
@@ -241,7 +241,7 @@ def test_a_malformed_tensor_entry_is_a_finding_and_is_not_fetched(monkeypatch, e
     assert not sample.complete
 
 
-@pytest.mark.claim("C39")
+@pytest.mark.claim("C40")
 @pytest.mark.parametrize(
     "reply",
     [(200, b"whole file"), (0, b"timed out"), (206, b"short")],
@@ -268,7 +268,7 @@ def test_a_slice_that_cannot_be_read_is_reported_never_clean(monkeypatch, tmp_pa
     assert outcome["weight_sample"].summary()["complete"] is False
 
 
-@pytest.mark.claim("C39")
+@pytest.mark.claim("C40")
 def test_clean_sample_is_reported_as_a_sample_never_as_a_full_scan(monkeypatch, tmp_path):
     blob = _large_model(tmp_path)
     _serve(monkeypatch, {"model.safetensors": blob})
@@ -291,7 +291,7 @@ def test_clean_sample_is_reported_as_a_sample_never_as_a_full_scan(monkeypatch, 
     assert all(0 < t["fraction_read"] < 1 and t["shape"] == [2 * MIB // 4 * 4] for t in entry["tensors"])
 
 
-@pytest.mark.claim("C39")
+@pytest.mark.claim("C40")
 def test_text_report_states_the_fraction_read_and_what_was_not(monkeypatch, tmp_path):
     blob = _large_model(tmp_path, tensors=2)
     _serve(monkeypatch, {"model.safetensors": blob})

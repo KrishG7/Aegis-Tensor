@@ -915,7 +915,7 @@ def _payload_between_slices(tmp_path, seed: int = 7) -> dict:
 
 
 @needs_core
-@pytest.mark.claim("C39")
+@pytest.mark.claim("C40")
 def test_t54_overwritten_tensor_in_a_remote_file_is_found_by_the_sampled_scan(monkeypatch, tmp_path):
     from tests.test_hub_sample import _random_floats
 
