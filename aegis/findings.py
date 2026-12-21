@@ -348,6 +348,15 @@ RULES: dict[str, dict[str, Any]] = {
         "treatment": "refuse",
         **_CONTAINER,
     },
+    "AEGIS-P022": {
+        "code": "compression_unavailable",
+        "name": "pickle-compression-unreadable",
+        "severity": "medium",
+        "confidence": 0.5,
+        "title": "Pickle compressed in a format Python's standard library cannot read (lz4): not scanned",
+        "treatment": "inspect",
+        **_CONTAINER,
+    },
     "AEGIS-G001": {
         "code": "gguf_template",
         "name": "chat-template-injection",

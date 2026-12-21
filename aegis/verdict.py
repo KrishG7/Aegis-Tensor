@@ -17,7 +17,10 @@ from aegis.disarm import default_disarm_path
 CRITICAL, SUSPICIOUS, NO_KNOWN_FINDINGS = "critical", "suspicious", "no_known_findings"
 LABELS = {CRITICAL: "CRITICAL: do not load", SUSPICIOUS: "SUSPICIOUS", NO_KNOWN_FINDINGS: "NO KNOWN FINDINGS"}
 DISARMABLE = {"safetensors", "gguf"}
-PICKLE_FORMATS = {"pickle", "pytorch-legacy", "zip", "tar", "7z", "npy"}
+# Compressed pickles are named by their compression (aegis.picklescan.COMPRESSED_FORMATS).
+PICKLE_FORMATS = {"pickle", "pytorch-legacy", "zip", "tar", "7z", "npy"} | {
+    "gzip", "zlib", "bz2", "xz", "lzma", "joblib-zfile", "lz4"
+}  # fmt: skip
 
 # How to disclose a confirmed finding, by rule.
 PLATFORM, OWNER, NONE = "platform", "owner", "none"

@@ -209,11 +209,20 @@
         "modelscan": "50 of 230",
         "fickling": "193 of 228",
         "aegis_benign": "3 of 21"
-      }
+      },
+      "status": "pending"
     },
     {
       "id": "C38",
       "text": "Flags a pickle that hands a callable it allows a value no checkpoint passes: Python source that imports a module or calls a global the scan reports as critical, such as `collections.OrderedDict(\"import os\\nos.system(...)\")` (AEGIS-P015), or a string or bytes value where only a mapping fits, such as `collections.OrderedDict(\"ls -la\")` (AEGIS-P016). This is ShadowPickle's Overwritten Module attack: the value runs only where an installed package has replaced the callable, and the file passes `torch.load(weights_only=True)`. Call arguments, BUILD state and items added to the object are checked, including strings inside tuples, lists and dicts; bytes are decoded by their coding line as `exec` decodes them; names are read in NFKC form, as Python reads them; and source encoded with an allowed codec or conversion (rot13, base64, hex, zlib, `bytes(s, enc)`) is decoded by the scan and checked. No string is skipped: a value the scan cannot compute, or text over 1 MiB that names an import or a flagged global, is reported as unverified (AEGIS-P017)."
+    },
+    {
+      "id": "C44",
+      "text": "Scans pickles compressed with zlib, gzip, bz2, xz or lzma, as `joblib.dump(..., compress=...)`, `pandas.to_pickle` and `gzip.open` write them, and joblib's legacy `ZF` files: the format is read from the bytes, never the name, the pickle inside is decompressed and scanned like any other, concatenated streams are read as the loaders read them, compression inside compression and compressed tar or zip archives are followed, and findings name the compressed layer, so a compressed `os.system` call is critical."
+    },
+    {
+      "id": "C45",
+      "text": "Decompresses with a budget of 2 GiB per file, shared by every compressed layer, reading input in chunks: a stream that inflates past it (a decompression bomb), more than 1,024 concatenated streams, a truncated or damaged stream, bytes after the stream that start no other, and compression nested more than 3 layers deep are each reported, and the part read is still scanned. lz4, which joblib writes with the lz4 package and Python's standard library cannot read, is reported as not scanned (AEGIS-P022)."
     },
     {
       "id": "L01",
