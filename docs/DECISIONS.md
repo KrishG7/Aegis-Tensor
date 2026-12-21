@@ -45,9 +45,11 @@ The scanner is chosen from a file's leading bytes, never its extension:
   headers are read with HTTP range requests, the revision is pinned to a commit, pickles get the
   local pickle scan reading the file in place through range requests (tensor storages are never
   fetched; past 64 MiB the file is reported as needing a download), and `trust_remote_code`
-  repositories are flagged. With `--sample-weights` (opt-in), the float tensors of each safetensors
-  file also get the tensor rules on sampled slices, at most 64 MiB and 4,096 requests per file; a
-  partial sample with no findings is labelled NO KNOWN FINDINGS IN SAMPLE, never a full scan.
+  repositories are flagged. With `--weights full` (opt-in), every tensor byte of each safetensors
+  file is read over range requests and judged as a local scan judges it, staged in a temporary file
+  deleted after each batch; with `--weights sample` the float tensors get the tensor rules on sampled
+  slices, and a partial sample with no findings is labelled NO KNOWN FINDINGS IN SAMPLE, never a full
+  scan. Neither has a byte or request cap.
 
 ## D5. Verdicts and exit codes
 

@@ -217,7 +217,7 @@
     },
     {
       "id": "C40",
-      "text": "With `--sample-weights`, `aegis scan hf://` also applies the tensor rules to slices of every float32, float16 and bfloat16 tensor of a remote safetensors file, read with HTTP range requests: at most 64 MiB and 4,096 requests per file, the first slice at the tensor's start and the others at random offsets. The report states the fraction of each tensor that was read. A sample with no findings is labelled NO KNOWN FINDINGS IN SAMPLE, never as a full scan, and a slice that cannot be read is a finding."
+      "text": "With `--weights full`, `aegis scan hf://` reads every tensor byte of each remote safetensors file with parallel HTTP range requests, with no byte or request cap, and judges it with the local Rust scan, including the packed rules with the repository's quantization config and the pooling of small tensors: on float, pooled, GPTQ, AWQ, bitsandbytes 4-bit, FP8 and MLX test files its findings are those of a local scan of the same file, and it finds a payload a sample misses (T55). A range that cannot be read, too little disk to stage the bytes, or a layout a local scan refuses is a finding, never skipped. With `--weights sample`, four 64 KiB slices of every float32, float16 and bfloat16 tensor are judged instead, the first at the tensor's start and the others at random offsets, and the report states the fraction of each tensor read; a tensor whose sample raises a finding is then read whole and judged again; a sample with no findings is labelled NO KNOWN FINDINGS IN SAMPLE, never as a full scan."
     },
     {
       "id": "L01",
@@ -242,7 +242,7 @@
     {
       "id": "L07",
       "kind": "limit",
-      "text": "A sampled weight scan (`--sample-weights`) reads only part of each large tensor, so a payload between the slices it reads is not seen: 64 KiB of random values in a 4 MiB tensor, outside the sampled slices, raises no finding, although a full scan flags it (T55). Packed, quantized and integer tensors, and GGUF weights, are not sampled."
+      "text": "A sampled weight scan (`--weights sample`) reads only part of each large tensor, so a payload between the slices it reads is not seen: 64 KiB of random values in a 4 MiB tensor, outside the sampled slices, raises no finding, although `--weights full` and a local scan flag it (T55). Packed, quantized and integer tensors are not sampled, and GGUF weights are not read remotely in any mode."
     }
   ]
 }
