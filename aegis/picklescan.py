@@ -145,6 +145,10 @@ _CHECKPOINT_GLOBALS = frozenset(
         "numpy.core.multiarray.scalar",
         "numpy._core.multiarray._reconstruct",
         "numpy._core.multiarray.scalar",
+        # Protocol 5 arrays: _frombuffer(buffer, dtype, shape, order) only views the buffer, and numpy
+        # refuses an object dtype there, so it cannot unpickle anything.
+        "numpy.core.numeric._frombuffer",
+        "numpy._core.numeric._frombuffer",
     }
 )
 
