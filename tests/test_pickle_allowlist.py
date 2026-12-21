@@ -123,3 +123,22 @@ def test_legitimate_torch_checkpoints_have_no_findings(tmp_path, serialization):
 def test_numpy_archives_have_no_findings(tmp_path):
     np.savez(tmp_path / "arrays.npz", a=np.ones(3), b=np.arange(4))
     assert scan_pickle_file(tmp_path / "arrays.npz").findings == []
+
+
+@pytest.mark.parametrize("module", ["numpy.core.numeric", "numpy._core.numeric"])
+def test_numpy_frombuffer_used_by_protocol_5_is_allowed(tmp_path, module):
+    """numpy pickles arrays at protocol 5 as _frombuffer(buffer, dtype, shape, order): numpy 1 from
+    numpy.core.numeric, numpy 2 from numpy._core.numeric. It only views the buffer (object dtype raises)."""
+    data = b"\x80\x05c" + f"{module}\n_frombuffer\n".encode() + b"(C\x04\x00\x00\x00\x00N)Ntq\x00R."
+    path = tmp_path / "m.pkl"
+    path.write_bytes(data)
+    assert scan_pickle_file(path).findings == []
+
+
+@pytest.mark.parametrize("shape", [(0,), (7,), (3, 4)])
+def test_numpy_arrays_pickled_at_protocol_5_have_no_findings(tmp_path, shape):
+    import pickle
+
+    path = tmp_path / "a.pkl"
+    path.write_bytes(pickle.dumps({"a": np.arange(int(np.prod(shape)), dtype=np.float32).reshape(shape)}, protocol=5))
+    assert scan_pickle_file(path).findings == []

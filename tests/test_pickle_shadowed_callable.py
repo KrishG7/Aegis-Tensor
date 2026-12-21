@@ -181,9 +181,7 @@ def test_counter_and_deque_of_a_string_are_valid_and_not_flagged(tmp_path):
         assert _scan(tmp_path, _call("collections", name, _str("abc"))).findings == []
 
 
-# Protocol 5 is left out: numpy 2 pickles arrays there through numpy._core.numeric._frombuffer, which the
-# allowlist reports as unrecognised whatever the argument, a separate issue from this check.
-@pytest.mark.parametrize("protocol", [0, 1, 2, 3, 4])
+@pytest.mark.parametrize("protocol", [0, 1, 2, 3, 4, 5])
 def test_pickled_python_data_is_not_flagged(tmp_path, protocol):
     """Protocol 2 pickles bytes as _codecs.encode(<latin-1 text>, 'latin1'); the text is data."""
     rng = np.random.default_rng(protocol)
