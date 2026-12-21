@@ -402,6 +402,20 @@ def test_t59_compressed_pickle_that_cannot_be_read_whole_is_reported(tmp_path, m
     assert [f.code for f in scan_pickle_file(path).findings] == ["compression_unavailable"]
 
 
+@pytest.mark.claim("C46")
+def test_t60_payload_after_a_joblib_array_is_found_and_clean_arrays_are_not_flagged(tmp_path):
+    """joblib writes array bytes inside the pickle stream; they are skipped as joblib skips them."""
+    data_dir = Path(__file__).parent / "data" / "joblib"
+    assert scan_pickle_file(data_dir / "arrays.joblib").findings == []
+    marker = tmp_path / "pwned"
+    clean = (data_dir / "arrays.joblib").read_bytes()
+    path = tmp_path / "model.joblib"
+    path.write_bytes(clean + f"cposix\nsystem\n(Vtouch {marker}\ntR.".encode())
+    findings = scan_pickle_file(path).findings
+    assert not marker.exists()
+    assert [(f.code, f.severity) for f in findings] == [("dangerous_import", "CRITICAL")]
+
+
 @pytest.mark.claim("C03")
 def test_t12_malformed_pickle_is_reported_not_skipped(tmp_path):
     clean = pickle.dumps({"w": [1.0] * 100})
