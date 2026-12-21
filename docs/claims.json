@@ -204,13 +204,12 @@
       "values": {
         "samples": "250",
         "rebuilds": "16",
-        "aegis": "223 of 230",
+        "aegis": "229 of 230",
         "picklescan": "114 of 228",
         "modelscan": "50 of 230",
         "fickling": "193 of 228",
         "aegis_benign": "3 of 21"
-      },
-      "status": "pending"
+      }
     },
     {
       "id": "C38",
