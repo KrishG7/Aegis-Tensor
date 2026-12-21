@@ -213,8 +213,8 @@ def test_a_range_that_cannot_be_read_is_a_finding_never_clean(monkeypatch, tmp_p
 
     def failing(url, headers=None, limit=None):
         if headers and "Range" in headers:
-            start = int(headers["Range"].removeprefix("bytes=").split("-")[0])
-            if start >= _data_start(blob) + (1 << 18):  # tensor "b"
+            end = int(headers["Range"].rsplit("-", 1)[1])
+            if end >= _data_start(blob) + (1 << 18):  # any range that covers part of tensor "b"
                 return reply
         return serve(url, headers, limit)
 
@@ -515,3 +515,15 @@ def test_a_server_that_ignores_range_is_a_finding_over_real_http(monkeypatch, tm
 def test_the_stream_gateway_reports_an_unreachable_host():
     error, total, offset = hub._http_stream("http://127.0.0.1:9/model.safetensors", 0, 10, lambda o, d: None)
     assert error.startswith("could not reach") and total is None and offset == 0
+
+
+def test_tensors_next_to_each_other_are_read_in_one_request(monkeypatch, tmp_path):
+    """Many small layers cost one range request, not one each; tiny pooled tensors are staged apart."""
+    tensors = {f"layer{i:02}": _clean(1000, seed=i) for i in range(50)}
+    blob = _safetensors(tmp_path, tensors)
+
+    outcome, fake = _full(monkeypatch, {"model.safetensors": blob})
+
+    assert outcome["weight_scan"].complete
+    assert outcome["weight_scan"].requests == 1
+    assert fake.tensor_bytes_served("model.safetensors", _data_start(blob)) == 50 * 4000

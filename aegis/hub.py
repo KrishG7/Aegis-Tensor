@@ -1199,10 +1199,21 @@ def _stage_and_scan(
             scan.findings.append(_unreadable(host.name, f"tensor '{host.name}' was not scanned: {host.skipped[10:]}"))
         return None
 
+    # Hosts next to each other in the file and in the staged file are read together, in ranges of at most
+    # FULL_CHUNK_BYTES: (remote start, remote end, staged offset minus remote offset).
+    segments: list[list[int]] = []
+    for host in sorted(batch.hosts, key=lambda t: t.start):
+        shift = base + position[host.name] - host.start
+        if not host.nbytes:
+            continue
+        if segments and segments[-1][1] == host.start and segments[-1][2] == shift:
+            segments[-1][1] = host.start + host.nbytes
+        else:
+            segments.append([host.start, host.start + host.nbytes, shift])
     chunks = [
-        (host, begin, min(begin + FULL_CHUNK_BYTES, host.start + host.nbytes), base + position[host.name] - host.start)
-        for host in batch.hosts
-        for begin in range(host.start, host.start + host.nbytes, FULL_CHUNK_BYTES)
+        (begin, min(begin + FULL_CHUNK_BYTES, end), shift)
+        for start, end, shift in segments
+        for begin in range(start, end, FULL_CHUNK_BYTES)
     ]
     path = stage / f"batch-{index}.safetensors"
     fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600)
@@ -1210,17 +1221,20 @@ def _stage_and_scan(
         os.write(fd, struct.pack("<Q", len(head)) + head)
         os.ftruncate(fd, size)  # guests and anything not yet fetched read as zeros
 
-        def fetch(chunk: tuple[TensorRead, int, int, int]) -> tuple[str, int | None]:
-            _, begin, end, shift = chunk
+        def fetch(chunk: tuple[int, int, int]) -> tuple[str, int | None]:
+            begin, end, shift = chunk
             return _read_range(url, begin, end, lambda at, data: os.pwrite(fd, data, at + shift), connections)
 
         with ThreadPoolExecutor(max_workers=FULL_FETCH_WORKERS) as pool:
             replies = list(pool.map(fetch, chunks))
         scan.requests += len(chunks)
         failed: dict[str, str] = {}
-        for (host, *_), (error, _) in zip(chunks, replies, strict=True):
-            if error and host.name not in failed:
-                failed[host.name] = error
+        for (begin, end, _), (error, _) in zip(chunks, replies, strict=True):
+            if not error:
+                continue
+            for host in batch.hosts:
+                if host.start < end and begin < host.start + host.nbytes and host.name not in failed:
+                    failed[host.name] = error
         for host in batch.hosts:
             if host.name in failed:
                 host.skipped = f"not read: {failed[host.name]}"
