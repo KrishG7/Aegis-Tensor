@@ -68,7 +68,8 @@ The scanner is chosen from a file's leading bytes, never its extension:
   that would reach the exponent is always refused. `--allow-unsafe` goes past the maximum with a
   warning.
 - Disarm writes a new file and never modifies its input. Safetensors headers are rewritten
-  compactly; `--strip-metadata` drops `__metadata__`. Quantized GGUF tensors are left unchanged
+  compactly; `--strip-metadata` removes the `__metadata__` values the scan flags and keeps every
+  other key (over the total limit, the largest values first, never `format`). Quantized GGUF tensors are left unchanged
   and reported, because their low-order bits are the weights.
 - The quality cost is measured, not assumed (docs/disarm_impact.md).
 

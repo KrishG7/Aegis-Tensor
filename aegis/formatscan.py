@@ -55,6 +55,7 @@ class FormatScanResult:
     path: str
     header_bytes: int = 0
     findings: list[FormatFinding] = field(default_factory=list)
+    metadata_values: int = 0  # values in __metadata__
 
     @property
     def is_suspicious(self) -> bool:
@@ -156,6 +157,7 @@ def scan_safetensors_header_bytes(raw: bytes, header_len: int, label: str = "") 
     full = json.loads(raw)
     header = dict(full)
     metadata = header.pop("__metadata__", None) or {}
+    result.metadata_values = len(metadata)
 
     total = 0
     checked: dict[str, str] = {}  # metadata text -> what it does as Python; identical values are read once

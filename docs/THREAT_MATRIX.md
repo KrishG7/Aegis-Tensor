@@ -29,7 +29,7 @@ Checks that need a running application are out of scope (section F).
 test documents it · `limit` = detected only in part, with the limit stated · `out` = out of scope.
 
 **Treatments:** `disarm` = `aegis disarm` rounds away low mantissa bits · `strip` =
-`aegis disarm --strip-metadata` · `quarantine` = the tensor must come from another source ·
+`aegis disarm --strip-metadata` (removes the flagged metadata values, keeps every other key) · `quarantine` = the tensor must come from another source ·
 `refuse` = do not load the file.
 
 ## A. Model artifact: tensor data
@@ -63,7 +63,7 @@ catches them.
 | ID | Threat | Precedent | Detected by | Pinpoints | Treatment | Status |
 |---|---|---|---|---|---|---|
 | T05 | Payload in `__metadata__` | Container-level smuggling | Metadata value > 1 KiB or total > 4 KiB | Metadata key | `strip` | tested |
-| T53 | Python source in a short `__metadata__` value, run by a script that evals it | ModelAudit regression corpus (`malicious_import.safetensors`) | Every value within the T05 size limit is read with the pickle scan's source check (T51): as written, decoded from base64 or hex (bytes decoded as `exec` decodes them), and each string inside a JSON value. Text that parses as Python and imports a module or calls a global the scan reports as critical is AEGIS-H009. Longer values are already T05 findings. Identical values are read once; past 4,096 distinct values the rest are reported as not read (AEGIS-H010) (C39, `test_t53_python_source_in_safetensors_metadata_is_flagged`, tests/test_metadata_source.py) | Metadata key and the start of the source | `strip` | tested |
+| T53 | Python source in a short `__metadata__` value, run by a script that evals it | ModelAudit regression corpus (`malicious_import.safetensors`) | Every value within the T05 size limit is parsed as Python (never run): as written, decoded from base64 or hex (bytes decoded as `exec` decodes them), and each string inside a JSON value. Source that imports a dangerous module, calls or passes a global the pickle scan reports as critical (also through import or assignment aliases), or reaches code through interpreter attributes (`__subclasses__`, `__globals__`, `__builtins__`) or `globals()`/`locals()`/`vars()` is AEGIS-H009; `import torch` and other harmless imports are not. Longer values are already T05 findings. Identical values are read once; past 4,096 distinct values the rest are reported as not read (AEGIS-H010). No finding on real metadata (docs/safetensors_metadata.md) (C39, `test_t53_python_source_in_safetensors_metadata_is_flagged`, tests/test_metadata_source.py) | Metadata key and the start of the source | `strip` | tested |
 | T06 | Bit channel in header whitespace | Covert channel | More than 16 bytes of unexplained slack | Header | `strip` | tested |
 | T07 | Oversized tensor name | Covert channel | Name > 256 bytes | Tensor name | `quarantine` | tested |
 | T09 | Truncated or corrupt file | Parser confusion | Library rejects; scan fails loudly | File | `refuse` | tested |

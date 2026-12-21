@@ -1,0 +1,1427 @@
+{
+  "scan_fingerprint": "eff3ca446e703e5a",
+  "max_files_per_repo": 6,
+  "repos": [
+    {
+      "group": "transformers language models",
+      "repo": "openai-community/gpt2",
+      "sha": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 14283,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 1.9
+    },
+    {
+      "group": "transformers language models",
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct",
+      "sha": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 32280,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 3.2
+    },
+    {
+      "group": "transformers language models",
+      "repo": "Qwen/Qwen2.5-7B-Instruct",
+      "sha": "a09a35458c702b33eeacc393d103063234e8bc28",
+      "files": [
+        {
+          "file": "model-00001-of-00004.safetensors",
+          "header_bytes": 9368,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00004.safetensors",
+          "header_bytes": 11080,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00003-of-00004.safetensors",
+          "header_bytes": 11152,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00004-of-00004.safetensors",
+          "header_bytes": 7232,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 5.3
+    },
+    {
+      "group": "transformers language models",
+      "repo": "Qwen/Qwen3-0.6B",
+      "sha": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 35552,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "group": "transformers language models",
+      "repo": "microsoft/phi-2",
+      "sha": "810d367871c1d460086d9f82db8696f2e0a0fcd0",
+      "files": [
+        {
+          "file": "model-00001-of-00002.safetensors",
+          "header_bytes": 46496,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00002.safetensors",
+          "header_bytes": 3208,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 3.0
+    },
+    {
+      "group": "transformers language models",
+      "repo": "microsoft/Phi-3-mini-4k-instruct",
+      "sha": "f39ac1d28e925b323eae81227eaba4464caced4e",
+      "files": [
+        {
+          "file": "model-00001-of-00002.safetensors",
+          "header_bytes": 14952,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00002.safetensors",
+          "header_bytes": 7808,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 4.3
+    },
+    {
+      "group": "transformers language models",
+      "repo": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+      "sha": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 23088,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 3.0
+    },
+    {
+      "group": "transformers language models",
+      "repo": "HuggingFaceTB/SmolLM2-135M-Instruct",
+      "sha": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 30528,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 1.9
+    },
+    {
+      "group": "transformers language models",
+      "repo": "EleutherAI/pythia-160m",
+      "sha": "50f5173d932e8e61f858120bcb800b97af589f46",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 20936,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 1.8
+    },
+    {
+      "group": "transformers language models",
+      "repo": "tiiuae/falcon-7b",
+      "sha": "ec89142b67d748a1865ea4451372db8313ada0d8",
+      "files": [
+        {
+          "file": "model-00001-of-00002.safetensors",
+          "header_bytes": 16520,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00002.safetensors",
+          "header_bytes": 6920,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 5.1
+    },
+    {
+      "group": "transformers language models",
+      "repo": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+      "sha": "ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 38613,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 3.7
+    },
+    {
+      "group": "transformers language models",
+      "repo": "allenai/OLMo-2-0425-1B",
+      "sha": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+      "files": [
+        {
+          "file": "model-00001-of-00002.safetensors",
+          "header_bytes": 19928,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00002.safetensors",
+          "header_bytes": 664,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 4.7
+    },
+    {
+      "group": "transformers language models",
+      "repo": "mistralai/Mistral-7B-v0.1",
+      "sha": "27d67f1b5f57dc0953326b2601d68371d40ea8da",
+      "files": [
+        {
+          "file": "model-00001-of-00002.safetensors",
+          "header_bytes": 23608,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00002.safetensors",
+          "header_bytes": 10224,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 5.3
+    },
+    {
+      "group": "transformers encoders, vision and speech",
+      "repo": "google-bert/bert-base-uncased",
+      "sha": "86b5e0934494bd15c9632b12f734a8a67f723594",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 24048,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 1.9
+    },
+    {
+      "group": "transformers encoders, vision and speech",
+      "repo": "FacebookAI/roberta-base",
+      "sha": "e2da8e2f811d1448a5b465c236feacd80ffbac7b",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 24202,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "group": "transformers encoders, vision and speech",
+      "repo": "distilbert/distilbert-base-uncased",
+      "sha": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 12640,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "group": "transformers encoders, vision and speech",
+      "repo": "microsoft/deberta-v3-base",
+      "sha": "8ccc9b6f36199bec6961081d44eb72fb3f7353f3",
+      "files": [],
+      "seconds": 0.4
+    },
+    {
+      "group": "transformers encoders, vision and speech",
+      "repo": "google-t5/t5-small",
+      "sha": "df1b051c49625cf57a3d0d8d3863ed4d13564fe4",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 15528,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 1.7
+    },
+    {
+      "group": "transformers encoders, vision and speech",
+      "repo": "facebook/bart-base",
+      "sha": "aadd2ab0ae0c8268c7c9693540e9904811f36177",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 28243,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 5.5
+    },
+    {
+      "group": "transformers encoders, vision and speech",
+      "repo": "openai/clip-vit-base-patch32",
+      "sha": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+      "files": [],
+      "seconds": 0.6
+    },
+    {
+      "group": "transformers encoders, vision and speech",
+      "repo": "google/vit-base-patch16-224",
+      "sha": "3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 23220,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 2.2
+    },
+    {
+      "group": "transformers encoders, vision and speech",
+      "repo": "openai/whisper-tiny",
+      "sha": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 19104,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 3.0
+    },
+    {
+      "group": "transformers encoders, vision and speech",
+      "repo": "facebook/wav2vec2-base-960h",
+      "sha": "22aad52d435eb6dbaf354bdad9b0da84ce7d6156",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 25685,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 3.2
+    },
+    {
+      "group": "sentence-transformers",
+      "repo": "sentence-transformers/all-MiniLM-L6-v2",
+      "sha": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 11408,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 3.4
+    },
+    {
+      "group": "sentence-transformers",
+      "repo": "sentence-transformers/all-mpnet-base-v2",
+      "sha": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 21896,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 2.1
+    },
+    {
+      "group": "sentence-transformers",
+      "repo": "BAAI/bge-small-en-v1.5",
+      "sha": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 22200,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 1.9
+    },
+    {
+      "group": "sentence-transformers",
+      "repo": "intfloat/e5-base-v2",
+      "sha": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 22448,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 2.9
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "sha": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+      "files": [
+        {
+          "file": "v1-5-pruned-emaonly.safetensors",
+          "header_bytes": 156444,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "v1-5-pruned.safetensors",
+          "header_bytes": 250570,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "safety_checker/model.fp16.safetensors",
+          "header_bytes": 53200,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "safety_checker/model.safetensors",
+          "header_bytes": 53414,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder/model.fp16.safetensors",
+          "header_bytes": 23280,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder/model.safetensors",
+          "header_bytes": 23330,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 10.1
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "stabilityai/stable-diffusion-xl-base-1.0",
+      "sha": "462165984030d82259a11f4367a4eed129e94a7b",
+      "files": [
+        {
+          "file": "sd_xl_base_1.0.safetensors",
+          "header_bytes": 402436,
+          "metadata_values": 12,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['modelspec.thumbnail']",
+              "message": "metadata value is 15159 bytes (limit 1024) - possible hidden payload"
+            },
+            {
+              "channel": "header_whitespace",
+              "where": "header",
+              "message": "21462 bytes of unexplained whitespace or padding in the JSON header - a bit-level channel"
+            }
+          ]
+        },
+        {
+          "file": "sd_xl_base_1.0_0.9vae.safetensors",
+          "header_bytes": 402436,
+          "metadata_values": 12,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['modelspec.thumbnail']",
+              "message": "metadata value is 15159 bytes (limit 1024) - possible hidden payload"
+            },
+            {
+              "channel": "header_whitespace",
+              "where": "header",
+              "message": "21462 bytes of unexplained whitespace or padding in the JSON header - a bit-level channel"
+            }
+          ]
+        },
+        {
+          "file": "sd_xl_offset_example-lora_1.0.safetensors",
+          "header_bytes": 364180,
+          "metadata_values": 67,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['modelspec.thumbnail']",
+              "message": "metadata value is 13351 bytes (limit 1024) - possible hidden payload"
+            },
+            {
+              "channel": "header_whitespace",
+              "where": "header",
+              "message": "20818 bytes of unexplained whitespace or padding in the JSON header - a bit-level channel"
+            }
+          ]
+        },
+        {
+          "file": "text_encoder/model.fp16.safetensors",
+          "header_bytes": 23184,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder/model.safetensors",
+          "header_bytes": 23240,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder_2/model.fp16.safetensors",
+          "header_bytes": 62488,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 9.6
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "stabilityai/stable-diffusion-xl-refiner-1.0",
+      "sha": "5d4cfe854c9a9a87939ff3653551c2b3c99a4356",
+      "files": [
+        {
+          "file": "sd_xl_refiner_1.0.safetensors",
+          "header_bytes": 301194,
+          "metadata_values": 12,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['modelspec.thumbnail']",
+              "message": "metadata value is 20923 bytes (limit 1024) - possible hidden payload"
+            },
+            {
+              "channel": "header_whitespace",
+              "where": "header",
+              "message": "15921 bytes of unexplained whitespace or padding in the JSON header - a bit-level channel"
+            }
+          ]
+        },
+        {
+          "file": "sd_xl_refiner_1.0_0.9vae.safetensors",
+          "header_bytes": 301194,
+          "metadata_values": 12,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['modelspec.thumbnail']",
+              "message": "metadata value is 20923 bytes (limit 1024) - possible hidden payload"
+            },
+            {
+              "channel": "header_whitespace",
+              "where": "header",
+              "message": "15921 bytes of unexplained whitespace or padding in the JSON header - a bit-level channel"
+            }
+          ]
+        },
+        {
+          "file": "text_encoder_2/model.fp16.safetensors",
+          "header_bytes": 62488,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder_2/model.safetensors",
+          "header_bytes": 62896,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "unet/diffusion_pytorch_model.fp16.safetensors",
+          "header_bytes": 157432,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "unet/diffusion_pytorch_model.safetensors",
+          "header_bytes": 157744,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 12.8
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "stabilityai/sdxl-turbo",
+      "sha": "71153311d3dbb46851df1931d3ca6e939de83304",
+      "files": [
+        {
+          "file": "sd_xl_turbo_1.0.safetensors",
+          "header_bytes": 405886,
+          "metadata_values": 11,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['modelspec.thumbnail']",
+              "message": "metadata value is 16875 bytes (limit 1024) - possible hidden payload"
+            },
+            {
+              "channel": "header_whitespace",
+              "where": "header",
+              "message": "21459 bytes of unexplained whitespace or padding in the JSON header - a bit-level channel"
+            }
+          ]
+        },
+        {
+          "file": "sd_xl_turbo_1.0_fp16.safetensors",
+          "header_bytes": 404161,
+          "metadata_values": 11,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['modelspec.thumbnail']",
+              "message": "metadata value is 16875 bytes (limit 1024) - possible hidden payload"
+            },
+            {
+              "channel": "header_whitespace",
+              "where": "header",
+              "message": "21459 bytes of unexplained whitespace or padding in the JSON header - a bit-level channel"
+            }
+          ]
+        },
+        {
+          "file": "text_encoder/model.fp16.safetensors",
+          "header_bytes": 23184,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder/model.safetensors",
+          "header_bytes": 23240,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder_2/model.fp16.safetensors",
+          "header_bytes": 62488,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder_2/model.safetensors",
+          "header_bytes": 62896,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 11.2
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "stabilityai/sd-vae-ft-mse",
+      "sha": "31f26fdeee1355a5c34592e401dd41e45d25a493",
+      "files": [
+        {
+          "file": "diffusion_pytorch_model.safetensors",
+          "header_bytes": 27816,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 1.5
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "madebyollin/sdxl-vae-fp16-fix",
+      "sha": "207b116dae70ace3637169f1ddd2434b91b3a8cd",
+      "files": [
+        {
+          "file": "diffusion_pytorch_model.safetensors",
+          "header_bytes": 27778,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "sdxl.vae.safetensors",
+          "header_bytes": 25694,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "sdxl_vae.safetensors",
+          "header_bytes": 25694,
+          "metadata_values": 0,
+          "findings": []
+        }
+      ],
+      "seconds": 4.1
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "cagliostrolab/animagine-xl-3.1",
+      "sha": "483f0c322568ed13697ed01dd0be07204746d12b",
+      "files": [
+        {
+          "file": "animagine-xl-3.1.safetensors",
+          "header_bytes": 650032,
+          "metadata_values": 15,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['modelspec.thumbnail']",
+              "message": "metadata value is 284095 bytes (limit 1024) - possible hidden payload"
+            }
+          ]
+        },
+        {
+          "file": "text_encoder/model.safetensors",
+          "header_bytes": 23184,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder_2/model.safetensors",
+          "header_bytes": 62488,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "unet/diffusion_pytorch_model.safetensors",
+          "header_bytes": 222384,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "vae/diffusion_pytorch_model.safetensors",
+          "header_bytes": 27608,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 8.6
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "SG161222/RealVisXL_V4.0",
+      "sha": "26dfe44930964cd70d0a817b6d1cc945c130e38d",
+      "files": [
+        {
+          "file": "RealVisXL_V4.0.safetensors",
+          "header_bytes": 364808,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "text_encoder/model.fp16.safetensors",
+          "header_bytes": 23280,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder/model.safetensors",
+          "header_bytes": 23336,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder_2/model.fp16.safetensors",
+          "header_bytes": 62576,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder_2/model.safetensors",
+          "header_bytes": 62992,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "unet/diffusion_pytorch_model.fp16.safetensors",
+          "header_bytes": 222384,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 13.7
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "Lykon/dreamshaper-8",
+      "sha": "a7e52b98680b1ba8ff7bce97c7f9f2e2e5337917",
+      "files": [
+        {
+          "file": "safety_checker/model.fp16.safetensors",
+          "header_bytes": 53096,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "safety_checker/model.safetensors",
+          "header_bytes": 53304,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder/model.fp16.safetensors",
+          "header_bytes": 23184,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "text_encoder/model.safetensors",
+          "header_bytes": 23240,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "unet/diffusion_pytorch_model.fp16.safetensors",
+          "header_bytes": 83368,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "unet/diffusion_pytorch_model.safetensors",
+          "header_bytes": 83672,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 11.8
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "diffusers/controlnet-canny-sdxl-1.0",
+      "sha": "eb115a19a10d14909256db740ed109532ab1483c",
+      "files": [
+        {
+          "file": "diffusion_pytorch_model.fp16.safetensors",
+          "header_bytes": 110808,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "diffusion_pytorch_model.safetensors",
+          "header_bytes": 111216,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 3.8
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "xinsir/controlnet-union-sdxl-1.0",
+      "sha": "801a4a3fa3d4c936f4feea95b98607bc6726f80c",
+      "files": [
+        {
+          "file": "diffusion_pytorch_model.safetensors",
+          "header_bytes": 112800,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "diffusion_pytorch_model_promax.safetensors",
+          "header_bytes": 112800,
+          "metadata_values": 0,
+          "findings": []
+        }
+      ],
+      "seconds": 3.5
+    },
+    {
+      "group": "diffusers and single-file Stable Diffusion",
+      "repo": "h94/IP-Adapter",
+      "sha": "018e402774aeeddd60609b4ecdb7e298259dc729",
+      "files": [
+        {
+          "file": "models/ip-adapter-full-face_sd15.safetensors",
+          "header_bytes": 3736,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "models/ip-adapter-plus-face_sd15.safetensors",
+          "header_bytes": 8304,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "models/ip-adapter-plus_sd15.safetensors",
+          "header_bytes": 8304,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "models/ip-adapter_sd15.safetensors",
+          "header_bytes": 3528,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "models/ip-adapter_sd15_light.safetensors",
+          "header_bytes": 3528,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "models/ip-adapter_sd15_vit-G.safetensors",
+          "header_bytes": 3536,
+          "metadata_values": 0,
+          "findings": []
+        }
+      ],
+      "seconds": 8.8
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "latent-consistency/lcm-lora-sdxl",
+      "sha": "a18548dd4956b174ec5b0d78d340c8dae0a129cd",
+      "files": [
+        {
+          "file": "pytorch_lora_weights.safetensors",
+          "header_bytes": 350920,
+          "metadata_values": 15,
+          "findings": []
+        }
+      ],
+      "seconds": 2.1
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "ByteDance/SDXL-Lightning",
+      "sha": "c9a24f48e1c025556787b0c58dd67a091ece2e44",
+      "files": [
+        {
+          "file": "sdxl_lightning_1step_unet_x0.safetensors",
+          "header_bytes": 222360,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "sdxl_lightning_1step_x0.safetensors",
+          "header_bytes": 364784,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "sdxl_lightning_2step.safetensors",
+          "header_bytes": 364784,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "sdxl_lightning_2step_lora.safetensors",
+          "header_bytes": 350288,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "sdxl_lightning_2step_unet.safetensors",
+          "header_bytes": 222360,
+          "metadata_values": 0,
+          "findings": []
+        },
+        {
+          "file": "sdxl_lightning_4step.safetensors",
+          "header_bytes": 364784,
+          "metadata_values": 0,
+          "findings": []
+        }
+      ],
+      "seconds": 16.7
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "nerijs/pixel-art-xl",
+      "sha": "8bf4a4d9ea283e00a51fafda8e0539f8248ea037",
+      "files": [
+        {
+          "file": "pixel-art-xl.safetensors",
+          "header_bytes": 311840,
+          "metadata_values": 67,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['ss_tag_frequency']",
+              "message": "metadata value is 1209 bytes (limit 1024) - possible hidden payload"
+            }
+          ]
+        }
+      ],
+      "seconds": 1.8
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "goofyai/3d_render_style_xl",
+      "sha": "5ec74a57db5e244a2157173781a7b29045f88237",
+      "files": [
+        {
+          "file": "3d_render_style_xl.safetensors",
+          "header_bytes": 334368,
+          "metadata_values": 8,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['ss_tag_frequency']",
+              "message": "metadata value is 3847 bytes (limit 1024) - possible hidden payload"
+            },
+            {
+              "channel": "metadata",
+              "where": "__metadata__['sshs_cp0']",
+              "message": "metadata value is 11052 bytes (limit 1024) - possible hidden payload"
+            },
+            {
+              "channel": "metadata",
+              "where": "__metadata__['sshs_cp1']",
+              "message": "metadata value is 11052 bytes (limit 1024) - possible hidden payload"
+            }
+          ]
+        }
+      ],
+      "seconds": 2.4
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "CiroN2022/toy-face",
+      "sha": "da6e6d42b49674cf43fc05d8a6a4899651ac2e9b",
+      "files": [
+        {
+          "file": "toy_face_sdxl.safetensors",
+          "header_bytes": 312080,
+          "metadata_values": 79,
+          "findings": []
+        }
+      ],
+      "seconds": 2.9
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "ostris/ikea-instructions-lora-sdxl",
+      "sha": "2d52c237188a9d16a543ffc5808a44664f39fa4e",
+      "files": [
+        {
+          "file": "ikea_instructions_xl_v1_5.safetensors",
+          "header_bytes": 331304,
+          "metadata_values": 9,
+          "findings": []
+        }
+      ],
+      "seconds": 3.2
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "TheLastBen/Papercut_SDXL",
+      "sha": "b001f28d3913bc1e4a19f2564fa41e39049bec1c",
+      "files": [
+        {
+          "file": "papercut.safetensors",
+          "header_bytes": 325142,
+          "metadata_values": 0,
+          "findings": []
+        }
+      ],
+      "seconds": 3.4
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "alvdansen/littletinies",
+      "sha": "b2de82a8d0310c383342d939ab4f811c6f65adc0",
+      "files": [
+        {
+          "file": "Little_Tinies.safetensors",
+          "header_bytes": 421280,
+          "metadata_values": 65,
+          "findings": [
+            {
+              "channel": "metadata",
+              "where": "__metadata__['ss_tag_frequency']",
+              "message": "metadata value is 1154 bytes (limit 1024) - possible hidden payload"
+            },
+            {
+              "channel": "metadata",
+              "where": "__metadata__['ss_datasets']",
+              "message": "metadata value is 1690 bytes (limit 1024) - possible hidden payload"
+            }
+          ]
+        }
+      ],
+      "seconds": 2.8
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "artificialguybr/LogoRedmond-LogoLoraForSDXL-V2",
+      "sha": "9ac7f809201877d5dd82e2fb6b6932f28bb41378",
+      "files": [
+        {
+          "file": "LogoRedmondV2-Logo-LogoRedmAF.safetensors",
+          "header_bytes": 308816,
+          "metadata_values": 14,
+          "findings": []
+        }
+      ],
+      "seconds": 2.6
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "XLabs-AI/flux-RealismLora",
+      "sha": "1965e17d2e745fcbf8f4004bdbdf603421ef37a8",
+      "files": [
+        {
+          "file": "lora.safetensors",
+          "header_bytes": 18080,
+          "metadata_values": 0,
+          "findings": []
+        }
+      ],
+      "seconds": 2.0
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "Shakker-Labs/FLUX.1-dev-LoRA-add-details",
+      "sha": "dcc62e412091c3dd58533613f6e3801a77817680",
+      "files": [
+        {
+          "file": "FLUX-dev-lora-add_details.safetensors",
+          "header_bytes": 134512,
+          "metadata_values": 0,
+          "findings": []
+        }
+      ],
+      "seconds": 2.6
+    },
+    {
+      "group": "LoRAs (kohya-ss, model spec, diffusers)",
+      "repo": "multimodalart/flux-tarot-v1",
+      "sha": "d2700dd8c2956338a384c367ef2809b826cc81da",
+      "files": [
+        {
+          "file": "flux_tarot_v1_lora.safetensors",
+          "header_bytes": 133936,
+          "metadata_values": 9,
+          "findings": []
+        }
+      ],
+      "seconds": 2.9
+    },
+    {
+      "group": "MLX",
+      "repo": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+      "sha": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 68624,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 2.1
+    },
+    {
+      "group": "MLX",
+      "repo": "mlx-community/Llama-3.2-1B-Instruct-4bit",
+      "sha": "08231374eeacb049a0eade7922910865b8fce912",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 41161,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 2.0
+    },
+    {
+      "group": "MLX",
+      "repo": "mlx-community/Mistral-7B-Instruct-v0.3-4bit",
+      "sha": "a4b8f870474b0eb527f466a03fbc187830d271f5",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 84239,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 2.3
+    },
+    {
+      "group": "MLX",
+      "repo": "mlx-community/whisper-tiny",
+      "sha": "78c52ab98ca87f570bc57ad852e15ef7060f9f76",
+      "files": [],
+      "seconds": 0.3
+    },
+    {
+      "group": "quantized (GPTQ, AWQ, bitsandbytes, FP8)",
+      "repo": "TheBloke/Mistral-7B-Instruct-v0.2-GPTQ",
+      "sha": "7532d6bc89ef9300fb39d2d94ed4414ec534b72a",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 132736,
+          "metadata_values": 6,
+          "findings": []
+        }
+      ],
+      "seconds": 2.4
+    },
+    {
+      "group": "quantized (GPTQ, AWQ, bitsandbytes, FP8)",
+      "repo": "TheBloke/Llama-2-7B-Chat-AWQ",
+      "sha": "ee91097dc818c742d9b648147891dfadd9638ace",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 83856,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 2.8
+    },
+    {
+      "group": "quantized (GPTQ, AWQ, bitsandbytes, FP8)",
+      "repo": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+      "sha": "b25037543e9394b818fdfca67ab2a00ecc7dd641",
+      "files": [
+        {
+          "file": "model-00001-of-00002.safetensors",
+          "header_bytes": 70456,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00002.safetensors",
+          "header_bytes": 11896,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 2.9
+    },
+    {
+      "group": "quantized (GPTQ, AWQ, bitsandbytes, FP8)",
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct-GPTQ-Int4",
+      "sha": "c34a4a91629f09f73a285f32dbd26106b033c654",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 86048,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 2.3
+    },
+    {
+      "group": "quantized (GPTQ, AWQ, bitsandbytes, FP8)",
+      "repo": "unsloth/Llama-3.2-1B-Instruct-bnb-4bit",
+      "sha": "fcecd050a91025151bbf518e41a5577c356efdce",
+      "files": [
+        {
+          "file": "model.safetensors",
+          "header_bytes": 82696,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 2.9
+    },
+    {
+      "group": "quantized (GPTQ, AWQ, bitsandbytes, FP8)",
+      "repo": "hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4",
+      "sha": "db1f81ad4b8c7e39777509fac66c652eb0a52f91",
+      "files": [
+        {
+          "file": "model-00001-of-00002.safetensors",
+          "header_bytes": 83848,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00002.safetensors",
+          "header_bytes": 120,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 3.6
+    },
+    {
+      "group": "quantized (GPTQ, AWQ, bitsandbytes, FP8)",
+      "repo": "neuralmagic/Meta-Llama-3.1-8B-Instruct-FP8",
+      "sha": "5bbe28ab517619a8766527ab71c5df1f6f162f1d",
+      "files": [
+        {
+          "file": "model-00001-of-00002.safetensors",
+          "header_bytes": 48616,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00002.safetensors",
+          "header_bytes": 36848,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 5.8
+    },
+    {
+      "group": "mergekit merges",
+      "repo": "mlabonne/NeuralHermes-2.5-Mistral-7B",
+      "sha": "6f2b949fbb84997e62db9aef4f05f84b95344c90",
+      "files": [
+        {
+          "file": "model-00001-of-00003.safetensors",
+          "header_bytes": 11128,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00003.safetensors",
+          "header_bytes": 12248,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00003-of-00003.safetensors",
+          "header_bytes": 10136,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 6.6
+    },
+    {
+      "group": "mergekit merges",
+      "repo": "mlabonne/AlphaMonarch-7B",
+      "sha": "3de065d84411d74e5b3590f67f52b0b71faf6161",
+      "files": [
+        {
+          "file": "model-00001-of-00003.safetensors",
+          "header_bytes": 11128,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00003.safetensors",
+          "header_bytes": 12248,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00003-of-00003.safetensors",
+          "header_bytes": 10136,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 7.3
+    },
+    {
+      "group": "mergekit merges",
+      "repo": "mlabonne/Marcoro14-7B-slerp",
+      "sha": "57677cbe96b5b58718a3ac863dbbf93a2c8676bd",
+      "files": [
+        {
+          "file": "model-00001-of-00002.safetensors",
+          "header_bytes": 23136,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00002.safetensors",
+          "header_bytes": 10696,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 5.1
+    },
+    {
+      "group": "mergekit merges",
+      "repo": "mlabonne/Daredevil-8B",
+      "sha": "a3fc9099b50a8455dfeee4d2971461df7e1892c9",
+      "files": [
+        {
+          "file": "model-00001-of-00004.safetensors",
+          "header_bytes": 9512,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00002-of-00004.safetensors",
+          "header_bytes": 12120,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00003-of-00004.safetensors",
+          "header_bytes": 11656,
+          "metadata_values": 1,
+          "findings": []
+        },
+        {
+          "file": "model-00004-of-00004.safetensors",
+          "header_bytes": 560,
+          "metadata_values": 1,
+          "findings": []
+        }
+      ],
+      "seconds": 10.1
+    }
+  ]
+}

@@ -65,7 +65,8 @@
         "gpt2": "+0.00",
         "gpt2_f16": "+0.10",
         "qwen": "+0.12"
-      }
+      },
+      "status": "pending"
     },
     {
       "id": "C12",
@@ -220,7 +221,8 @@
     },
     {
       "id": "C39",
-      "text": "Flags Python source in a safetensors `__metadata__` value that imports a module or calls a global the scan reports as critical, such as `import os; os.system(...)` (AEGIS-H009), written as is, as base64 or hex, or as a string inside a JSON value. Past 4,096 distinct values the rest are reported as not read (AEGIS-H010), never passed. Loading the file never runs metadata; a script that evals the value would. Ordinary metadata as written by transformers, MLX, kohya-ss and Stability AI's model spec, quantization configs, licence strings and model card text are not flagged."
+      "text": "Flags Python source in a safetensors `__metadata__` value that does something dangerous when a script evals it (AEGIS-H009): it imports a dangerous module, calls or passes a global the scan reports as critical, such as `import os; os.system(...)` or `t.load(...)` after `import torch as t`, or reaches code through interpreter attributes such as `__subclasses__` or through `globals()`. The value is read as written, as base64 or hex, and as each string inside a JSON value. Source that imports only harmless modules, such as `import torch`, is not flagged. Past 4,096 distinct values the rest are reported as not read (AEGIS-H010), never passed. Loading the file never runs metadata. `aegis disarm --strip-metadata` removes only the flagged values and keeps every other key. On the real metadata of popular Hugging Face repositories (transformers, diffusers, kohya-ss LoRAs, MLX, quantized and merged models) it raised no such finding.",
+      "benchmark": "docs/safetensors_metadata.md"
     },
     {
       "id": "L01",

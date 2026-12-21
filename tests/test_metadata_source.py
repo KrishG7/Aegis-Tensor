@@ -457,3 +457,11 @@ def test_strip_metadata_removes_a_metadata_block_that_is_not_an_object(tmp_path)
     report = disarm_file(path, cleaned, low_bits=8, strip_metadata=True)
     assert report.metadata_removed == ["__metadata__"]
     assert _metadata_of(cleaned) == {}
+
+
+def test_the_header_scan_counts_the_metadata_values_it_read(tmp_path):
+    """benchmarks/safetensors_metadata.py reports how much real metadata the check read."""
+    _, result = _header(tmp_path, {"format": "pt", "a": "1", "b": "2"})
+    assert result.metadata_values == 3
+    _, empty = _header(tmp_path, {})
+    assert empty.metadata_values == 0
