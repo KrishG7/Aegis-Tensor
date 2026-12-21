@@ -204,12 +204,16 @@
       "values": {
         "samples": "250",
         "rebuilds": "16",
-        "aegis": "198 of 230",
+        "aegis": "223 of 230",
         "picklescan": "114 of 228",
         "modelscan": "50 of 230",
         "fickling": "193 of 228",
         "aegis_benign": "3 of 21"
       }
+    },
+    {
+      "id": "C38",
+      "text": "Flags a pickle that hands a callable it allows a value no checkpoint passes: Python source that imports a module or calls a global the scan reports as critical, such as `collections.OrderedDict(\"import os\\nos.system(...)\")` (AEGIS-P015), or a string or bytes value where only a mapping fits, such as `collections.OrderedDict(\"ls -la\")` (AEGIS-P016). This is ShadowPickle's Overwritten Module attack: the value runs only where an installed package has replaced the callable, and the file passes `torch.load(weights_only=True)`. Call arguments, BUILD state and items added to the object are checked, including strings inside tuples, lists and dicts; bytes are decoded by their coding line as `exec` decodes them; names are read in NFKC form, as Python reads them; and source encoded with an allowed codec or conversion (rot13, base64, hex, zlib, `bytes(s, enc)`) is decoded by the scan and checked. No string is skipped: a value the scan cannot compute, or text over 1 MiB that names an import or a flagged global, is reported as unverified (AEGIS-P017)."
     },
     {
       "id": "L01",
@@ -229,7 +233,7 @@
     {
       "id": "L06",
       "kind": "limit",
-      "text": "**Known gap:** found by the public-corpus benchmark. Aegis does not flag Python source passed as data to a callable it allows, such as `collections.OrderedDict` (ShadowPickle's Overwritten Module attack, which runs only where an installed package has replaced that callable; T51), a pickle stored as plain data inside another pickle, raw, base64 or hex (T52), or Python source in a short safetensors metadata value (T53)."
+      "text": "**Known gap:** found by the public-corpus benchmark. Aegis does not flag a pickle stored as plain data inside another pickle, raw, base64 or hex (T52), or Python source in a short safetensors metadata value (T53)."
     }
   ]
 }

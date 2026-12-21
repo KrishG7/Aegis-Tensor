@@ -133,34 +133,6 @@ MODELAUDIT_BENIGN = [
 
 # Malicious samples Aegis does not flag, by the strict xfail test (`tests/<file>::<name>`) that rebuilds
 # the technique benignly. Each technique also has a row in docs/THREAT_MATRIX.md and an issue.
-# T51 (#90): Python source passed to an allowed callable (ShadowPickle's Overwritten Module attack).
-_T51_MISSES = [
-    "shadowpickle:Example Attacks/pytorch_model_fickling_bypass_too.bin",
-    "shadowpickle:Example Attacks/pytorch_model_weights_bypass.bin",
-    "shadowpickle:Example Attacks/pytorch_safe_bypass.pkl",
-    "shadowpickle:Example Attacks/system_etcpasswd.pkl",
-    "shadowpickle:Example Attacks/test_bypass.pkl",
-    "shadowpickle:payloads/advanced/OrderedDict_anti_vm.pkl",
-    "shadowpickle:payloads/advanced/OrderedDict_delayed_execution.pkl",
-    "shadowpickle:payloads/advanced/OrderedDict_staged_payload.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/anti_vm.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/anti_vm_etcpasswd.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/python_etcpasswd.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/python_os_ls.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/python_os_nc.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/python_pdb_ls.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/python_shell.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/system_complex_whoami.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/system_echo_id.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/system_echo_path.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/system_etcpasswd.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/system_ls.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/system_nslookup_whoami.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/system_sh_rev.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/system_uname.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/system_whoami.pkl",
-    "shadowpickle:payloads/overwritten_payloads_exec/system_zsh_rev.pkl",
-]
 # T52 (#91): a pickle stored as data inside a pickle.
 _T52_MISSES = [
     "modelaudit:tests/assets/samples/pickles/decode_exec_chain.pkl",
@@ -176,7 +148,6 @@ _T53_MISSES = [
 ]
 _GAP_TESTS = "tests/test_threat_matrix.py::test_"
 KNOWN_MISSES: dict[str, str] = {
-    **dict.fromkeys(_T51_MISSES, _GAP_TESTS + "t51_python_source_passed_to_an_allowlisted_callable_is_flagged"),
     **dict.fromkeys(_T52_MISSES, _GAP_TESTS + "t52_pickle_stored_as_data_inside_a_pickle_is_flagged"),
     **dict.fromkeys(_T53_MISSES, _GAP_TESTS + "t53_python_source_in_safetensors_metadata_is_flagged"),
 }
@@ -464,7 +435,7 @@ def aegis_benign_flags(results: dict) -> list[dict]:
 
 
 def _threat(sample_id: str) -> str:
-    """`T51` from the gap test a miss is tracked by, or a note that it is not tracked yet."""
+    """`T52` from the gap test a miss is tracked by, or a note that it is not tracked yet."""
     test = KNOWN_MISSES.get(sample_id, "")
     name = test.rsplit("::test_", 1)[-1]
     return name.split("_", 1)[0].upper() if test else "not tracked yet"
