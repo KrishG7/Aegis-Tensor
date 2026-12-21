@@ -216,6 +216,10 @@
       "text": "Flags a pickle that hands a callable it allows a value no checkpoint passes: Python source that imports a module or calls a global the scan reports as critical, such as `collections.OrderedDict(\"import os\\nos.system(...)\")` (AEGIS-P015), or a string or bytes value where only a mapping fits, such as `collections.OrderedDict(\"ls -la\")` (AEGIS-P016). This is ShadowPickle's Overwritten Module attack: the value runs only where an installed package has replaced the callable, and the file passes `torch.load(weights_only=True)`. Call arguments, BUILD state and items added to the object are checked, including strings inside tuples, lists and dicts; bytes are decoded by their coding line as `exec` decodes them; names are read in NFKC form, as Python reads them; and source encoded with an allowed codec or conversion (rot13, base64, hex, zlib, `bytes(s, enc)`) is decoded by the scan and checked. No string is skipped: a value the scan cannot compute, or text over 1 MiB that names an import or a flagged global, is reported as unverified (AEGIS-P017)."
     },
     {
+      "id": "C39",
+      "text": "With `--sample-weights`, `aegis scan hf://` also applies the tensor rules to slices of every float32, float16 and bfloat16 tensor of a remote safetensors file, read with HTTP range requests: at most 64 MiB and 4,096 requests per file, the first slice at the tensor's start and the others at random offsets. The report states the fraction of each tensor that was read. A sample with no findings is labelled NO KNOWN FINDINGS IN SAMPLE, never as a full scan, and a slice that cannot be read is a finding."
+    },
+    {
       "id": "L01",
       "kind": "limit",
       "text": "Random bits hidden in the low mantissa bits cannot be detected by any static statistic. Only `aegis disarm` removes them."
@@ -234,6 +238,11 @@
       "id": "L06",
       "kind": "limit",
       "text": "**Known gap:** found by the public-corpus benchmark. Aegis does not flag a pickle stored as plain data inside another pickle, raw, base64 or hex (T52), or Python source in a short safetensors metadata value (T53)."
+    },
+    {
+      "id": "L07",
+      "kind": "limit",
+      "text": "A sampled weight scan (`--sample-weights`) reads only part of each large tensor, so a payload between the slices it reads is not seen: 64 KiB of random values in a 4 MiB tensor, outside the sampled slices, raises no finding, although a full scan flags it (T55). Packed, quantized and integer tensors, and GGUF weights, are not sampled."
     }
   ]
 }

@@ -17,7 +17,7 @@ from typing import Any
 
 from aegis.atlas import ATLAS_RELEASE, ATLAS_TECHNIQUES
 
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 SCHEMA_ID = "https://github.com/KrishG7/Aegis-Tensor/blob/main/docs/schema/findings-v1.schema.json"
 
 OWASP = {
@@ -739,6 +739,7 @@ def to_json_document(files: list[dict[str, Any]], fail_on: str, tool_version: st
                     else {}
                 ),
                 **({"error": entry["error"]} if entry.get("error") else {}),
+                **({"weight_sample": entry["weight_sample"].summary()} if entry.get("weight_sample") else {}),
                 "findings": [asdict(f) for f in entry["findings"]],
                 **({"tensors": entry["tensors"]} if entry.get("tensors") is not None else {}),
             }

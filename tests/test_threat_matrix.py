@@ -883,3 +883,60 @@ def test_t49_one_percent_payload_in_a_small_mlx_int4_weight_is_flagged(tmp_path)
 def test_clean_mlx_quantized_weight_raises_no_finding(tmp_path, bits):
     result = runner.invoke(app, ["scan", str(_mlx_model(tmp_path, payload=0.0, bits=bits)), "--format", "json"])
     assert json.loads(result.output)["files"][0]["findings"] == []
+
+
+# --- Before download: sampled weight scan (`aegis scan hf://... --sample-weights`) ----------
+
+
+def _remote_sample(monkeypatch, tmp_path, tensors: dict, seed: int = 7):
+    """Serve a safetensors file from a fake Hugging Face (no network) and sample its weights."""
+    from aegis.hub import sample_safetensors_weights
+    from tests.test_hub_sample import REPO, SHA, _data_start, _header, _safetensors, _serve
+
+    blob = _safetensors(tmp_path, tensors)
+    _serve(monkeypatch, {"model.safetensors": blob})
+    sample = sample_safetensors_weights(REPO, SHA, "model.safetensors", _header(blob), _data_start(blob) - 8, seed=seed)
+    return sample, tmp_path / "model.safetensors"
+
+
+def _payload_between_slices(tmp_path, seed: int = 7) -> dict:
+    """A 4 MiB float32 tensor with 64 KiB of random bytes (1.6% of it) placed where the sample of ``seed``
+    does not read: past the end of its second window."""
+    from aegis.hub import plan_weight_sample
+    from tests.test_hub_sample import _data_start, _header, _random_floats, _safetensors
+
+    weights = _weights(seed=11, n=1 << 20)
+    blob = _safetensors(tmp_path, {"w": weights})
+    tensor = plan_weight_sample(_header(blob), _data_start(blob), seed).tensors[0]
+    gap = (tensor.ranges[1][1] - tensor.start) // 4
+    assert gap + (1 << 14) <= (tensor.ranges[2][0] - tensor.start) // 4, "the payload must sit between windows"
+    weights[gap : gap + (1 << 14)] = _random_floats(1 << 14)
+    return {"w": weights}
+
+
+@needs_core
+@pytest.mark.claim("C39")
+def test_t54_overwritten_tensor_in_a_remote_file_is_found_by_the_sampled_scan(monkeypatch, tmp_path):
+    from tests.test_hub_sample import _random_floats
+
+    tensors = {"clean": _weights(seed=1, n=1 << 20), "overwritten": _random_floats(1 << 20)}
+    sample, _ = _remote_sample(monkeypatch, tmp_path, tensors)
+    flagged = {r.name for r in sample.results if r.is_suspicious}
+    assert flagged == {"overwritten"}
+    assert sample.fraction_read < 0.1 and not sample.complete
+
+
+@needs_core
+@pytest.mark.claim("L07")
+def test_t55_fixture_is_flagged_by_the_local_scan(tmp_path):
+    """The gap test below means something only if a full read finds the payload."""
+    path = _write(tmp_path / "local.safetensors", _payload_between_slices(tmp_path))
+    assert _tensors(path)["w"].is_suspicious
+
+
+@needs_core
+@pytest.mark.claim("L07")
+@pytest.mark.xfail(strict=True, reason="known gap L07/T55: a payload between the sampled slices is not read")
+def test_t55_payload_between_sampled_slices_is_flagged(monkeypatch, tmp_path):
+    sample, _ = _remote_sample(monkeypatch, tmp_path, _payload_between_slices(tmp_path))
+    assert any(r.is_suspicious for r in sample.results)

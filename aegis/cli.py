@@ -205,6 +205,35 @@ def _tensor_record(res) -> dict:
     }
 
 
+def _sample_tensor_records(sample) -> list[dict]:
+    """JSON records of a sampled weight scan: the tensor metrics of what was read, with the real shape, and
+    how much of each tensor was read. A tensor not read says why."""
+    records = []
+    for tensor in sample.tensors:
+        count = 1
+        for dim in tensor.shape:
+            count *= dim
+        record = _tensor_record(tensor.result) if tensor.result is not None else {"name": tensor.name}
+        record.update(
+            dtype=tensor.dtype,
+            shape=list(tensor.shape),
+            num_elements=count,
+            bytes=tensor.nbytes,
+            bytes_read=tensor.bytes_read if tensor.skipped is None else 0,
+            fraction_read=round(tensor.fraction_read, 6),
+        )
+        if tensor.result is not None:
+            record["elements_read"] = tensor.result.num_elements
+        if tensor.skipped is not None:
+            record["not_read"] = tensor.skipped
+        records.append(record)
+    named = {t.name for t in sample.tensors}
+    for result in sample.results:  # pooled small tensors, each read whole
+        if result.name not in named:
+            records.append({**_tensor_record(result), "pooled_from": list(result.pooled_from), "fraction_read": 1.0})
+    return records
+
+
 def _scan_file(path: Path, thresholds: dict, engines: list[str] | None = None) -> dict:
     """Scan one file and attach its verdict. See _scan_file_core for routing."""
     from aegis.engines import run_engines
@@ -297,8 +326,11 @@ _VERDICT_STYLE = {"critical": ("red", "🚨"), "suspicious": ("yellow", "⚠️"
 
 
 def _render_verdict(outcome: dict) -> None:
+    from aegis.verdict import SAMPLED_LABEL
+
     verdict = outcome["verdict"]
-    color, icon = _VERDICT_STYLE[verdict["level"]]
+    # A partial sample is not a clean result: no green tick.
+    color, icon = ("yellow", "🔍") if verdict["label"] == SAMPLED_LABEL else _VERDICT_STYLE[verdict["level"]]
     body = (
         f"[bold {color}]{verdict['label']}[/bold {color}]  [dim]({verdict['reason']})[/dim]\n\n{verdict['next_step']}"
     )
@@ -388,6 +420,98 @@ def _render_findings_text(outcome: dict) -> None:
     console.print(table)
 
 
+def _metric_cells(res, thresholds: dict) -> tuple[str, str, str, str]:
+    """Entropy, exponent-lane and low-bit-plane cells of a tensor result, plus its status."""
+    status_text = "[bold red]SUSPICIOUS[/bold red]" if res.is_suspicious else "[bold green]CLEAN[/bold green]"
+    entropy_color = "red" if res.entropy > thresholds["entropy"] else "white"
+    lane = res.exponent_lane_entropy
+    lane_limit = thresholds["exponent_f16"] if res.dtype == "F16" else thresholds["exponent"]
+    lane_text = "-" if lane is None else (f"[red]{lane:.4f}[/red]" if lane > lane_limit else f"{lane:.4f}")
+    plane = res.low_plane_entropy
+    plane_text = (
+        "-" if plane is None else (f"[red]{plane:.4f}[/red]" if plane < thresholds["plane"] else f"{plane:.4f}")
+    )
+    return f"[{entropy_color}]{res.entropy:.4f}[/{entropy_color}]", lane_text, plane_text, status_text
+
+
+def _render_weight_sample_table(sample, thresholds: dict) -> tuple[int, int]:
+    """The tensors of a sampled weight scan with how much of each was read. Returns the suspicious and
+    structural counts."""
+    from aegis.hub import format_size
+    from aegis.verdict import percent
+
+    summary = sample.summary()
+    console.print(
+        f"[bold]Sampled weight scan:[/bold] read {format_size(summary['bytes_read'])} of "
+        f"{format_size(summary['tensor_bytes'])} of tensor data ({percent(summary['fraction_read'])}) in "
+        f"{summary['requests']} range request(s); budget {format_size(summary['budget_bytes'])} and "
+        f"{summary['max_requests']} requests per file, seed "
+        f"{summary['seed']}. {summary['tensors_read_whole']} tensor(s) read whole, {summary['tensors_sampled']} "
+        f"sampled, {summary['tensors_not_read']} not read."
+    )
+    table = Table(
+        title=f"Sampled Weight Scan ({len(sample.tensors)} Tensors)", box=box.ROUNDED, header_style="bold magenta"
+    )
+    table.add_column("Tensor Name", style="cyan", overflow="ellipsis")
+    table.add_column("Dtype", justify="center")
+    table.add_column("Shape", justify="center")
+    table.add_column("Read", justify="right")
+    table.add_column("Entropy (Bits)", justify="right")
+    table.add_column("Exponent Lane", justify="right")
+    table.add_column("Low-Bit Plane", justify="right")
+    table.add_column("Status", justify="center")
+    suspicious = structural = 0
+    for tensor in sample.tensors:
+        read = percent(tensor.fraction_read)
+        if tensor.result is None:
+            status = "NOT SAMPLED" if str(tensor.skipped).startswith("not sampled") else "NOT READ"
+            cells: tuple[str, ...] = ("-", "-", "-", f"[yellow]{status}[/yellow]")
+        else:
+            cells = _metric_cells(tensor.result, thresholds)
+            suspicious += tensor.result.is_suspicious
+            structural += _is_structural(tensor.result)
+        table.add_row(tensor.name, tensor.dtype, str(tensor.shape), read, *cells)
+    named = {t.name for t in sample.tensors}
+    for res in sample.results:  # pooled small tensors
+        if res.name not in named:
+            suspicious += res.is_suspicious
+            structural += _is_structural(res)
+            table.add_row(res.name, res.dtype, str(res.shape), "100%", *_metric_cells(res, thresholds))
+    console.print(table)
+    skipped = [t for t in sample.tensors if t.skipped is not None]
+    for tensor in skipped[:20]:
+        console.print(f"[yellow]{tensor.name}[/yellow]: {tensor.skipped}")
+    if len(skipped) > 20:
+        console.print(f"... and {len(skipped) - 20} more tensor(s) not read (listed in the JSON report).")
+    return suspicious, structural
+
+
+def _render_weight_sample_panel(sample) -> None:
+    """The closing panel of a sampled weight scan without findings. It never says clean."""
+    from aegis.verdict import percent
+
+    summary = sample.summary()
+    if summary["complete"]:
+        console.print(
+            Panel(
+                "[bold green]No anomalies in the tensor data.[/bold green] Every tensor was read in full over range "
+                "requests.",
+                title="Weight Sample: Every Byte Read",
+                border_style="green",
+            )
+        )
+    else:
+        console.print(
+            Panel(
+                f"[bold]No anomalies in the slices read.[/bold] {percent(summary['fraction_read'])} of the tensor "
+                f"bytes were read; the rest was not read, and {summary['tensors_not_read']} tensor(s) were not read "
+                "at all. A payload between the slices is not seen: this is not a full scan.",
+                title="Weight Sample: Partial",
+                border_style="yellow",
+            )
+        )
+
+
 def _render_safetensors_text(outcome: dict, thresholds: dict) -> None:
     results, header_result = outcome.get("tensor_results", []), outcome["header"]
     model_path = outcome["path"]
@@ -403,7 +527,8 @@ def _render_safetensors_text(outcome: dict, thresholds: dict) -> None:
     suspicious_count = 0
     structural_count = 0
 
-    if results:
+    sample = outcome.get("weight_sample")
+    if results and sample is None:
         table = Table(
             title=f"Aegis-Tensor Static Analysis Report ({len(results)} Tensors)",
             box=box.ROUNDED,
@@ -418,32 +543,12 @@ def _render_safetensors_text(outcome: dict, thresholds: dict) -> None:
         table.add_column("Status", justify="center")
 
         for res in results:
-            if res.is_suspicious:
-                suspicious_count += 1
-                status_text = "[bold red]SUSPICIOUS[/bold red]"
-            else:
-                status_text = "[bold green]CLEAN[/bold green]"
-            if _is_structural(res):
-                structural_count += 1
-
-            entropy_color = "red" if res.entropy > thresholds["entropy"] else "white"
-            lane = res.exponent_lane_entropy
-            lane_limit = thresholds["exponent_f16"] if res.dtype == "F16" else thresholds["exponent"]
-            lane_text = "-" if lane is None else (f"[red]{lane:.4f}[/red]" if lane > lane_limit else f"{lane:.4f}")
-            plane = res.low_plane_entropy
-            plane_text = (
-                "-" if plane is None else (f"[red]{plane:.4f}[/red]" if plane < thresholds["plane"] else f"{plane:.4f}")
-            )
-            table.add_row(
-                res.name,
-                res.dtype,
-                str(res.shape),
-                f"[{entropy_color}]{res.entropy:.4f}[/{entropy_color}]",
-                lane_text,
-                plane_text,
-                status_text,
-            )
+            suspicious_count += res.is_suspicious
+            structural_count += _is_structural(res)
+            table.add_row(res.name, res.dtype, str(res.shape), *_metric_cells(res, thresholds))
         console.print(table)
+    elif sample is not None:
+        suspicious_count, structural_count = _render_weight_sample_table(sample, thresholds)
     elif str(model_path).startswith("hf://"):
         console.print("[dim]Header-only remote inspection (weights not downloaded).[/dim]")
 
@@ -486,6 +591,9 @@ def _render_safetensors_text(outcome: dict, thresholds: dict) -> None:
                 border_style=color,
             )
         )
+    elif sample is not None:
+        if not sample.findings:
+            _render_weight_sample_panel(sample)
     elif str(model_path).startswith("hf://"):
         badge = get_risk_badge("CLEAN")
         console.print(
@@ -509,6 +617,15 @@ def _render_safetensors_text(outcome: dict, thresholds: dict) -> None:
                 "Low-order bits that look random cannot be checked statistically; `aegis disarm` removes them.[/dim]",
                 title="✅ Model Clean",
                 border_style="green",
+            )
+        )
+    if sample is not None and sample.findings:
+        lines = "\n".join(f"• {f.message}" for f in sample.findings)
+        console.print(
+            Panel(
+                f"[bold yellow]Part of the sample could not be read.[/bold yellow]\n{lines}",
+                title="⚠️ Weight Sample Incomplete",
+                border_style="yellow",
             )
         )
 
@@ -588,6 +705,14 @@ def scan_command(
         help="Optional engines folded into the verdict: auto (every installed one: fickling, modelscan), "
         "none, or a comma-separated list.",
     ),
+    sample_weights: bool = typer.Option(
+        False,
+        "--sample-weights",
+        help="hf:// targets only: also apply the tensor rules to slices of every float tensor of each remote "
+        "safetensors file, read with HTTP range requests (at most 64 MiB and 4,096 requests per file). A sample "
+        "cannot see a payload between its slices, so it is reported as a sample, never as a full scan. Local "
+        "files are always read in full.",
+    ),
 ):
     """Static security scan of model files.
 
@@ -627,7 +752,9 @@ def scan_command(
         target_str = str(target)
         if target_str.startswith("hf://"):
             try:
-                for outcome in scan_remote_repo(target_str):
+                for outcome in scan_remote_repo(target_str, sample_weights=sample_weights, thresholds=thresholds):
+                    if outcome.get("weight_sample") is not None:
+                        outcome["tensors"] = _sample_tensor_records(outcome["weight_sample"])
                     if text and files:
                         console.rule()
                     files.append(outcome)
