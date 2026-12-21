@@ -311,6 +311,49 @@ def test_t51_t52_outer_pickles_import_nothing_dangerous(tmp_path):
     assert scan_pickle_file(path).findings == []
 
 
+def _op_str(text: str) -> bytes:
+    data = text.encode()
+    return b"\x8c" + bytes([len(data)]) + data
+
+
+def _op_call(module: str, name: str, *args: bytes) -> bytes:
+    return _op_str(module) + _op_str(name) + b"\x93(" + b"".join(args) + b"tR"
+
+
+@pytest.mark.claim("C47")
+def test_t61_pickled_bytecode_that_names_os_is_critical_and_located(tmp_path):
+    """A dill function, as dill 0.4.1 writes it for Python 3.11: its bytecode uses os.system."""
+    marker = tmp_path / "pwned"
+    ints = b"".join(b"K" + bytes([n]) for n in (0, 0, 0, 1, 3, 3))
+    code = _op_call(
+        "dill._dill",
+        "_create_code",
+        b"C\x02\x02\x01" + ints + b"C\x04d\x00S\x00",  # LNOTAB, counts, bytecode (never run)
+        b"(N" + _op_str(f"touch {marker}") + b"t",  # co_consts
+        b"(" + _op_str("os") + _op_str("system") + b"t",  # co_names
+        b")" + _op_str("<file>") + _op_str("f") + _op_str("f") + b"K\x01C\x00C\x00))",
+    )
+    path = tmp_path / "pipeline.pkl"
+    path.write_bytes(b"\x80\x04" + _op_call("dill._dill", "_create_function", code, b"}" + _op_str("f") + b"NN") + b".")
+    findings = [f for f in scan_pickle_file(path).findings if f.code == "pickled_bytecode"]
+    assert not marker.exists()
+    assert [f.severity for f in findings] == ["CRITICAL"]
+    assert "os, system" in findings[0].message
+    assert findings[0].location.startswith("pipeline.pkl@")
+
+
+@pytest.mark.claim("C48")
+def test_t62_file_opened_for_writing_when_a_pickle_loads_is_critical(tmp_path):
+    marker = tmp_path / "pwned"
+    args = _op_str(str(marker)) + _op_str("w") + b"K\x00\x89\x88\x89K\x00" + _op_str("")
+    path = tmp_path / "handle.pkl"
+    path.write_bytes(b"\x80\x04" + _op_call("dill._dill", "_create_filehandle", args) + b".")
+    findings = [f for f in scan_pickle_file(path).findings if f.code == "pickled_filehandle"]
+    assert not marker.exists()
+    assert [f.severity for f in findings] == ["CRITICAL"]
+    assert repr(str(marker)) in findings[0].message
+
+
 @pytest.mark.claim("C03")
 def test_t12_malformed_pickle_is_reported_not_skipped(tmp_path):
     clean = pickle.dumps({"w": [1.0] * 100})

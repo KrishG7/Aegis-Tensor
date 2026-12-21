@@ -99,7 +99,13 @@ DANGEROUS_MODULE_PREFIXES = (
     "numpy.distutils",
     "numpy.ctypeslib",
 )
-DANGEROUS_GLOBALS = frozenset({"torch.load", "torch.serialization.load", "numpy.load", "numpy.lib.npyio.load"})
+DANGEROUS_GLOBALS = frozenset(
+    {
+        "torch.load", "torch.serialization.load", "numpy.load", "numpy.lib.npyio.load",
+        # dill evaluates a string with these: _eval_repr(s) is eval(s); _getattr evals part of its repr argument.
+        "dill._dill._eval_repr", "dill.dill._eval_repr", "dill._dill._getattr", "dill.dill._getattr",
+    }
+)  # fmt: skip
 # Modules allowed whole: they hold containers and codecs only.
 SAFE_MODULE_PREFIXES = ("collections", "_codecs", "copyreg")
 # Under torch and numpy only the globals that torch.save and numpy files use are allowed; any
@@ -211,7 +217,8 @@ class PickleFinding:
     message: str
     location: str = ""
     # Stable machine code: dangerous_import, unknown_import, unresolved_import, unresolved_callable,
-    # source_argument, impossible_argument, extension_registry, malformed_pickle, zip_tampered,
+    # source_argument, impossible_argument, pickled_bytecode, pickled_filehandle, extension_registry,
+    # malformed_pickle, zip_tampered,
     # no_payload, container_unreadable,
     # archive_7z, malformed_npy, npy_object, unknown_format. See aegis/findings.py.
     code: str = "unknown_format"
@@ -331,6 +338,7 @@ def _record(module: str, name: str, result: PickleScanResult, location: str) -> 
 _MARK = object()
 _UNKNOWN = object()
 BYTES_OPS = frozenset({"BINBYTES", "SHORT_BINBYTES", "BINBYTES8", "BYTEARRAY8"})
+INT_OPS = frozenset({"BININT", "BININT1", "BININT2"})
 # Globals whose call loads their bytes argument as another checkpoint, so the bytes are scanned too.
 EMBEDDED_LOADERS = frozenset({"torch.storage._load_from_bytes"})
 EMBEDDED_TAG = "[embedded]"
@@ -388,6 +396,8 @@ class _Call:
     func: object
     # A string or bytes value built at runtime from values the scan cannot read (T51).
     opaque: bool = False
+    # What a dill or cloudpickle helper made (T61): "code", "function", "type:CodeType", "module:os".
+    made: str = ""
 
     def __str__(self) -> str:
         return f"{self.func if isinstance(self.func, (_Global, _Call)) else 'an unresolved callable'}(...)"
@@ -683,13 +693,210 @@ def _call_result(func: object, args: object, result: PickleScanResult) -> object
             return _Call(func, opaque=True)
         if folded is not None:
             return folded
-    return _Call(func)
+    return _Call(func, made=_made(func, args))
+
+
+# dill and cloudpickle (T61, T62). They pickle functions by value: the file carries a code object (bytecode,
+# constants and the names it uses) that becomes a function when it loads, and helpers that import modules by
+# name, look up attributes and open files. Their globals are not allowed (AEGIS-P002); these checks say what
+# the calls build. Helper names are matched under any dill or cloudpickle module, old layouts included
+# (dill.dill, cloudpickle.cloudpickle_fast). Sources: dill 0.4.1 _dill.py, cloudpickle 3.1.3 cloudpickle.py.
+_HELPER_KINDS = {
+    "_create_code": "code",
+    "_create_function": "function",
+    "_make_function": "function",
+    "_make_skel_func": "function",
+    "_load_type": "type",
+    "_builtin_type": "type",
+    "_import_module": "module",
+    "subimport": "module",
+    "_get_attr": "get_attr",
+    "_create_type": "create_type",
+    "_create_filehandle": "filehandle",
+}
+_TYPE_KINDS = {"CodeType": "code", "FunctionType": "function", "LambdaType": "function"}
+# dill's file mode, in which _create_filehandle opens the file for writing and writes the stored contents.
+DILL_FILE_FMODE = 2
+MAX_LISTED_NAMES = 12
+# Names through which bytecode reaches builtins, globals or classes without naming a dangerous module.
+# `__class__` and `__dict__` are left out: ordinary methods use them (super(), self.__dict__).
+BYTECODE_ESCAPE_NAMES = frozenset(
+    {"__builtins__", "__subclasses__", "__globals__", "__code__", "__getattribute__", "__loader__", "__mro__",
+     "__bases__", "__base__", "__reduce__", "__reduce_ex__"}
+)  # fmt: skip
+# Marshal string records: type byte (with or without the 0x80 reference flag), then the length.
+_MARSHAL_SHORT = frozenset(b"zZ\xfa\xda")
+_MARSHAL_LONG = frozenset(b"aAtu\xe1\xc1\xf4\xf5")
+_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _kind(func: object) -> str:
+    """What calling ``func`` builds, for the dill and cloudpickle checks: code, function, type, module,
+    get_attr, create_type, filehandle or marshal; "" for anything else."""
+    if isinstance(func, _Call):
+        return _TYPE_KINDS.get(func.made.removeprefix("type:"), "") if func.made.startswith("type:") else ""
+    if not isinstance(func, _Global):
+        return ""
+    if func.module.split(".")[0] in ("dill", "cloudpickle"):
+        return _HELPER_KINDS.get(func.name, "")
+    if func.module == "types":
+        return _TYPE_KINDS.get(func.name, "")
+    return "marshal" if (func.module, func.name) == ("marshal", "loads") else ""
+
+
+def _made(func: object, args: object) -> str:
+    kind, first = _kind(func), args[0] if isinstance(args, tuple) and args else None
+    if kind == "create_type":
+        kind = _kind(first)
+    if kind in ("code", "marshal"):
+        return "code"
+    if kind == "function":
+        return "function"
+    if kind in ("type", "module") and isinstance(first, str):
+        return f"{kind}:{first}"
+    return ""
+
+
+def _label(func: object) -> str:
+    if isinstance(func, _Call) and func.made.startswith("type:"):
+        return f"{func.func}('{func.made.removeprefix('type:')}')"
+    return str(func)
+
+
+def _dangerous_names(names: set[str]) -> list[str]:
+    """The names a code object uses that are dangerous modules or builtins, reach into the interpreter
+    (`__builtins__`, `__subclasses__`), or together spell a dangerous global (`torch` and `load`)."""
+    hits = sorted(names & (DANGEROUS_MODULES | DANGEROUS_BUILTINS | BYTECODE_ESCAPE_NAMES))
+    hits += sorted(d for d in (*DANGEROUS_GLOBALS, *DANGEROUS_MODULE_PREFIXES) if set(d.split(".")) <= names)
+    return hits
+
+
+def _code_names(args: tuple) -> tuple[list[str] | None, list[str]]:
+    """(co_names, string constants) of code-object arguments, or (None, []) when the names cannot be read.
+
+    Every layout dill, cloudpickle and types.CodeType use, from Python 2 to 3.13, has the bytecode as the first
+    str or bytes after an integer, followed by the constants and the names (dill puts its LNOTAB first)."""
+    for index in range(1, len(args) - 2):
+        if isinstance(args[index], (bytes, bytearray, str)) and (
+            isinstance(args[index - 1], int) or args[index - 1] is _UNKNOWN
+        ):
+            consts, names = args[index + 1], args[index + 2]
+            strings = [c for c in consts if isinstance(c, str)] if isinstance(consts, tuple) else []
+            if isinstance(names, tuple) and all(isinstance(n, str) for n in names):
+                return list(names), strings
+            return None, strings
+    return None, []
+
+
+def _marshal_names(data: bytes) -> list[str]:
+    """The identifier strings in marshalled data, read from its string records without unmarshalling it."""
+    found: set[str] = set()
+    for index, byte in enumerate(data):
+        if byte in _MARSHAL_SHORT and index + 1 < len(data):
+            start, size = index + 2, data[index + 1]
+        elif byte in _MARSHAL_LONG and index + 4 < len(data):
+            start, size = index + 5, int.from_bytes(data[index + 1 : index + 5], "little")
+        else:
+            continue
+        if 0 < size <= 64 and (text := data[start : start + size].decode("latin-1")) and _IDENTIFIER.fullmatch(text):
+            found.add(text)
+    return sorted(found)
+
+
+def _report_code(label: str, names: list[str] | None, strings: list[str], how: str, result, where: str) -> None:
+    if names is None:
+        result.add(
+            "CRITICAL",
+            f"builds a Python code object from {how} ({label}) whose names could not be read statically. It runs "
+            "once the function it becomes is called",
+            where,
+            code="pickled_bytecode",
+        )
+        return
+    hits = _dangerous_names(set(names))
+    listed = ", ".join(names[:MAX_LISTED_NAMES]) + (", ..." if len(names) > MAX_LISTED_NAMES else "")
+    held = ", ".join(_preview(text) for text in strings[:3])
+    result.add(
+        "CRITICAL" if hits else "SUSPICIOUS",
+        f"builds a Python code object from {how} ({label}) that uses "
+        + (f"the names {listed}" if names else "no names")
+        + (f" and holds {held}" if held else "")
+        + (f"; it names {', '.join(hits)}" if hits else "")
+        + ". It runs once the function it becomes is called",
+        where,
+        code="pickled_bytecode",
+    )
+
+
+def _check_dill_cloudpickle(func: object, args: object, result: PickleScanResult, where: str) -> None:
+    """Calls to dill and cloudpickle helpers, types.CodeType, types.FunctionType and marshal.loads (T61, T62)."""
+    kind, label = _kind(func), _label(func)
+    args = args if isinstance(args, tuple) else ()
+    if kind == "create_type" and args:
+        kind, label, args = _kind(args[0]), f"{label} of {_label(args[0])}", args[1:]
+    first = args[0] if args else None
+    if kind == "code":
+        names, strings = _code_names(args)
+        _report_code(label, names, strings, "pickled bytecode", result, where)
+    elif kind == "marshal":
+        if isinstance(first, (bytes, bytearray)):
+            _report_code(label, _marshal_names(bytes(first)), [], "marshalled bytecode", result, where)
+        else:
+            _report_code(label, None, [], "marshalled bytecode", result, where)
+    elif kind == "function" and not (isinstance(first, _Call) and first.made == "code"):
+        result.add(
+            "CRITICAL",
+            f"builds a function ({label}) from a code object the scan cannot read. It runs once it is called",
+            where,
+            code="pickled_bytecode",
+        )
+    elif kind == "module" and isinstance(first, str):
+        module, _, attr = first.rpartition(".")
+        if _classify(first, "")[0] == "CRITICAL" or (module and _classify(module, attr)[0] == "CRITICAL"):
+            result.add(
+                "CRITICAL",
+                f"imports {first} through {label}, which imports a module by name when the file loads",
+                where,
+                code="dangerous_import",
+            )
+    elif kind == "get_attr" and len(args) > 1 and isinstance(args[1], str):
+        owner, name = args[0], args[1]
+        if name in DANGEROUS_BUILTINS:
+            message = f"gets {name} through {label}, which falls back to builtins.{name}"
+        elif isinstance(owner, _Call) and owner.made.startswith("module:"):
+            module = owner.made.removeprefix("module:")
+            message = f"gets {module}.{name} through {label}" if _classify(module, name)[0] == "CRITICAL" else ""
+        else:
+            message = ""
+        if message:
+            result.add("CRITICAL", message, where, code="dangerous_import")
+    elif kind == "filehandle":
+        _check_filehandle(label, args, result, where)
+
+
+def _check_filehandle(label: str, args: tuple, result: PickleScanResult, where: str) -> None:
+    """dill's _create_filehandle(name, mode, position, closed, open, strictio, fmode, fdata) opens the file
+    when the pickle loads. It writes when the mode does, and in its file mode it writes the stored contents."""
+    name = args[0] if args and isinstance(args[0], str) else None
+    mode = args[1] if len(args) > 1 and isinstance(args[1], str) else None
+    fmode = args[6] if len(args) > 6 and isinstance(args[6], int) else None
+    writes = mode is None or fmode is None or fmode == DILL_FILE_FMODE or any(c in mode for c in "wax+")
+    target = repr(name) if name is not None else "a file the scan cannot name"
+    result.add(
+        "CRITICAL" if writes else "SUSPICIOUS",
+        f"opens {target} in mode {mode!r} when the file loads ({label})"
+        + ("; it writes to that file, creating or truncating it" if writes else ""),
+        where,
+        code="pickled_filehandle",
+    )
 
 
 def _check_call(func: object, args: object, result: PickleScanResult, where: str) -> None:
     """A call the pickle would make when loaded: REDUCE, NEWOBJ, NEWOBJ_EX or OBJ."""
     if _allowed(func):
         _check_arguments(func, args, result, where)  # type: ignore[arg-type]
+    if _kind(func):
+        _check_dill_cloudpickle(func, args, result, where)
     if isinstance(func, _Call) and isinstance(func.root, _Global):
         # Rooted at a real import, so not junk bytes read while resynchronising.
         result.add(
@@ -718,6 +925,8 @@ def _step(op, arg, offset: int, stack: list, memo: dict, result: PickleScanResul
         stack.append(arg if isinstance(arg, str) else _UNKNOWN)
     elif name in BYTES_OPS:
         stack.append(arg if isinstance(arg, (bytes, bytearray)) else _UNKNOWN)
+    elif name in INT_OPS:  # read where an argument's meaning depends on it (dill's file mode, T62)
+        stack.append(arg if isinstance(arg, int) else _UNKNOWN)
     elif name == "EMPTY_TUPLE":
         stack.append(())
     elif name in ("TUPLE1", "TUPLE2", "TUPLE3"):
