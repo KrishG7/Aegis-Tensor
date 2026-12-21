@@ -333,10 +333,11 @@
               }
             },
             "owasp": {
+              "description": "OWASP ML Top 10 (2023) and LLM Top 10 entries. LLM entries appear in both the 2025 and 2026 numbering; 2026 IDs were added in 1.2.0.",
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(ML\\d{2}:2023|LLM\\d{2}:2025) "
+                "pattern": "^(ML\\d{2}:2023|LLM\\d{2}:(2025|2026)) "
               }
             }
           }
