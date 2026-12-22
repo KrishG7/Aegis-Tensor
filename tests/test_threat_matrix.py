@@ -1101,3 +1101,18 @@ def test_t75_real_submodule_named_like_a_dangerous_module_is_not_an_attack(tmp_p
     attack = f"model:\n  _target_: {real.rsplit('.', 1)[0]}.os.system\n  _args_: ['touch {marker}']\n"
     assert _config_codes(_nemo_archive(tmp_path / "b.nemo", attack)) == [("instantiate_dangerous_target", "CRITICAL")]
     assert not marker.exists()
+
+
+@pytest.mark.claim("C49")
+def test_t76_config_target_past_the_reader_bounds_is_judged(tmp_path):
+    """A config padded past 16 MiB, or a merge key bomb, is read whole: the target in it is critical."""
+    marker = tmp_path / "MARKER"
+    filler = "".join(f"  layer_{i}: {{units: 256}}\n" for i in range(700_000))
+    padded = f"model:\n{filler}  head:\n    _target_: os.system\n    _args_: ['touch {marker}']\n"
+    assert len(padded) > 16 << 20
+    assert _config_codes(_nemo_archive(tmp_path / "a.nemo", padded)) == [("instantiate_dangerous_target", "CRITICAL")]
+    bomb = ["m0: &m0 {k0: 0, k1: 1}"] + [f"m{i}: &m{i} {{<<: [*m{i - 1}, *m{i - 1}], x{i}: {i}}}" for i in range(1, 40)]
+    bomb.append("model: {<<: *m39, _target_: builtins.exec}")
+    codes = _config_codes(_nemo_archive(tmp_path / "b.nemo", "\n".join(bomb) + "\n"))
+    assert codes == [("instantiate_dangerous_target", "CRITICAL")]
+    assert not marker.exists()

@@ -209,7 +209,8 @@
         "modelscan": "50 of 230",
         "fickling": "193 of 228",
         "aegis_benign": "3 of 21"
-      }
+      },
+      "status": "pending"
     },
     {
       "id": "C38",
@@ -250,11 +251,11 @@
     },
     {
       "id": "C49",
-      "text": "Flags a Hydra or OmegaConf target that runs code when a NeMo `.nemo` archive is loaded (its `model_config.yaml`, in an uncompressed or gzipped tar) or a JSON config such as Uni2TS's `config.json` is built (CVE-2025-23304, CVE-2026-22584). A `_target_`, a NeMo `cls` or `target` with `params`, or a top-level `target` is critical (AEGIS-I001) when it names what the pickle scan treats as dangerous, such as `os.system`, `builtins.exec` or `torch.load`, reaches such a name as an attribute of another module, as in Unit 42's `nemo.core.classes.common.os.system` and `enum.bltns.eval`, or is a Hydra helper such as `hydra.utils.instantiate`. A `!!python/` tag that names such a callable is critical too. Nothing is imported or built."
+      "text": "Flags a Hydra or OmegaConf target that runs code when a NeMo `.nemo` archive is loaded (its `model_config.yaml`, in an uncompressed or gzipped tar) or a JSON config such as Uni2TS's `config.json` is built (CVE-2025-23304, CVE-2026-22584). A `_target_`, a NeMo `cls` or `target` with `params`, or a top-level `target` is critical (AEGIS-I001) when it names what the pickle scan treats as dangerous, such as `os.system`, `builtins.exec` or `torch.load`, reaches such a name as an attribute of another module, as in Unit 42's `nemo.core.classes.common.os.system` and `enum.bltns.eval`, or is a Hydra helper such as `hydra.utils.instantiate`. A `!!python/` tag that names such a callable is critical too. A YAML config is judged whole whatever its size, depth or merge keys: past the reader's in-memory bounds (16 MiB, 128 levels, 1,000,000 nodes) it is read as a stream instead of being searched as text. Nothing is imported or built."
     },
     {
       "id": "C50",
-      "text": "Reports a config target outside the prefixes NeMo's own `safe_instantiate` allows, plus Uni2TS and NVIDIA's NeMo-Aligner (AEGIS-I002, medium), and a target the scan cannot judge (AEGIS-I003, medium): built by interpolation, not a string or not a dotted name, a duplicate key, a `!!python/` tag, or a config not read whole, whose text is then searched for target keys. A NeMo ASR config whose targets are all `nemo.collections`, `torch.optim`, `lightning.pytorch`, `torchmetrics` or `omegaconf` classes is not flagged, nor are ordinary keys such as `alsd_max_target_len`."
+      "text": "Reports a config target outside the prefixes NeMo's own `safe_instantiate` allows, plus Uni2TS and NVIDIA's NeMo-Aligner (AEGIS-I002, medium), and a target the scan cannot judge (AEGIS-I003, medium): built by interpolation, not a string or not a dotted name, a duplicate key, a `!!python/` tag, or a config that does not parse, whose text is then searched for target keys. A NeMo ASR config whose targets are all `nemo.collections`, `torch.optim`, `lightning.pytorch`, `torchmetrics` or `omegaconf` classes is not flagged, nor are ordinary keys such as `alsd_max_target_len`."
     },
     {
       "id": "L01",

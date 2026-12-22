@@ -123,6 +123,28 @@ def test_dangerous_target_in_a_gzipped_nemo_archive_is_critical(tmp_path, marker
     check_sarif(path)
 
 
+def _padded_config(target: str, marker: Path) -> str:
+    """A NeMo config padded past the YAML reader's 16 MiB bound, with its one target on the last lines."""
+    filler = "".join(f"  layer_{i}: {{units: 256, activation: relu}}\n" for i in range(420_000))
+    return f"model:\n{filler}  head:\n    _target_: {target}\n    _args_: ['touch {marker}']\n"
+
+
+def test_target_in_a_config_padded_past_16_mib_is_critical_and_a_clean_one_passes(tmp_path, marker):
+    """F1: past the reader's bounds the config is read whole as a stream, so padding hides nothing."""
+    path = _nemo(tmp_path / "model.nemo", _padded_config("os.system", marker), gzipped=True)
+    code, report = scan_json(path)
+    assert code == 1
+    assert report["verdict"]["level"] == "critical"
+    assert rules(report) == {("AEGIS-I001", "critical")}
+    messages = [f["message"] for file in report["files"] for f in file["findings"]]
+    assert any("model.head._target_ = 'os.system'" in message for message in messages)
+    sarif = check_sarif(path)
+    assert {r["ruleId"] for run in sarif["runs"] for r in run["results"]} == {"AEGIS-I001"}
+    clean = _nemo(tmp_path / "clean.nemo", _padded_config("torch.nn.Linear", marker), gzipped=True)
+    code, report = scan_json(clean)
+    assert (code, report["verdict"]["level"]) == (0, "no_known_findings"), rules(report)
+
+
 def test_payload_after_joblib_arrays_in_a_zlib_file_is_critical(tmp_path, marker):
     clean = (JOBLIB_DATA / "arrays.joblib").read_bytes()
     path = tmp_path / "model.joblib"

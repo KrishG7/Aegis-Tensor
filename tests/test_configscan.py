@@ -207,15 +207,88 @@ def test_a_target_the_scan_cannot_resolve_is_reported(tmp_path, config, why):
     assert why in unresolved[0].message
 
 
+# A config past the reader's in-memory bounds (size, depth, node count) is read whole as a stream (F1).
+# It used to be searched as text only, so a target in it was at most AEGIS-I003, whatever it named.
+STREAM_BOUNDS = [("MAX_YAML_BYTES", 64), ("MAX_YAML_DEPTH", 2), ("MAX_YAML_NODES", 4)]
+
+
+@pytest.mark.claim("C49")
 @pytest.mark.claim("C50")
-def test_a_config_not_read_whole_is_reported(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("bound", "value"), STREAM_BOUNDS, ids=["size", "depth", "nodes"])
+@pytest.mark.parametrize(
+    ("target", "codes"),
+    [
+        ("os.system", ["instantiate_dangerous_target"]),
+        ("nemo.collections.asr.modules.ConformerEncoder", []),
+        ("mypackage.Model", ["instantiate_unlisted_target"]),
+    ],
+    ids=["dangerous", "allowed", "unlisted"],
+)
+def test_a_config_past_the_reader_bounds_is_read_whole_and_judged(tmp_path, monkeypatch, bound, value, target, codes):
     import aegis.yamlread as yamlread
 
-    monkeypatch.setattr(yamlread, "MAX_YAML_BYTES", 64)
-    config = "note: " + "x" * 100 + "\n_target_: nemo.collections.asr.modules.ConformerEncoder\n"
+    monkeypatch.setattr(yamlread, bound, value)
+    config = "note: " + "x" * 100 + f"\nmodel:\n  encoder:\n    _target_: {target}\n    d_model: 256\n"
     findings, _ = _findings(_nemo(tmp_path / "model.nemo", config))
-    assert [f.code for f in findings] == ["instantiate_unresolved"]
-    assert "not read" in findings[0].message
+    assert [f.code for f in findings] == codes
+    if codes:
+        assert f"model.encoder._target_ = '{target}'" in findings[0].message
+
+
+def test_a_config_padded_past_16_mib_is_judged_to_its_last_line(tmp_path, marker):
+    filler = "".join(f"  layer_{i}: {{units: 256, activation: relu}}\n" for i in range(420_000))
+    config = f"model:\n{filler}  head:\n    _target_: os.system\n    _args_: ['touch {marker}']\n"
+    assert len(config) > 16 << 20
+    findings, _ = _findings(_nemo(tmp_path / "model.nemo", config))
+    assert [(f.code, f.severity) for f in findings] == [("instantiate_dangerous_target", "CRITICAL")]
+    assert "model.head._target_ = 'os.system'" in findings[0].message
+
+
+def test_a_streamed_config_judges_each_value_a_merge_may_give(tmp_path, monkeypatch):
+    """Which merged `_target_` wins differs between PyYAML releases, so each one is judged."""
+    import aegis.yamlread as yamlread
+
+    monkeypatch.setattr(yamlread, "MAX_YAML_NODES", 4)
+    config = (
+        "base: &base {_target_: torch.nn.Linear}\n"
+        "evil: &evil {<<: *base, _target_: os.system}\n"
+        "model: {<<: [*base, *evil]}\n"
+        "loss: {<<: {cls: subprocess.Popen}, params: {}}\n"
+        "once: {<<: {_target_: builtins.exec}}\n"
+    )
+    findings, _ = _findings(_nemo(tmp_path / "model.nemo", config))
+    dangerous = sorted(f.message.split(" = ")[0] for f in findings if f.code == "instantiate_dangerous_target")
+    assert dangerous == [
+        "config key evil._target_",
+        "config key loss.cls",
+        "config key model._target_",
+        "config key once._target_",
+    ]
+
+
+def test_a_streamed_config_reports_duplicate_keys_and_python_tags(tmp_path, monkeypatch):
+    import aegis.yamlread as yamlread
+
+    monkeypatch.setattr(yamlread, "MAX_YAML_NODES", 4)
+    config = "_target_: torch.nn.Linear\n_target_: os.system\nrun: !!python/name:subprocess.call ''\n"
+    findings, _ = _findings(_nemo(tmp_path / "model.nemo", config))
+    reported = sorted((f.code, f.message) for f in findings)
+    assert [code for code, _ in reported] == [
+        "instantiate_dangerous_target",
+        "instantiate_dangerous_target",
+        "instantiate_unresolved",
+    ]
+    assert reported[0][1].startswith("config at line 3 has a Python tag: tag !!python/name:subprocess.call")
+    assert reported[1][1].startswith("config key _target_ = 'os.system'")
+    assert reported[2][1].startswith("config has a duplicate key '_target_'")
+    assert "at line 2" in reported[2][1]
+
+
+def test_a_target_deep_in_a_streamed_config_is_reported_with_a_shortened_path(tmp_path):
+    config = "- " * 900 + "_target_: os.system\n"
+    findings, _ = _findings(_nemo(tmp_path / "model.nemo", config))
+    assert [f.code for f in findings] == ["instantiate_dangerous_target"]
+    assert "config key [0][0][0][0] …891 levels… [0][0][0][0][0]._target_ = 'os.system'" in findings[0].message
 
 
 def test_yaml_that_does_not_parse_and_names_no_target_is_not_a_finding(tmp_path):
