@@ -1,5 +1,5 @@
 {
- "fingerprint": "ccff6ac8f66d4149",
+ "fingerprint": "cd393bafc4e4d8a7",
  "versions": {
   "aegis": "0.2.0",
   "picklescan": "1.0.5",
@@ -3388,7 +3388,7 @@
    "format": "json",
    "results": {
     "aegis": {
-     "flagged": true,
+     "flagged": false,
      "critical": false,
      "error": null
     },

@@ -48,6 +48,14 @@ float weights yourself removes a third party from the chain.
 | Tampered CRC of a remote zip checkpoint's tensor storages | The storages are not fetched remotely, so their CRC is not checked; the local scan checks it | `test_payload_in_a_remote_zip_checkpoint_is_found_without_fetching_its_storages` (C26) | Limit by design |
 | Formats without range inspection (ONNX, Keras, HDF5, numpy, archives) | Reported as needing a download (`hub_uninspected_format`), never inspected remotely | `test_cli_hf_scan_uninspected_format` (C29) | Limit by design |
 
+## Configs that name code to build (Hydra, OmegaConf, NeMo)
+
+| Class | What Aegis does | Evidence | Tracked in |
+|---|---|---|---|
+| Allowed targets that build further code | Targets under the prefixes NeMo's own `safe_instantiate` allows (`nemo.collections.`, `torch.nn.`, `torch.optim.`, `lightning.pytorch.` and the rest), plus `uni2ts.` and NVIDIA's `nemo_aligner.`, are trusted by name, as NeMo trusts them. What such a class or function does with its arguments, for example a helper that imports a class named by a string argument, is not followed. A target reached through an attribute named after a dangerous module, a builtin that runs code, or a dunder is critical whatever its prefix | C49, C50; `test_every_allowlisted_prefix_passes` (tests/test_configscan.py) | Limit: same trust as NeMo's allowlist |
+| Other ways a framework names code | Only `_target_` in any mapping, `cls` or `target` with `params`, and a top-level `target` are read, as NeMo reads them. A loader with its own keys, or code that evals a config string, is not visible to a static scan. String values elsewhere in the config are not judged | C49; tests/test_configscan.py | Limit |
+| Configs not reached yet | YAML and JSON members of uncompressed and gzipped tars and standalone JSON files are checked. A standalone YAML file, an MLflow `MLmodel` (K21) and `hf://` repos (K16) are not | tests/test_configscan.py | K16, K21 |
+
 ## Chat templates
 
 | Class | What Aegis does | Evidence | Tracked in |

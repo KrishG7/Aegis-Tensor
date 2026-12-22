@@ -116,7 +116,7 @@ Treatment for T15 is detection and localisation only. This tool does not yet pru
 retrain a trojaned layer. Triggers that do not act on activation magnitude, such as
 semantic or token-level triggers, are not covered by the fuzzer's trigger families.
 
-## E. Other model formats (GGUF, Keras, ONNX)
+## E. Other model formats (GGUF, Keras, ONNX, NeMo and Hydra configs)
 
 Tensor statistics for these formats come from the same Rust rules as safetensors (`scan_tensor_bytes`).
 
@@ -132,6 +132,9 @@ Tensor statistics for these formats come from the same Rust rules as safetensors
 | T31 | ONNX external data path leaving the model directory | Arbitrary file read by the loader | Absolute, `..` or `~` locations | Initializer | `refuse` | tested |
 | T32 | ONNX custom operator domain | Native code via a custom-op library | Node domain outside the standard ONNX domains | Node | inspect | tested |
 | T33 | Overwritten tensor in ONNX initializers or Keras/HDF5 weights | Weight steganography | Tensor rules | Tensor name | `quarantine` | tested |
+| T63 | Config target that runs code: a Hydra or OmegaConf `_target_` (or NeMo's `cls`/`target` with `params`, or a top-level `target`) naming a dangerous callable, in a `.nemo` archive's `model_config.yaml` or a JSON config | CVE-2025-23304 (NeMo < 2.3.2), CVE-2026-22584 (Uni2TS <= 1.2.0); Unit 42's evasions of Hydra's blocklist (`enum.bltns.eval`, `nemo.core.classes.common.os.system`) | The config is read with the safe YAML reader (K11) or the JSON parser, never built; each target is judged with the pickle scan's tables, attribute walks through a module to a dangerous name, and Hydra helpers (`hydra.utils.instantiate`, `call`, `get_method`, `get_object`): AEGIS-I001. YAML, YML and JSON members of uncompressed and gzipped tars, and standalone JSON files (C49, `test_t63_nemo_config_target_that_runs_code_is_critical`, tests/test_configscan.py) | Archive member and config key | `refuse` | tested |
+| T64 | Config target outside the allowlist | Third-party class built at load time | Prefixes NeMo's `safe_instantiate` allows, plus `uni2ts.` and NVIDIA's `nemo_aligner.`: anything else is AEGIS-I002 (C50, `test_t64_config_target_outside_the_allowlist_is_reported`) | Archive member and config key | inspect | tested |
+| T65 | Config target the scan cannot judge | Analysis evasion | `${}` interpolation, a target that is not a string or not a dotted name, a duplicate key, a `!!python/` tag, or a config not read whole (unparseable, or past the reader's size, depth or node limits), whose text is searched for target keys: AEGIS-I003 (C50, `test_t65_config_target_the_scan_cannot_resolve_is_reported`) | Archive member and config key | inspect | tested |
 
 Limits:
 - Quantized GGUF tensors (Q4/Q5/Q8/K-quants) are packed blocks, so the float rules do not apply to them and they are skipped.

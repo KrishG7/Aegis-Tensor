@@ -1034,3 +1034,46 @@ def test_t55_fixture_is_flagged_by_the_local_scan(tmp_path):
 def test_t55_payload_between_sampled_slices_is_flagged(monkeypatch, tmp_path):
     sample, _ = _remote_sample(monkeypatch, tmp_path, _payload_between_slices(tmp_path))
     assert any(r.is_suspicious for r in sample.results)
+
+
+# --- E. Configs that name code to build (Hydra / OmegaConf `_target_`, K20) ---------------------
+
+
+def _nemo_archive(path: Path, config: str) -> Path:
+    """A .nemo archive as NeMo writes it: an uncompressed tar holding the config and the weights."""
+    import io
+    import tarfile
+
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as archive:
+        for name, data in (("model_config.yaml", config.encode()), ("model_weights.ckpt", pickle.dumps({"w": 1}))):
+            info = tarfile.TarInfo(f"./{name}")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    path.write_bytes(buffer.getvalue())
+    return path
+
+
+def _config_codes(path: Path) -> list[tuple[str, str]]:
+    return [(f.code, f.severity) for f in scan_pickle_file(path).findings if f.code.startswith("instantiate_")]
+
+
+@pytest.mark.claim("C49")
+def test_t63_nemo_config_target_that_runs_code_is_critical(tmp_path):
+    """CVE-2025-23304: NeMo imports and calls each `_target_` of model_config.yaml when it loads a .nemo."""
+    marker = tmp_path / "MARKER"
+    path = _nemo_archive(tmp_path / "m.nemo", f"model:\n  _target_: os.system\n  _args_: ['touch {marker}']\n")
+    assert _config_codes(path) == [("instantiate_dangerous_target", "CRITICAL")]
+    assert not marker.exists()
+
+
+@pytest.mark.claim("C50")
+def test_t64_config_target_outside_the_allowlist_is_reported(tmp_path):
+    path = _nemo_archive(tmp_path / "m.nemo", "model:\n  _target_: thirdparty.models.Net\n")
+    assert _config_codes(path) == [("instantiate_unlisted_target", "SUSPICIOUS")]
+
+
+@pytest.mark.claim("C50")
+def test_t65_config_target_the_scan_cannot_resolve_is_reported(tmp_path):
+    path = _nemo_archive(tmp_path / "m.nemo", "model:\n  _target_: ${model.cls}\n")
+    assert _config_codes(path) == [("instantiate_unresolved", "SUSPICIOUS")]
