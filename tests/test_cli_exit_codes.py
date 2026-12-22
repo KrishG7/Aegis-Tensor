@@ -191,7 +191,7 @@ def test_json_report_includes_max_severity_and_rules(overwritten_model, tmp_path
     result = _scan(overwritten_model, "-o", out)
     assert result.exit_code == EXIT_FINDINGS
     report = json.loads(out.read_text())
-    assert report["schema_version"] == "1.1.0"
+    assert report["schema_version"] == "1.2.0"
     assert report["max_severity"] == "high"
     assert report["fail_on"] == "medium"
     file_entry = report["files"][0]
