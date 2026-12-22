@@ -43,6 +43,9 @@ The scanner is chosen from a file's leading bytes, never its extension:
   that dill and cloudpickle pickle as bytecode are reported with the names the code uses.
 - **Keras** (`.keras`, HDF5) and **ONNX:** `Lambda` layers, custom objects, external-data paths and
   custom operators; unquantized tensors get the tensor rules.
+- **NeMo and Hydra configs** (YAML and JSON members of `.nemo` and other tars, gzipped too, and
+  standalone JSON files): every Hydra or OmegaConf target is judged with the pickle scan's tables
+  and NeMo's allowlist. The config is read with the safe YAML reader, never built.
 - **Before download** (`aegis scan hf://org/repo[@revision]`, `aegis/hub.py`): safetensors and GGUF
   headers are read with HTTP range requests, the revision is pinned to a commit, pickles get the
   local pickle scan reading the file in place through range requests (tensor storages are never

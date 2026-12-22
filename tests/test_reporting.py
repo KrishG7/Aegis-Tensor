@@ -176,6 +176,10 @@ def test_every_scanner_code_maps_to_exactly_one_rule():
         "nested_pickle",
         "pickled_bytecode",
         "pickled_filehandle",
+        # Configs that name code to build (aegis/configscan.py)
+        "instantiate_dangerous_target",
+        "instantiate_unlisted_target",
+        "instantiate_unresolved",
         "extension_registry",
         "malformed_pickle",
         "zip_tampered",

@@ -198,6 +198,8 @@ MAX_RESYNCS = 10_000
 # without a limit a small file could exhaust memory (a decompression bomb).
 MAX_UNPACKED_BYTES = 2 << 30
 MAX_7Z_UNPACKED_BYTES = MAX_UNPACKED_BYTES
+# Archive members read as configs that name code to build (aegis/configscan.py).
+CONFIG_SUFFIXES = (".yaml", ".yml", ".json")
 # Unknown files get a best-effort opcode scan of this many leading bytes.
 BEST_EFFORT_BYTES = 1 << 20
 # Compressed pickles (T58, T59). joblib.load, pandas.read_pickle and pickle.load around gzip.open read
@@ -385,6 +387,17 @@ def _starts_decompressing(head: bytes, kind: str, start: int) -> bool:
     except _DECOMPRESS_ERRORS:
         return False
     return True
+
+
+def _gzip_breaks_after_start(data) -> bool:
+    """True for gzip data whose header and first block decompress but whose stream then fails: a damaged
+    archive, as opposed to bytes that only happen to start with the gzip magic."""
+    head = bytes(data[: 1 << 16])
+    try:
+        zlib.decompressobj(31).decompress(head, 512)
+    except zlib.error:
+        return False
+    return not _starts_decompressing(head, "gzip", 0)
 
 
 def _parses_as_pickle(data: bytes) -> bool:
@@ -1887,6 +1900,11 @@ def _scan_tar(data, result: PickleScanResult, label: str, depth: int) -> None:
                 _scan_pickle_stream(payload, result, where)
             elif member.name in ("storages", "tensors"):
                 _scan_legacy_member(payload, result, where, member.name)
+            elif member.name.lower().endswith(CONFIG_SUFFIXES):
+                # A config that names code to build: NeMo's model_config.yaml (T63-T65).
+                from aegis.configscan import check_config
+
+                check_config(payload, result, where, member.name)
             elif depth < MAX_NESTING:
                 _scan_bytes(payload, result, where, depth + 1, report_unknown=False)
 
@@ -2206,6 +2224,21 @@ def _scan_bytes(data, result: PickleScanResult, label: str, depth: int, report_u
         return True
     if fmt == "safetensors":
         return False  # handled by the safetensors scanner; contains no pickle
+    if bytes(data[:2]) == b"\x1f\x8b" and _gzip_breaks_after_start(data):
+        result.add(
+            "SUSPICIOUS",
+            "gzip stream unreadable: its first bytes decompress but the rest is damaged, so what it holds "
+            "was not scanned",
+            label,
+            code="container_unreadable",
+        )
+        return True
+    if depth == 0:
+        from aegis.configscan import scan_json_config
+
+        if scan_json_config(data, result, label):
+            result.format = "json"
+            return True
     if report_unknown:
         result.add(
             "SUSPICIOUS",
