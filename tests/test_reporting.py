@@ -174,6 +174,8 @@ def test_every_scanner_code_maps_to_exactly_one_rule():
         "impossible_argument",
         "source_unverified",
         "nested_pickle",
+        "pickled_bytecode",
+        "pickled_filehandle",
         "extension_registry",
         "malformed_pickle",
         "zip_tampered",

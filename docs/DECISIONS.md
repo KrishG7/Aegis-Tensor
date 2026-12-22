@@ -38,7 +38,8 @@ The scanner is chosen from a file's leading bytes, never its extension:
 - **GGUF:** chat templates parsed (never rendered) with every attribute and item lookup traced;
   F32/F16/BF16 tensor rules; metadata credentials.
 - **PyTorch and other pickles** (raw, zip, legacy tar, numpy, 7z): the pickle stack and memo are
-  simulated statically and imports checked against an allowlist. Nothing is unpickled.
+  simulated statically and imports checked against an allowlist. Nothing is unpickled. Functions
+  that dill and cloudpickle pickle as bytecode are reported with the names the code uses.
 - **Keras** (`.keras`, HDF5) and **ONNX:** `Lambda` layers, custom objects, external-data paths and
   custom operators; unquantized tensors get the tensor rules.
 - **Before download** (`aegis scan hf://org/repo[@revision]`, `aegis/hub.py`): safetensors and GGUF
