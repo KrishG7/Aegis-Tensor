@@ -17,23 +17,31 @@ from typing import Any
 
 from aegis.atlas import ATLAS_RELEASE, ATLAS_TECHNIQUES
 
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 SCHEMA_ID = "https://github.com/KrishG7/Aegis-Tensor/blob/main/docs/schema/findings-v1.schema.json"
 
+# OWASP entries by ID. The LLM Top 10 renumbered its entries in the 2026 edition (released
+# 4 August 2026), so every LLM reference is printed in both editions. The ML Security Top 10 is
+# still the 2023 draft.
 OWASP = {
-    "ML06": "ML06:2023 ML Supply Chain Attacks",
-    "ML10": "ML10:2023 Model Poisoning",
-    "LLM03": "LLM03:2025 Supply Chain",
-    "LLM04": "LLM04:2025 Data and Model Poisoning",
+    "ML06:2023": "ML06:2023 ML Supply Chain Attacks",
+    "ML10:2023": "ML10:2023 Model Poisoning",
+    "LLM03:2025": "LLM03:2025 Supply Chain",
+    "LLM04:2025": "LLM04:2025 Data and Model Poisoning",
+    "LLM04:2026": "LLM04:2026 Supply Chain",
+    "LLM05:2026": "LLM05:2026 Data and Model Poisoning",
 }
+_SUPPLY_CHAIN = ["ML06:2023", "LLM03:2025", "LLM04:2026"]
+_POISONING = ["ML10:2023", "LLM04:2025", "LLM05:2026"]
 
 # SARIF level and GitHub security-severity per severity.
 SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low": "note"}
 SECURITY_SEVERITY = {"critical": "9.5", "high": "8.0", "medium": "5.5", "low": "2.0"}
 
-_STEGO = {"atlas": ["AML.T0018.002", "AML.T0010.003"], "owasp": ["ML06", "LLM03"]}
-_CONTAINER = {"atlas": ["AML.T0011.000", "AML.T0010.003"], "owasp": ["ML06", "LLM03"]}
-_BACKDOOR = {"atlas": ["AML.T0018.000", "AML.T0058"], "owasp": ["ML10", "LLM04"]}
+_STEGO = {"atlas": ["AML.T0148", "AML.T0010.003"], "owasp": _SUPPLY_CHAIN}
+_CONTAINER = {"atlas": ["AML.T0011.000", "AML.T0010.003"], "owasp": _SUPPLY_CHAIN}
+_HUB = {"atlas": ["AML.T0010.003"], "owasp": _SUPPLY_CHAIN}
+_BACKDOOR = {"atlas": ["AML.T0147", "AML.T0115.001"], "owasp": _POISONING}
 
 # rule id -> catalog entry. `treatment` is the action; commands are filled in per finding.
 RULES: dict[str, dict[str, Any]] = {
@@ -152,8 +160,25 @@ RULES: dict[str, dict[str, Any]] = {
         "confidence": 0.8,
         "title": "Credential (API key, token or private key) left in model metadata",
         "treatment": "strip",
-        "atlas": ["AML.T0010.003"],
-        "owasp": ["ML06", "LLM03"],
+        **_HUB,
+    },
+    "AEGIS-H009": {
+        "code": "metadata_source",
+        "name": "python-source-in-metadata",
+        "severity": "high",
+        "confidence": 0.8,
+        "title": "Python source in a __metadata__ value: runs where a script evals it",
+        "treatment": "strip",
+        **_CONTAINER,
+    },
+    "AEGIS-H010": {
+        "code": "metadata_source_unverified",
+        "name": "metadata-not-read-for-source",
+        "severity": "medium",
+        "confidence": 0.5,
+        "title": "__metadata__ has too many values to read all of them for Python source",
+        "treatment": "strip",
+        **_CONTAINER,
     },
     "AEGIS-H005": {
         "code": "trust_remote_code",
@@ -162,8 +187,7 @@ RULES: dict[str, dict[str, Any]] = {
         "confidence": 0.8,
         "title": "Model repository requires trust_remote_code=True",
         "treatment": "inspect",
-        "atlas": ["AML.T0010.003"],
-        "owasp": ["ML06", "LLM03"],
+        **_HUB,
     },
     "AEGIS-H006": {
         "code": "pickle_needs_download",
@@ -172,8 +196,7 @@ RULES: dict[str, dict[str, Any]] = {
         "confidence": 0.5,
         "title": "Pickle checkpoint requires full download to scan",
         "treatment": "refuse",
-        "atlas": ["AML.T0010.003"],
-        "owasp": ["ML06", "LLM03"],
+        **_HUB,
     },
     "AEGIS-H007": {
         "code": "header_unreadable",
@@ -182,8 +205,7 @@ RULES: dict[str, dict[str, Any]] = {
         "confidence": 0.5,
         "title": "Remote model header could not be read",
         "treatment": "quarantine",
-        "atlas": ["AML.T0010.003"],
-        "owasp": ["ML06", "LLM03"],
+        **_HUB,
     },
     "AEGIS-H008": {
         "code": "hub_uninspected_format",
@@ -192,8 +214,7 @@ RULES: dict[str, dict[str, Any]] = {
         "confidence": 1.0,
         "title": "Model format not inspected remotely without downloading",
         "treatment": "inspect",
-        "atlas": ["AML.T0010.003"],
-        "owasp": ["ML06", "LLM03"],
+        **_HUB,
     },
     "AEGIS-P001": {
         "code": "dangerous_import",
@@ -345,6 +366,15 @@ RULES: dict[str, dict[str, Any]] = {
         "severity": "medium",
         "confidence": 0.5,
         "title": "Pickle gives an allowed callable a value that could hide Python source and could not be checked",
+        "treatment": "refuse",
+        **_CONTAINER,
+    },
+    "AEGIS-P018": {
+        "code": "nested_pickle",
+        "name": "pickle-nested-pickle-data",
+        "severity": "medium",
+        "confidence": 0.7,
+        "title": "Pickle holds another pickle as data (bytes, text, base64 or hex) that code could load",
         "treatment": "refuse",
         **_CONTAINER,
     },
@@ -582,7 +612,7 @@ def from_safetensors(path: str, tensor_results, header_result=None) -> list[Find
     for finding in header_result.findings if header_result is not None else []:
         rule = RULE_BY_CODE.get(finding.channel, "AEGIS-H001")
         location = {"file": path}
-        if finding.channel == "metadata":
+        if finding.channel in ("metadata", "metadata_source", "metadata_source_unverified"):
             location["header_key"] = finding.where
         elif finding.channel == "tensor_name":
             location["tensor"] = finding.where
@@ -739,6 +769,7 @@ def to_json_document(files: list[dict[str, Any]], fail_on: str, tool_version: st
                     else {}
                 ),
                 **({"error": entry["error"]} if entry.get("error") else {}),
+                **({"weight_scan": entry["weight_scan"].summary()} if entry.get("weight_scan") else {}),
                 "findings": [asdict(f) for f in entry["findings"]],
                 **({"tensors": entry["tensors"]} if entry.get("tensors") is not None else {}),
             }
@@ -770,9 +801,7 @@ def to_sarif(files: list[dict[str, Any]], tool_version: str) -> dict[str, Any]:
                 "help": {"text": f"Treatment: {entry['treatment']}. See docs/THREAT_MATRIX.md."},
                 "defaultConfiguration": {"level": SARIF_LEVEL[entry["severity"]]},
                 "properties": {
-                    "tags": ["security", "ai-supply-chain"]
-                    + list(entry["atlas"])
-                    + [OWASP[o].split(" ")[0] for o in entry["owasp"]],
+                    "tags": ["security", "ai-supply-chain", *entry["atlas"], *entry["owasp"]],
                     "security-severity": SECURITY_SEVERITY[entry["severity"]],
                     "precision": "high"
                     if entry["confidence"] >= 0.8

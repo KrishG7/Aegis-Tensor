@@ -29,7 +29,7 @@ Checks that need a running application are out of scope (section F).
 test documents it · `limit` = detected only in part, with the limit stated · `out` = out of scope.
 
 **Treatments:** `disarm` = `aegis disarm` rounds away low mantissa bits · `strip` =
-`aegis disarm --strip-metadata` · `quarantine` = the tensor must come from another source ·
+`aegis disarm --strip-metadata` (removes the flagged metadata values, keeps every other key) · `quarantine` = the tensor must come from another source ·
 `refuse` = do not load the file.
 
 ## A. Model artifact: tensor data
@@ -63,7 +63,7 @@ catches them.
 | ID | Threat | Precedent | Detected by | Pinpoints | Treatment | Status |
 |---|---|---|---|---|---|---|
 | T05 | Payload in `__metadata__` | Container-level smuggling | Metadata value > 1 KiB or total > 4 KiB | Metadata key | `strip` | tested |
-| T53 | Python source in a short `__metadata__` value, run by a script that evals it | ModelAudit regression corpus (`malicious_import.safetensors`) | Not detected: values under the T05 size limit are not read for code (L06, `test_t53_python_source_in_safetensors_metadata_is_flagged`, strict xfail; #92) | — | `strip` | gap |
+| T53 | Python source in a short `__metadata__` value, run by a script that evals it | ModelAudit regression corpus (`malicious_import.safetensors`) | Every value within the T05 size limit is parsed as Python (never run): as written, decoded from base64 or hex (bytes decoded as `exec` decodes them), and each string inside a JSON value. Source that imports a dangerous module, calls or passes a global the pickle scan reports as critical (also through import or assignment aliases), or reaches code through interpreter attributes (`__subclasses__`, `__globals__`, `__builtins__`) or `globals()`/`locals()`/`vars()` is AEGIS-H009; `import torch` and other harmless imports are not. Longer values are already T05 findings. Identical values are read once; past 4,096 distinct values the rest are reported as not read (AEGIS-H010). No finding on real metadata (docs/safetensors_metadata.md) (C39, `test_t53_python_source_in_safetensors_metadata_is_flagged`, tests/test_metadata_source.py) | Metadata key and the start of the source | `strip` | tested |
 | T06 | Bit channel in header whitespace | Covert channel | More than 16 bytes of unexplained slack | Header | `strip` | tested |
 | T07 | Oversized tensor name | Covert channel | Name > 256 bytes | Tensor name | `quarantine` | tested |
 | T09 | Truncated or corrupt file | Parser confusion | Library rejects; scan fails loudly | File | `refuse` | tested |
@@ -91,7 +91,7 @@ probed and confirmed.
 | T24 | Object-dtype numpy array (`.npy`/`.npz`) carrying a pickle | Pickle smuggling | Header parsed; object payload scanned | Array and offset | `refuse` | tested |
 | T25 | Unrecognised container format | Scanner evasion | Unknown format is a finding; leading bytes still opcode-scanned | File | inspect | tested |
 | T51 | Python source or a shell command handed as data to an allowed callable (`collections.OrderedDict("import os\nos.system(...)")`, `collections.OrderedDict("ls -la")`), as an argument, BUILD state or added item, plain or encoded (rot13, base64, hex, zlib, `# coding: utf-7`), raw or inside a PyTorch checkpoint | ShadowPickle "Overwritten Module" attack (arXiv 2607.17503): a separate package replaces `OrderedDict` with `exec` or `os.system`; also passes `torch.load(weights_only=True)` | Every value handed to an allowed global is checked: a gate reads every string (NFKC, about 10 ms per MiB) and clears those that name nothing the check acts on; the rest, up to 1 MiB, are parsed: an import or a call to a global the scan reports as critical is AEGIS-P015. Bytes are decoded as `exec` decodes them; allowed codec and conversion calls are computed by the scan with bounded output. A non-empty string or bytes as the first argument of `OrderedDict`, `defaultdict` or `dict` is AEGIS-P016. A value the scan cannot compute, or longer text that names a trigger, is AEGIS-P017 (unverified) (C38, `test_t51_python_source_passed_to_an_allowlisted_callable_is_flagged`, tests/test_pickle_shadowed_callable.py) | Callable, byte offset and the start of the string | `refuse` | tested |
-| T52 | A pickle stored as plain data inside a pickle: a bytes value, or a base64 or hex string | ModelAudit regression corpus (`nested_pickle_*.pkl`, `decode_exec_chain.pkl`) | Not detected: only pickles in torch storages are scanned as nested (T35) (L06, `test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged`, strict xfail; #91) | — | `refuse` | gap |
+| T52 | A pickle stored as plain data inside a pickle: a bytes value, or a string that holds it as latin-1 text, base64 (standard, URL-safe or line-wrapped) or hex, encoded up to three times, or computed by an allowed codec call; pickles nested in such pickles (multistage) | ModelAudit regression corpus (`nested_pickle_*.pkl`, `decode_exec_chain.pkl`, `malicious_model_realistic.pkl`) | Every string and bytes value the pickle builds is read; one that is, or decodes to, a pickle that imports a global is scanned as a pickle. Its findings are reported at the outer location (a dangerous import is critical) and the nested pickle itself is AEGIS-P018 (medium). A nested pickle that imports nothing is not reported, and one without a PROTO header must also reach STOP or import something critical. A legacy torch.save file stored as data is scanned whole without a finding of its own, and a value handed to `torch.storage._load_from_bytes` is left to T35. Nesting shares T35's cap of 3 pickles; at most 64 MiB is decoded from one string and 256 MiB decoded or read per file, and a value past the budget that starts with a PROTO header is reported, not skipped (C41, `test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged`, tests/test_pickle_nested_data.py) | Byte offset of the value, then of the opcode in the nested pickle | `refuse` | tested |
 
 ## D. Behavioural backdoors (sleeper and trigger)
 
@@ -136,14 +136,17 @@ Limits:
 
 ## G. Before download (`aegis scan hf://`)
 
-Headers, metadata and pickles are read with HTTP range requests; tensor data is not inspected
-remotely (KNOWN_BYPASSES, "Scanning before download").
+Headers, metadata and pickles are read with HTTP range requests. Tensor data is inspected remotely
+only with `--weights full` (every byte, judged as a local scan judges it) or `--weights sample`
+(slices of each float tensor) (KNOWN_BYPASSES, "Scanning before download").
 
 | ID | Threat | Precedent | Detected by | Pinpoints | Treatment | Status |
 |---|---|---|---|---|---|---|
 | T46 | Repository that needs `trust_remote_code=True` (custom Python code or `auto_map`) | Code execution when the model is loaded with transformers | Python files in the repository, or `auto_map` in the model config the Hub API reports, checked once per repository (C30, `test_cli_hf_scan_trust_remote_code_once_per_repo`) | Repository | inspect | tested |
 | T50 | Code-execution payload in a remote pickle checkpoint, found before download | Malicious `pytorch_model.bin` uploads to model hubs | The local pickle scan reads the remote file in place through range requests; tensor storages are not fetched (C26, `test_payload_in_a_remote_zip_checkpoint_is_found_without_fetching_its_storages`) | Pickle offset | `refuse` | tested |
 | T47 | Jinja template injection in a remote GGUF, found before download | CVE-2024-34359 | GGUF header fetched with growing range requests up to 64 MB, then the T26 checks (C27, `test_gguf_template_injection_found_from_header_only`) | Metadata key | `refuse` | tested |
+| T54 | Payload in the tensor data of a remote safetensors file, found before download | The T01, T03, T04 and packed-tensor payloads in a hub upload | `--weights full`: every tensor byte read with parallel range requests and judged by the local Rust scan (packed rules with the repo's quantization config, small tensors pooled as in T19), so the findings are a local scan's; a byte not read, too little disk to stage it, or a layout a local scan refuses is AEGIS-H007 (C40, `test_full_scan_reads_every_tensor_byte_once_and_matches_the_local_scan`, tests/test_hub_weights.py). `--weights sample`: four 64 KiB slices of every float32, float16 and bfloat16 tensor (the first at its start, the others at random offsets; a small tensor whole) (C40, `test_t54_overwritten_tensor_in_a_remote_file_is_found_by_the_sampled_scan`) | Tensor name + fraction read | `quarantine` | tested |
+| T55 | Payload in a remote tensor between the sampled slices | A small block placed away from the start of a large tensor | `--weights full` reads every byte and flags it, as the local scan does (C40, `test_full_scan_finds_a_payload_between_the_sampled_slices`). `--weights sample` does not: 64 KiB of random values in a 4 MiB tensor, outside the slices read, raises no finding, so a partial sample is NO KNOWN FINDINGS IN SAMPLE and the report gives the fraction of each tensor read; packed, quantized and integer tensors are not sampled, and GGUF weights are not read remotely (L07, `test_t55_payload_between_sampled_slices_is_flagged`, strict xfail) | Tensor name | `--weights full`, or download and scan | tested (full); gap (sample) |
 
 ## F. Out of scope for a weights-and-container scanner
 
@@ -167,6 +170,8 @@ Every known bypass and limit, with its evidence, is listed in [KNOWN_BYPASSES.md
 2. **Trojan detection and treatment.** The T15 detector raises false alarms on trained CNNs (L05), and
    there's no fine-prune or retrain step.
 3. **Random low-bit payloads** (T02) are not detectable statically. Only the removal treatment works.
+   [UNDETECTABLE_PAYLOADS.md](UNDETECTABLE_PAYLOADS.md) covers the other defences against payloads no
+   statistic can detect.
 
 ## Precedents
 
@@ -187,3 +192,14 @@ and is no longer cited. BadNets is Gu, Dolan-Gavitt and Garg, arXiv:1708.06733 (
 
 Coverage here is mapped to the public threat categories in MITRE ATLAS and the OWASP LLM
 Top 10. Those frameworks list the full threat landscape, including out-of-scope items.
+
+Every finding carries these references (`aegis/findings.py`). ATLAS IDs come from the pinned
+release in `aegis/atlas.py`, currently atlas-data v2026.11, and OWASP LLM entries are given in
+both the 2025 and the 2026 numbering:
+
+| Findings | MITRE ATLAS | OWASP |
+|---|---|---|
+| Payload in tensor values or the header (AEGIS-T, H001 to H003) | AML.T0148 Embed Malicious Code in AI Artifacts; AML.T0010.003 Model Repository | ML06:2023; LLM03:2025, LLM04:2026 Supply Chain |
+| File that runs code when loaded (AEGIS-P, G, K, X, F, E) | AML.T0011.000 Unsafe AI Artifacts; AML.T0010.003 | ML06:2023; LLM03:2025, LLM04:2026 |
+| Repository checks before download (AEGIS-H004 to H008) | AML.T0010.003 | ML06:2023; LLM03:2025, LLM04:2026 |
+| Trojaned model found by fuzzing (AEGIS-B001) | AML.T0147 Poison AI Model; AML.T0115.001 Publish Poisoned AI Artifacts: Models | ML10:2023; LLM04:2025, LLM05:2026 Data and Model Poisoning |
