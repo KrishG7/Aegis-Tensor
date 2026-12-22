@@ -1,12 +1,12 @@
 {
- "fingerprint": "5c057ac3c196991d",
+ "fingerprint": "adc5ad63d47ab69e",
  "versions": {
   "aegis": "0.2.0",
   "picklescan": "1.0.5",
   "modelscan": "0.8.8",
   "fickling": "0.1.13"
  },
- "tools_python": "3.12.15",
+ "tools_python": "3.12.16",
  "sources": {
   "picklescan": {
    "repo": "mmaitre314/picklescan",
@@ -3335,7 +3335,7 @@
    "results": {
     "aegis": {
      "flagged": true,
-     "critical": false,
+     "critical": true,
      "error": null
     },
     "picklescan": {
