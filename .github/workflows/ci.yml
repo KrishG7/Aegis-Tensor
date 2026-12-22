@@ -51,7 +51,7 @@ jobs:
       - name: Install linters and runtime dependencies (no torch, no compiled core)
         # Versions match the dev extra in pyproject.toml. mypy is configured to pass without the
         # optional dependencies, which is how contributors without torch run it.
-        run: pip install ruff==0.16.9 mypy==2.4.0 "typer>=0.9.0" "rich>=13.0.0" "numpy>=1.24.0" "safetensors>=0.8,<0.9" "jinja2>=3.1"
+        run: pip install ruff==0.16.9 mypy==2.4.0 "typer>=0.9.0" "rich>=13.0.0" "numpy>=1.24.0" "safetensors>=0.8,<0.9" "jinja2>=3.1" "pyyaml>=6.0"
       - name: ruff check
         run: ruff check .
       - name: ruff format

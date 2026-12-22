@@ -98,3 +98,18 @@ The scanner is chosen from a file's leading bytes, never its extension:
 - In CI (`AEGIS_REQUIRE_CLAIMS=1`), a skipped claim test is a failure.
 - Known gaps and limits are stated as strict `xfail` tests and threat-matrix rows (README "Claims",
   docs/THREAT_MATRIX.md "Known gaps").
+
+## D9. Runtime dependencies
+
+Every runtime dependency is a check users get without asking for it, so a parser that a check
+needs is required, not optional: an optional extra would turn the check off, without a word, for
+everyone who installs Aegis plainly.
+
+- **jinja2** parses GGUF chat templates. Templates are parsed, never rendered.
+- **PyYAML** (`pyyaml>=6.0`, K11) reads configs inside model files, such as NeMo's
+  `model_config.yaml` and MLflow's `MLmodel`, which name code a framework runs when it loads the
+  model. Only the safe loader is used (the C loader when libyaml is present), never a loader that
+  builds Python objects. `aegis/yamlread.py` reports duplicate keys, Python and other unknown
+  tags, and YAML it does not read whole (unparseable, over 16 MiB, nested over 128 levels or over
+  1,000,000 nodes once merge keys are expanded); such YAML is searched as text for the keys a
+  check watches, never passed.
