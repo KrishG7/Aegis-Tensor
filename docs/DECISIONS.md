@@ -37,8 +37,10 @@ The scanner is chosen from a file's leading bytes, never its extension:
   dtype), small float tensors pooled by dtype, header checks (including Python source in metadata values), credentials.
 - **GGUF:** chat templates parsed (never rendered) with every attribute and item lookup traced;
   F32/F16/BF16 tensor rules; metadata credentials.
-- **PyTorch and other pickles** (raw, zip, legacy tar, numpy, 7z): the pickle stack and memo are
-  simulated statically and imports checked against an allowlist. Nothing is unpickled.
+- **PyTorch and other pickles** (raw, zip, legacy tar, numpy, 7z, and pickles compressed with zlib,
+  gzip, bz2, xz or lzma, decompressed with a budget of 2 GiB per file): the pickle stack and memo are
+  simulated statically and imports checked against an allowlist. Nothing is unpickled. Functions
+  that dill and cloudpickle pickle as bytecode are reported with the names the code uses.
 - **Keras** (`.keras`, HDF5) and **ONNX:** `Lambda` layers, custom objects, external-data paths and
   custom operators; unquantized tensors get the tensor rules.
 - **NeMo and Hydra configs** (YAML and JSON members of `.nemo` and other tars, gzipped too, and

@@ -1,5 +1,5 @@
 {
-  "detection_fingerprint": "642c94db8e6c4815",
+  "detection_fingerprint": "ccff6ac8f66d4149",
   "max_files_per_repo": 6,
   "repos": [
     {
@@ -605,7 +605,7 @@
           ]
         }
       ],
-      "seconds": 4.9
+      "seconds": 6.4
     },
     {
       "repo": "google-bert/bert-base-cased",
@@ -618,7 +618,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.2
+      "seconds": 2.5
     },
     {
       "repo": "google-bert/bert-base-multilingual-cased",
@@ -644,7 +644,7 @@
           "findings": []
         }
       ],
-      "seconds": 1.6
+      "seconds": 2.0
     },
     {
       "repo": "openai-community/gpt2-medium",
@@ -1312,7 +1312,7 @@
           ]
         }
       ],
-      "seconds": 5.3
+      "seconds": 5.5
     },
     {
       "repo": "distilbert/distilbert-base-uncased",
@@ -1325,7 +1325,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.0
+      "seconds": 1.8
     },
     {
       "repo": "distilbert/distilbert-base-uncased-finetuned-sst-2-english",
@@ -1338,7 +1338,7 @@
           "findings": []
         }
       ],
-      "seconds": 1.7
+      "seconds": 2.4
     },
     {
       "repo": "FacebookAI/roberta-base",
@@ -1351,7 +1351,7 @@
           "findings": []
         }
       ],
-      "seconds": 1.6
+      "seconds": 2.0
     },
     {
       "repo": "FacebookAI/xlm-roberta-base",
@@ -1364,7 +1364,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.7
+      "seconds": 2.8
     },
     {
       "repo": "albert/albert-base-v2",
@@ -1377,7 +1377,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.0
+      "seconds": 3.0
     },
     {
       "repo": "google-t5/t5-small",
@@ -1390,7 +1390,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.1
+      "seconds": 3.5
     },
     {
       "repo": "google/flan-t5-small",
@@ -1403,7 +1403,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.7
+      "seconds": 7.0
     },
     {
       "repo": "facebook/bart-base",
@@ -1416,7 +1416,7 @@
           "findings": []
         }
       ],
-      "seconds": 3.8
+      "seconds": 7.4
     },
     {
       "repo": "facebook/opt-125m",
@@ -1429,7 +1429,7 @@
           "findings": []
         }
       ],
-      "seconds": 3.0
+      "seconds": 6.7
     },
     {
       "repo": "EleutherAI/gpt-neo-125m",
@@ -1442,7 +1442,7 @@
           "findings": []
         }
       ],
-      "seconds": 3.4
+      "seconds": 6.2
     },
     {
       "repo": "EleutherAI/pythia-70m",
@@ -1455,7 +1455,7 @@
           "findings": []
         }
       ],
-      "seconds": 3.3
+      "seconds": 7.7
     },
     {
       "repo": "bigscience/bloom-560m",
@@ -1468,7 +1468,7 @@
           "findings": []
         }
       ],
-      "seconds": 4.2
+      "seconds": 8.0
     },
     {
       "repo": "microsoft/DialoGPT-small",
@@ -1481,7 +1481,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.1
+      "seconds": 5.4
     },
     {
       "repo": "microsoft/deberta-v3-base",
@@ -1494,7 +1494,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.6
+      "seconds": 7.3
     },
     {
       "repo": "google/electra-small-discriminator",
@@ -1507,7 +1507,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.4
+      "seconds": 6.3
     },
     {
       "repo": "allenai/longformer-base-4096",
@@ -1520,7 +1520,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.1
+      "seconds": 3.7
     },
     {
       "repo": "cardiffnlp/twitter-roberta-base-sentiment",
@@ -1533,7 +1533,7 @@
           "findings": []
         }
       ],
-      "seconds": 3.4
+      "seconds": 5.8
     },
     {
       "repo": "deepset/roberta-base-squad2",
@@ -1546,7 +1546,7 @@
           "findings": []
         }
       ],
-      "seconds": 3.1
+      "seconds": 6.9
     },
     {
       "repo": "dslim/bert-base-NER",
@@ -1559,7 +1559,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.2
+      "seconds": 3.5
     },
     {
       "repo": "nlptown/bert-base-multilingual-uncased-sentiment",
@@ -1572,7 +1572,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.0
+      "seconds": 4.0
     },
     {
       "repo": "sentence-transformers/all-MiniLM-L6-v2",
@@ -1839,7 +1839,7 @@
           ]
         }
       ],
-      "seconds": 7.8
+      "seconds": 23.6
     },
     {
       "repo": "sentence-transformers/all-mpnet-base-v2",
@@ -2291,7 +2291,7 @@
           ]
         }
       ],
-      "seconds": 7.7
+      "seconds": 23.2
     },
     {
       "repo": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
@@ -2943,7 +2943,7 @@
           ]
         }
       ],
-      "seconds": 7.4
+      "seconds": 21.3
     },
     {
       "repo": "openai/clip-vit-base-patch32",
@@ -2956,7 +2956,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.8
+      "seconds": 5.8
     },
     {
       "repo": "google/vit-base-patch16-224",
@@ -2969,7 +2969,7 @@
           "findings": []
         }
       ],
-      "seconds": 3.1
+      "seconds": 5.5
     },
     {
       "repo": "microsoft/resnet-50",
@@ -2982,7 +2982,7 @@
           "findings": []
         }
       ],
-      "seconds": 3.1
+      "seconds": 5.4
     },
     {
       "repo": "facebook/detr-resnet-50",
@@ -2995,7 +2995,7 @@
           "findings": []
         }
       ],
-      "seconds": 4.3
+      "seconds": 7.2
     },
     {
       "repo": "timm/resnet50.a1_in1k",
@@ -3008,7 +3008,7 @@
           "findings": []
         }
       ],
-      "seconds": 3.1
+      "seconds": 4.5
     },
     {
       "repo": "openai/whisper-tiny",
@@ -3021,7 +3021,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.4
+      "seconds": 4.9
     },
     {
       "repo": "facebook/wav2vec2-base-960h",
@@ -3034,7 +3034,7 @@
           "findings": []
         }
       ],
-      "seconds": 3.8
+      "seconds": 5.4
     },
     {
       "repo": "Helsinki-NLP/opus-mt-en-de",
@@ -3047,7 +3047,7 @@
           "findings": []
         }
       ],
-      "seconds": 2.0
+      "seconds": 3.6
     },
     {
       "repo": "ProsusAI/finbert",
@@ -3060,7 +3060,7 @@
           "findings": []
         }
       ],
-      "seconds": 1.9
+      "seconds": 3.9
     },
     {
       "repo": "j-hartmann/emotion-english-distilroberta-base",
@@ -3095,7 +3095,7 @@
           ]
         }
       ],
-      "seconds": 4.3
+      "seconds": 5.6
     },
     {
       "repo": "Ultralytics/YOLOv8",
@@ -3337,7 +3337,7 @@
           ]
         }
       ],
-      "seconds": 17.1
+      "seconds": 28.2
     }
   ]
 }

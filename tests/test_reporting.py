@@ -174,6 +174,8 @@ def test_every_scanner_code_maps_to_exactly_one_rule():
         "impossible_argument",
         "source_unverified",
         "nested_pickle",
+        "pickled_bytecode",
+        "pickled_filehandle",
         # Configs that name code to build (aegis/configscan.py)
         "instantiate_dangerous_target",
         "instantiate_unlisted_target",
@@ -182,6 +184,7 @@ def test_every_scanner_code_maps_to_exactly_one_rule():
         "malformed_pickle",
         "zip_tampered",
         "decompression_limit",
+        "compression_unavailable",
         "no_payload",
         "container_unreadable",
         "archive_7z",

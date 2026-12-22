@@ -229,6 +229,22 @@
       "text": "Flags a pickle stored as data inside a pickle, as in ModelAudit's nested-pickle samples: a bytes value, or a string that holds it as text, base64 or hex (also encoded more than once), is scanned as a pickle when it imports a global. Its findings carry the outer location, so a hidden `os.system` call is critical, and the nested pickle itself is reported (AEGIS-P018). Nesting is capped at three pickles, and decoding at 64 MiB per string and 256 MiB per file; a value past the budget that starts with a PROTO header is reported, not skipped. A nested pickle that imports nothing, ordinary strings, random bytes and pickled tensors are not flagged."
     },
     {
+      "id": "C44",
+      "text": "Scans pickles compressed with zlib, gzip, bz2, xz or lzma, as `joblib.dump(..., compress=...)`, `pandas.to_pickle` and `gzip.open` write them, and joblib's legacy `ZF` files: the format is read from the bytes, never the name, the pickle inside is decompressed and scanned like any other, concatenated streams are read as the loaders read them, compression inside compression and compressed tar or zip archives are followed, and findings name the compressed layer, so a compressed `os.system` call is critical."
+    },
+    {
+      "id": "C45",
+      "text": "Decompresses with a budget of 2 GiB per file, shared by every compressed layer, reading input in chunks: a stream that inflates past it (a decompression bomb), more than 1,024 concatenated streams, a truncated or damaged stream, bytes after the stream that start no other, and compression nested more than 3 layers deep are each reported, and the part read is still scanned. lz4, which joblib writes with the lz4 package and Python's standard library cannot read, is reported as not scanned (AEGIS-P022)."
+    },
+    {
+      "id": "C47",
+      "text": "Flags a pickle that carries a Python function as bytecode, as dill and cloudpickle write it (AEGIS-P025): calls to `dill._dill._create_code`, cloudpickle's `_builtin_type('CodeType')`, `types.CodeType`, `types.FunctionType` and `marshal.loads` are read without loading the file, and the finding lists the names the code uses and the strings it holds. It is critical when those names include a dangerous module or builtin such as `os` or `eval`, a name that reaches into the interpreter such as `__builtins__` or `__subclasses__`, or the parts of a dangerous global such as `torch` and `load`, or when they cannot be read statically; any other pickled bytecode is high. Code objects nested inside constants are each reported."
+    },
+    {
+      "id": "C48",
+      "text": "Flags dill and cloudpickle helpers that act when the file loads: `dill._dill._eval_repr` and `dill._dill._getattr`, which evaluate strings, are critical; `dill._dill._import_module` and cloudpickle's `subimport` are critical when they import a dangerous module by name, such as `os`, and `dill._dill._get_attr` when it reaches a dangerous builtin or attribute. A file that dill opens by name at load (`_create_filehandle`, AEGIS-P026) is high, and critical when it is written: a write mode, dill's file mode, which writes the stored contents, or a mode the scan cannot read."
+    },
+    {
       "id": "C49",
       "text": "Flags a Hydra or OmegaConf target that runs code when a NeMo `.nemo` archive is loaded (its `model_config.yaml`, in an uncompressed or gzipped tar) or a JSON config such as Uni2TS's `config.json` is built (CVE-2025-23304, CVE-2026-22584). A `_target_`, a NeMo `cls` or `target` with `params`, or a top-level `target` is critical (AEGIS-I001) when it names what the pickle scan treats as dangerous, such as `os.system`, `builtins.exec` or `torch.load`, reaches such a name as an attribute of another module, as in Unit 42's `nemo.core.classes.common.os.system` and `enum.bltns.eval`, or is a Hydra helper such as `hydra.utils.instantiate`. A `!!python/` tag that names such a callable is critical too. Nothing is imported or built."
     },

@@ -317,6 +317,91 @@ def test_t51_t52_outer_pickles_import_nothing_dangerous(tmp_path):
     assert scan_pickle_file(path).findings == []
 
 
+def _op_str(text: str) -> bytes:
+    data = text.encode()
+    return b"\x8c" + bytes([len(data)]) + data
+
+
+def _op_call(module: str, name: str, *args: bytes) -> bytes:
+    return _op_str(module) + _op_str(name) + b"\x93(" + b"".join(args) + b"tR"
+
+
+@pytest.mark.claim("C47")
+def test_t61_pickled_bytecode_that_names_os_is_critical_and_located(tmp_path):
+    """A dill function, as dill 0.4.1 writes it for Python 3.11: its bytecode uses os.system."""
+    marker = tmp_path / "pwned"
+    ints = b"".join(b"K" + bytes([n]) for n in (0, 0, 0, 1, 3, 3))
+    code = _op_call(
+        "dill._dill",
+        "_create_code",
+        b"C\x02\x02\x01" + ints + b"C\x04d\x00S\x00",  # LNOTAB, counts, bytecode (never run)
+        b"(N" + _op_str(f"touch {marker}") + b"t",  # co_consts
+        b"(" + _op_str("os") + _op_str("system") + b"t",  # co_names
+        b")" + _op_str("<file>") + _op_str("f") + _op_str("f") + b"K\x01C\x00C\x00))",
+    )
+    path = tmp_path / "pipeline.pkl"
+    path.write_bytes(b"\x80\x04" + _op_call("dill._dill", "_create_function", code, b"}" + _op_str("f") + b"NN") + b".")
+    findings = [f for f in scan_pickle_file(path).findings if f.code == "pickled_bytecode"]
+    assert not marker.exists()
+    assert [f.severity for f in findings] == ["CRITICAL"]
+    assert "os, system" in findings[0].message
+    assert findings[0].location.startswith("pipeline.pkl@")
+
+
+@pytest.mark.claim("C48")
+def test_t62_file_opened_for_writing_when_a_pickle_loads_is_critical(tmp_path):
+    marker = tmp_path / "pwned"
+    args = _op_str(str(marker)) + _op_str("w") + b"K\x00\x89\x88\x89K\x00" + _op_str("")
+    path = tmp_path / "handle.pkl"
+    path.write_bytes(b"\x80\x04" + _op_call("dill._dill", "_create_filehandle", args) + b".")
+    findings = [f for f in scan_pickle_file(path).findings if f.code == "pickled_filehandle"]
+    assert not marker.exists()
+    assert [f.severity for f in findings] == ["CRITICAL"]
+    assert repr(str(marker)) in findings[0].message
+
+
+@pytest.mark.claim("C44")
+@pytest.mark.parametrize("compress", ["gzip", "bz2", "xz", "lzma", "zlib"])
+def test_t58_payload_in_a_compressed_pickle_is_critical(tmp_path, compress):
+    """joblib.load and pickle.load(gzip.open(...)) decompress before unpickling; the scan does too."""
+    import bz2
+    import gzip
+    import lzma
+    import zlib
+
+    marker = tmp_path / "pwned"
+    payload = f"cposix\nsystem\n(Vtouch {marker}\ntR.".encode()
+    data = {
+        "gzip": lambda: gzip.compress(payload, mtime=0),
+        "bz2": lambda: bz2.compress(payload),
+        "xz": lambda: lzma.compress(payload),
+        "lzma": lambda: lzma.compress(payload, format=lzma.FORMAT_ALONE),
+        "zlib": lambda: zlib.compress(payload, 3),
+    }[compress]()
+    path = tmp_path / "model.joblib"
+    path.write_bytes(data)
+    result = scan_pickle_file(path)
+    assert not marker.exists()
+    assert result.format == compress
+    assert [(f.code, f.severity) for f in result.findings] == [("dangerous_import", "CRITICAL")]
+    assert result.findings[0].location.startswith(f"model.joblib[{compress}]@")
+
+
+@pytest.mark.claim("C45")
+def test_t59_compressed_pickle_that_cannot_be_read_whole_is_reported(tmp_path, monkeypatch):
+    import bz2
+
+    import aegis.picklescan as picklescan
+
+    monkeypatch.setattr(picklescan, "MAX_DECOMPRESSED_BYTES", 4 << 20)
+    path = tmp_path / "model.pkl"
+    path.write_bytes(bz2.compress(b"0" * (64 << 20)))  # 64 MiB in under 100 bytes
+    assert path.stat().st_size < 1024
+    assert ("decompression_limit", "SUSPICIOUS") in [(f.code, f.severity) for f in scan_pickle_file(path).findings]
+    path.write_bytes(b"\x04\x22\x4d\x18" + b"\x00" * 32)  # lz4 frame
+    assert [f.code for f in scan_pickle_file(path).findings] == ["compression_unavailable"]
+
+
 @pytest.mark.claim("C03")
 def test_t12_malformed_pickle_is_reported_not_skipped(tmp_path):
     clean = pickle.dumps({"w": [1.0] * 100})

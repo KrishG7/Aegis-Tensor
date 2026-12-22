@@ -26,7 +26,10 @@ SAMPLED_LABEL = "NO KNOWN FINDINGS IN SAMPLE"
 PARTIAL_LABEL = "NO KNOWN FINDINGS IN THE BYTES READ"
 PARTIAL_LABELS = (SAMPLED_LABEL, PARTIAL_LABEL)
 DISARMABLE = {"safetensors", "gguf"}
-PICKLE_FORMATS = {"pickle", "pytorch-legacy", "zip", "tar", "7z", "npy"}
+# Compressed pickles are named by their compression (aegis.picklescan.COMPRESSED_FORMATS).
+PICKLE_FORMATS = {"pickle", "pytorch-legacy", "zip", "tar", "7z", "npy"} | {
+    "gzip", "zlib", "bz2", "xz", "lzma", "joblib-zfile", "lz4"
+}  # fmt: skip
 
 # How to disclose a confirmed finding, by rule.
 PLATFORM, OWNER, NONE = "platform", "owner", "none"
