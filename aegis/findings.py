@@ -351,6 +351,15 @@ RULES: dict[str, dict[str, Any]] = {
         "treatment": "refuse",
         **_CONTAINER,
     },
+    "AEGIS-P018": {
+        "code": "nested_pickle",
+        "name": "pickle-nested-pickle-data",
+        "severity": "medium",
+        "confidence": 0.7,
+        "title": "Pickle holds another pickle as data (bytes, text, base64 or hex) that code could load",
+        "treatment": "refuse",
+        **_CONTAINER,
+    },
     "AEGIS-G001": {
         "code": "gguf_template",
         "name": "chat-template-injection",
