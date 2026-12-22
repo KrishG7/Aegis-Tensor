@@ -189,3 +189,14 @@ and is no longer cited. BadNets is Gu, Dolan-Gavitt and Garg, arXiv:1708.06733 (
 
 Coverage here is mapped to the public threat categories in MITRE ATLAS and the OWASP LLM
 Top 10. Those frameworks list the full threat landscape, including out-of-scope items.
+
+Every finding carries these references (`aegis/findings.py`). ATLAS IDs come from the pinned
+release in `aegis/atlas.py`, currently atlas-data v2026.11, and OWASP LLM entries are given in
+both the 2025 and the 2026 numbering:
+
+| Findings | MITRE ATLAS | OWASP |
+|---|---|---|
+| Payload in tensor values or the header (AEGIS-T, H001 to H003) | AML.T0148 Embed Malicious Code in AI Artifacts; AML.T0010.003 Model Repository | ML06:2023; LLM03:2025, LLM04:2026 Supply Chain |
+| File that runs code when loaded (AEGIS-P, G, K, X, F, E) | AML.T0011.000 Unsafe AI Artifacts; AML.T0010.003 | ML06:2023; LLM03:2025, LLM04:2026 |
+| Repository checks before download (AEGIS-H004 to H008) | AML.T0010.003 | ML06:2023; LLM03:2025, LLM04:2026 |
+| Trojaned model found by fuzzing (AEGIS-B001) | AML.T0147 Poison AI Model; AML.T0115.001 Publish Poisoned AI Artifacts: Models | ML10:2023; LLM04:2025, LLM05:2026 Data and Model Poisoning |
