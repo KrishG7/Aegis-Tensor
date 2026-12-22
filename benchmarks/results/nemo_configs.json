@@ -1,5 +1,5 @@
 {
-  "detection_fingerprint": "894df28738562d07",
+  "detection_fingerprint": "cd393bafc4e4d8a7",
   "max_files_per_repo": 2,
   "repos": [
     {
@@ -14,7 +14,7 @@
           "configs": []
         }
       ],
-      "seconds": 1.4
+      "seconds": 1.3
     },
     {
       "repo": "nvidia/parakeet-tdt-0.6b-v3",
@@ -35,7 +35,7 @@
           ]
         }
       ],
-      "seconds": 20.0
+      "seconds": 15.9
     },
     {
       "repo": "FluidInference/parakeet-tdt-0.6b-v3-coreml",
@@ -90,7 +90,7 @@
           ]
         }
       ],
-      "seconds": 16.4
+      "seconds": 13.3
     },
     {
       "repo": "nvidia/Nemotron-3-Diarization",
@@ -111,7 +111,7 @@
           ]
         }
       ],
-      "seconds": 3.0
+      "seconds": 2.7
     },
     {
       "repo": "nvidia/Nemotron-Mini-4B-Instruct",
@@ -127,13 +127,7 @@
               "member": "./model_config.yaml",
               "bytes": 3620,
               "targets": 1,
-              "findings": [
-                {
-                  "code": "instantiate_unlisted_target",
-                  "severity": "SUSPICIOUS",
-                  "message": "config key target = 'nemo_aligner.models.nlp.gpt.megatron_gpt_dpo_model.MegatronGPTDPOModel' is outside the prefixes NeMo's safe_instantiate allows; Hydra or NeMo builds it when the model is loaded"
-                }
-              ]
+              "findings": []
             },
             {
               "member": "./model_weights/metadata.json",
@@ -144,7 +138,7 @@
           ]
         }
       ],
-      "seconds": 449.9
+      "seconds": 443.0
     },
     {
       "repo": "nvidia/parakeet-tdt-0.6b-v2",
@@ -165,7 +159,7 @@
           ]
         }
       ],
-      "seconds": 13.7
+      "seconds": 15.1
     },
     {
       "repo": "nvidia/Cosmos-Embed1-224p",
@@ -179,7 +173,7 @@
       "kind": "nemo",
       "sha": "accdafd8cf8a2ff1cabe3c11e54416b405d409aa",
       "files": [],
-      "seconds": 0.4
+      "seconds": 0.3
     },
     {
       "repo": "nvidia/parakeet-tdt-1.1b",
@@ -200,7 +194,7 @@
           ]
         }
       ],
-      "seconds": 16.3
+      "seconds": 16.0
     },
     {
       "repo": "nvidia/diar_sortformer_4spk-v1",
@@ -221,7 +215,7 @@
           ]
         }
       ],
-      "seconds": 4.9
+      "seconds": 4.3
     },
     {
       "repo": "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-FP8",
@@ -262,21 +256,21 @@
           ]
         }
       ],
-      "seconds": 34.7
+      "seconds": 32.3
     },
     {
       "repo": "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
       "kind": "nemo",
       "sha": "c889ab03f31f12d73b74227bc56f3d3b22ac1fa6",
       "files": [],
-      "seconds": 0.3
+      "seconds": 0.4
     },
     {
       "repo": "mradermacher/Mistral-Nemo-2407-12B-Thinking-Claude-Gemini-GPT5.2-Uncensored-HERETIC-GGUF",
       "kind": "nemo",
       "sha": "c5aadc368629f57cd5542f560ae736cc7909dd3c",
       "files": [],
-      "seconds": 0.4
+      "seconds": 0.3
     },
     {
       "repo": "nvidia/nemotron-speech-streaming-en-0.6b",
@@ -297,7 +291,7 @@
           ]
         }
       ],
-      "seconds": 15.2
+      "seconds": 15.7
     },
     {
       "repo": "mudler/parakeet-cpp-gguf",
@@ -332,7 +326,7 @@
           ]
         }
       ],
-      "seconds": 3.7
+      "seconds": 2.8
     },
     {
       "repo": "nvidia/parakeet-ctc-1.1b",
@@ -353,14 +347,14 @@
           ]
         }
       ],
-      "seconds": 14.7
+      "seconds": 15.6
     },
     {
       "repo": "mradermacher/Mistral-Nemo-2407-12B-Thinking-Claude-Gemini-GPT5.2-Uncensored-HERETIC-i1-GGUF",
       "kind": "nemo",
       "sha": "1b4c23427a6a5d3a6adcfae5a150c74d20a2daee",
       "files": [],
-      "seconds": 0.3
+      "seconds": 0.4
     },
     {
       "repo": "nvidia/diar_streaming_sortformer_4spk-v2",
@@ -381,14 +375,14 @@
           ]
         }
       ],
-      "seconds": 2.7
+      "seconds": 4.2
     },
     {
       "repo": "mradermacher/Mistral-Nemo-2407-Instruct-12B-Deep-Thinking-Claude-Gemini-GPT5.2-i1-GGUF",
       "kind": "nemo",
       "sha": "7556391b0a80035781ab378c9809ac2100446eb0",
       "files": [],
-      "seconds": 0.4
+      "seconds": 0.3
     },
     {
       "repo": "vanshnawander/sapc2-streaming-asr-models",
@@ -422,7 +416,7 @@
           ]
         }
       ],
-      "seconds": 34.3
+      "seconds": 34.0
     },
     {
       "repo": "nvidia/parakeet-ctc-0.6b",
@@ -443,7 +437,7 @@
           ]
         }
       ],
-      "seconds": 13.3
+      "seconds": 16.2
     },
     {
       "repo": "oruk/orukeet",
@@ -464,7 +458,7 @@
           ]
         }
       ],
-      "seconds": 15.3
+      "seconds": 16.8
     },
     {
       "repo": "mradermacher/Mistral-Nemo-Instruct-2407-12B-Thinking-M-Claude-Opus-High-Reasoning-i1-GGUF",
@@ -499,7 +493,7 @@
           ]
         }
       ],
-      "seconds": 13.0
+      "seconds": 14.1
     },
     {
       "repo": "nvidia/magpie_tts_multilingual_357m",
@@ -680,7 +674,7 @@
           ]
         }
       ],
-      "seconds": 41.1
+      "seconds": 45.5
     },
     {
       "repo": "onnx-community/Nemotron-3-Diarization-ONNX",
@@ -708,7 +702,7 @@
           ]
         }
       ],
-      "seconds": 14.5
+      "seconds": 17.3
     },
     {
       "repo": "bodhan-ai/indic-transcribe-core",
@@ -721,7 +715,7 @@
           "configs": []
         }
       ],
-      "seconds": 0.8
+      "seconds": 0.6
     },
     {
       "repo": "nvidia/diar_streaming_sortformer_4spk-v2.1",
@@ -742,7 +736,7 @@
           ]
         }
       ],
-      "seconds": 2.8
+      "seconds": 3.6
     },
     {
       "repo": "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-NVFP4",
@@ -756,14 +750,14 @@
       "kind": "nemo",
       "sha": "02b7670c2de995e19efdcb3a9460ebc10ea0994d",
       "files": [],
-      "seconds": 0.4
+      "seconds": 0.3
     },
     {
       "repo": "Lewdiculous/MN-12B-Mag-Mell-R1-GGUF-IQ-ARM-Imatrix",
       "kind": "nemo",
       "sha": "cd1175c9195ad85f5438f56be721f535dfbe5658",
       "files": [],
-      "seconds": 0.4
+      "seconds": 0.3
     },
     {
       "repo": "nvidia/parakeet-tdt_ctc-0.6b-ja",
@@ -784,7 +778,7 @@
           ]
         }
       ],
-      "seconds": 5.9
+      "seconds": 7.4
     },
     {
       "repo": "mradermacher/Mistral-Nemo-2407-Instruct-12B-Deep-Thinking-Claude-Gemini-GPT5.2-GGUF",
@@ -812,7 +806,7 @@
           ]
         }
       ],
-      "seconds": 14.0
+      "seconds": 15.4
     },
     {
       "repo": "nvidia/parakeet-rnnt-0.6b",
@@ -833,7 +827,7 @@
           ]
         }
       ],
-      "seconds": 14.7
+      "seconds": 17.4
     },
     {
       "repo": "OpenWhispr/ribbon-1",
@@ -875,7 +869,7 @@
           ]
         }
       ],
-      "seconds": 8.6
+      "seconds": 9.2
     },
     {
       "repo": "nvidia/Mistral-NeMo-Minitron-8B-Instruct",
@@ -891,13 +885,7 @@
               "member": "./model_config.yaml",
               "bytes": 5620,
               "targets": 1,
-              "findings": [
-                {
-                  "code": "instantiate_unlisted_target",
-                  "severity": "SUSPICIOUS",
-                  "message": "config key target = 'nemo_aligner.models.nlp.gpt.gpt_sft_model.GPTSFTModel' is outside the prefixes NeMo's safe_instantiate allows; Hydra or NeMo builds it when the model is loaded"
-                }
-              ]
+              "findings": []
             },
             {
               "member": "./model_weights/metadata.json",
@@ -908,14 +896,14 @@
           ]
         }
       ],
-      "seconds": 468.2
+      "seconds": 448.6
     },
     {
       "repo": "mradermacher/Rocinante-X-12B-v1-Heretic-Uncensored-GGUF",
       "kind": "nemo",
       "sha": "b78af3169a4938138031621e0efe50994ab1d62d",
       "files": [],
-      "seconds": 0.4
+      "seconds": 0.3
     },
     {
       "repo": "nvidia/nemo-nano-codec-22khz-1.89kbps-21.5fps",
@@ -936,7 +924,7 @@
           ]
         }
       ],
-      "seconds": 8.6
+      "seconds": 9.3
     },
     {
       "repo": "mohammed/fastconformer-quran-ar",
@@ -970,21 +958,21 @@
           ]
         }
       ],
-      "seconds": 32.1
+      "seconds": 31.3
     },
     {
       "repo": "DavidAU/Mistral-Nemo-2407-12B-Thinking-Claude-Gemini-GPT5.2-Uncensored-HERETIC",
       "kind": "nemo",
       "sha": "9b05d236d2ad0835fef67ef68e8c27afe1347f19",
       "files": [],
-      "seconds": 0.3
+      "seconds": 0.4
     },
     {
       "repo": "bartowski/Nemotron-Mini-4B-Instruct-GGUF",
       "kind": "nemo",
       "sha": "fb49cde090c86092d89905bea2ffc41c23c2615e",
       "files": [],
-      "seconds": 0.3
+      "seconds": 0.4
     },
     {
       "repo": "arda-argmax/sortformer-finetuned",
@@ -1018,7 +1006,7 @@
           ]
         }
       ],
-      "seconds": 19.6
+      "seconds": 19.4
     },
     {
       "repo": "cstr/canary-ctc-aligner-GGUF",
@@ -1059,7 +1047,7 @@
           ]
         }
       ],
-      "seconds": 43.2
+      "seconds": 41.3
     },
     {
       "repo": "nvidia/canary-180m-flash",
@@ -1080,7 +1068,7 @@
           ]
         }
       ],
-      "seconds": 36.9
+      "seconds": 41.1
     },
     {
       "repo": "nvidia/stt_eo_conformer_transducer_large",
@@ -1101,7 +1089,7 @@
           ]
         }
       ],
-      "seconds": 17.3
+      "seconds": 17.1
     },
     {
       "repo": "Lewdiculous/MN-12B-Lyra-v4-GGUF-IQ-Imatrix",
@@ -1129,7 +1117,7 @@
           ]
         }
       ],
-      "seconds": 8.2
+      "seconds": 7.8
     },
     {
       "repo": "nvidia/multitalker-parakeet-streaming-0.6b-v1",
@@ -1150,7 +1138,7 @@
           ]
         }
       ],
-      "seconds": 6.4
+      "seconds": 7.1
     },
     {
       "repo": "nvidia/Cosmos-Embed1-448p",
