@@ -1,0 +1,1081 @@
+{
+  "releases_since": "2022-01-01",
+  "packages": {
+    "nemo_toolkit": [
+      {
+        "version": "1.6.2",
+        "wheel": "nemo_toolkit-1.6.2-py3-none-any.whl",
+        "size": 2920313,
+        "sha256": "6ae0cb7d26a1ba31d87ec670326256df6d6a3dd23a03d40e011daf3f4243779b",
+        "modules": 851,
+        "bytes_read": 111532
+      },
+      {
+        "version": "1.7.2",
+        "wheel": "nemo_toolkit-1.7.2-py3-none-any.whl",
+        "size": 3016173,
+        "sha256": "a719c0ad62cc3ed2d52e14d3b0b37c509cf04069919a632cca96f2ee48b90015",
+        "modules": 873,
+        "bytes_read": 114350
+      },
+      {
+        "version": "1.8.2",
+        "wheel": "nemo_toolkit-1.8.2-py3-none-any.whl",
+        "size": 3216423,
+        "sha256": "afa7b107b860aca1090b2151290140e6f903f11d2ec568137564f3564f9d54be",
+        "modules": 954,
+        "bytes_read": 127596
+      },
+      {
+        "version": "1.9.0",
+        "wheel": "nemo_toolkit-1.9.0-py3-none-any.whl",
+        "size": 3279294,
+        "sha256": "c39303ee07c52f691701c595041e06a24559f1436f3eb19243f1e1430f2c677c",
+        "modules": 977,
+        "bytes_read": 131527
+      },
+      {
+        "version": "1.10.0",
+        "wheel": "nemo_toolkit-1.10.0-py3-none-any.whl",
+        "size": 3328820,
+        "sha256": "e151c54a49dacfe012c48c57ea2014e3cd889d30c2db8fa035aeb4604a313db7",
+        "modules": 989,
+        "bytes_read": 133074
+      },
+      {
+        "version": "1.11.0",
+        "wheel": "nemo_toolkit-1.11.0-py3-none-any.whl",
+        "size": 3608138,
+        "sha256": "6488736a0e032001c67274a7c30b9278df228569317c296f258cf429e4f108f0",
+        "modules": 1098,
+        "bytes_read": 147760
+      },
+      {
+        "version": "1.12.0",
+        "wheel": "nemo_toolkit-1.12.0-py3-none-any.whl",
+        "size": 3757083,
+        "sha256": "a0f0f84bb4656be9ea2b7a8ac928e3d3ac473f3fde64b8f1aa7abfba7b41ef7c",
+        "modules": 1150,
+        "bytes_read": 156330
+      },
+      {
+        "version": "1.13.0",
+        "wheel": "nemo_toolkit-1.13.0-py3-none-any.whl",
+        "size": 3865346,
+        "sha256": "dc0f542a7a46ba4cdcb88d764b7e093145eac537c871800d325680b6ef3111a0",
+        "modules": 1175,
+        "bytes_read": 158864
+      },
+      {
+        "version": "1.14.0",
+        "wheel": "nemo_toolkit-1.14.0-py3-none-any.whl",
+        "size": 3945939,
+        "sha256": "cee6017ca6bef7491068cfa78e40357960b72a76768743ae676aafaf3f05a6e0",
+        "modules": 1187,
+        "bytes_read": 159979
+      },
+      {
+        "version": "1.15.0",
+        "wheel": "nemo_toolkit-1.15.0-py3-none-any.whl",
+        "size": 4032976,
+        "sha256": "5f157842543c7d7156499f4ee213581d11caebc4ae91753fb78b8bb0e328440b",
+        "modules": 1200,
+        "bytes_read": 161264
+      },
+      {
+        "version": "1.16.0",
+        "wheel": "nemo_toolkit-1.16.0-py3-none-any.whl",
+        "size": 4152172,
+        "sha256": "50688d0a4f012d42fe4200293b64d0519c8acffc73a1e6d16732f8f2be9a6114",
+        "modules": 1224,
+        "bytes_read": 163604
+      },
+      {
+        "version": "1.17.0",
+        "wheel": "nemo_toolkit-1.17.0-py3-none-any.whl",
+        "size": 2253956,
+        "sha256": "34bf8b9fb1dd415ee087e6adae4c92e373800bb018b0cde882dcf7a9b766b062",
+        "modules": 680,
+        "bytes_read": 68586
+      },
+      {
+        "version": "1.18.1",
+        "wheel": "nemo_toolkit-1.18.1-py3-none-any.whl",
+        "size": 2327227,
+        "sha256": "71fc9b99687abf6a21fd05c3c142d7df490f9dc5fcc23065b3c6a3ab6bae3ba9",
+        "modules": 703,
+        "bytes_read": 70797
+      },
+      {
+        "version": "1.19.1",
+        "wheel": "nemo_toolkit-1.19.1-py3-none-any.whl",
+        "size": 2377566,
+        "sha256": "251b6c719430e32892cced66e4decad8a84e514dbb120cbbe77fa86344ac8b71",
+        "modules": 711,
+        "bytes_read": 71628
+      },
+      {
+        "version": "1.20.0",
+        "wheel": "nemo_toolkit-1.20.0-py3-none-any.whl",
+        "size": 2465014,
+        "sha256": "29319585ba933cb8dd90eb8d160a805f293ee883d0bf8e936495050a6734e1a6",
+        "modules": 725,
+        "bytes_read": 73260
+      },
+      {
+        "version": "1.21.0",
+        "wheel": "nemo_toolkit-1.21.0-py3-none-any.whl",
+        "size": 2542239,
+        "sha256": "a351bec26a6b7440b637ffdbfcec430c7ce13ab7213deec4a4767692a9a91619",
+        "modules": 738,
+        "bytes_read": 74630
+      },
+      {
+        "version": "1.22.0",
+        "wheel": "nemo_toolkit-1.22.0-py3-none-any.whl",
+        "size": 2682871,
+        "sha256": "d187b1dc3a3fb16613b6537f135ba0672f6d491c224b5c082e8c04c7ecc69c5a",
+        "modules": 779,
+        "bytes_read": 78941
+      },
+      {
+        "version": "1.23.0",
+        "wheel": "nemo_toolkit-1.23.0-py3-none-any.whl",
+        "size": 3157314,
+        "sha256": "5182ab96d302289016ebd798f2032b8a1342f3b7f36ab94922dec48ac1f3f5c9",
+        "modules": 967,
+        "bytes_read": 99557
+      },
+      {
+        "version": "2.0.0",
+        "wheel": "nemo_toolkit-2.0.0-py3-none-any.whl",
+        "size": 4308525,
+        "sha256": "9af25cb1002d75960d410a3e533d9c9d7dbae6e9a67ef48954a816eaaec3651d",
+        "modules": 1337,
+        "bytes_read": 134312
+      },
+      {
+        "version": "2.1.0",
+        "wheel": "nemo_toolkit-2.1.0-py3-none-any.whl",
+        "size": 5094598,
+        "sha256": "3f16ca1801e362d849b3e9f15f4478c43aa19607c3fbaddc69018d4a1f514c57",
+        "modules": 1528,
+        "bytes_read": 152503
+      },
+      {
+        "version": "2.2.1",
+        "wheel": "nemo_toolkit-2.2.1-py3-none-any.whl",
+        "size": 5415643,
+        "sha256": "c3938bcafa02a53a3c6384d69a828db531830688a5a46e2c286e5ffca669706e",
+        "modules": 1626,
+        "bytes_read": 161623
+      },
+      {
+        "version": "2.3.3",
+        "wheel": "nemo_toolkit-2.3.3-py3-none-any.whl",
+        "size": 5958122,
+        "sha256": "d384cc219cfdf1c80671bba8686f8deb36193037151970971491f34bcf2dd250",
+        "modules": 1789,
+        "bytes_read": 176869
+      },
+      {
+        "version": "2.4.1",
+        "wheel": "nemo_toolkit-2.4.1-py3-none-any.whl",
+        "size": 7207196,
+        "sha256": "a13fb853a40cbdd8dca7a4ca8c34536d2fb59246b5f5fdbea3be96710c451faa",
+        "modules": 2371,
+        "bytes_read": 231576
+      },
+      {
+        "version": "2.5.3",
+        "wheel": "nemo_toolkit-2.5.3-py3-none-any.whl",
+        "size": 5924546,
+        "sha256": "17fb705e002cb38c753c0d0804d66b8cec4d0d86f878ba8a41049bcd9c7ae7d6",
+        "modules": 1987,
+        "bytes_read": 186764
+      },
+      {
+        "version": "2.6.2",
+        "wheel": "nemo_toolkit-2.6.2-py3-none-any.whl",
+        "size": 5648066,
+        "sha256": "6a8f429db5d671c84e21aa028cd9fd1613304ac9ba261db79b5f45bc5faf2957",
+        "modules": 1825,
+        "bytes_read": 170987
+      },
+      {
+        "version": "2.7.3",
+        "wheel": "nemo_toolkit-2.7.3-py3-none-any.whl",
+        "size": 6025905,
+        "sha256": "8cbeb10263d71262c47cd4797c4cdb2603d2d2f4b7f03c77c8062e268fb80ecb",
+        "modules": 1943,
+        "bytes_read": 183432
+      },
+      {
+        "version": "3.0.0",
+        "wheel": "nemo_toolkit-3.0.0-py3-none-any.whl",
+        "size": 2829794,
+        "sha256": "f1d8238e35909464cf426e5792af3113a7060de419f194b83bedd81cbe909394",
+        "modules": 726,
+        "bytes_read": 69334
+      },
+      {
+        "version": "3.1.0",
+        "wheel": "nemo_toolkit-3.1.0-py3-none-any.whl",
+        "size": 4969948,
+        "sha256": "c8c03558da450d5dd015b2d666cc68a7123139c91ce75eff7b1d7baeee6b290c",
+        "modules": 1293,
+        "bytes_read": 126231
+      }
+    ],
+    "torch": [
+      {
+        "version": "1.10.2",
+        "wheel": "torch-1.10.2-cp38-none-macosx_11_0_arm64.whl",
+        "size": 44608897,
+        "sha256": "3592d3dd62b32760c82624e7586222747fe2281240e8653970b35f1d6d4a434c",
+        "modules": 1433,
+        "bytes_read": 299442
+      },
+      {
+        "version": "1.11.0",
+        "wheel": "torch-1.11.0-cp310-none-macosx_11_0_arm64.whl",
+        "size": 43134611,
+        "sha256": "b5a38682769b544c875ecc34bcb81fbad5c922139b61319aacffcfd8a32f528c",
+        "modules": 1531,
+        "bytes_read": 835520
+      },
+      {
+        "version": "1.12.1",
+        "wheel": "torch-1.12.1-cp37-none-macosx_11_0_arm64.whl",
+        "size": 49046930,
+        "sha256": "42f639501928caabb9d1d55ddd17f07cd694de146686c24489ab8c615c2871f2",
+        "modules": 1615,
+        "bytes_read": 915363
+      },
+      {
+        "version": "1.13.1",
+        "wheel": "torch-1.13.1-cp37-none-macosx_11_0_arm64.whl",
+        "size": 53126989,
+        "sha256": "f402ca80b66e9fbd661ed4287d7553f7f3899d9ab54bf5c67faada1555abde28",
+        "modules": 1214,
+        "bytes_read": 919846
+      },
+      {
+        "version": "2.0.1",
+        "wheel": "torch-2.0.1-cp38-none-macosx_11_0_arm64.whl",
+        "size": 55829310,
+        "sha256": "1bcffc16b89e296826b33b98db5166f990e3b72654a2b90673e817b16c50e32b",
+        "modules": 1437,
+        "bytes_read": 941915
+      },
+      {
+        "version": "2.1.2",
+        "wheel": "torch-2.1.2-cp38-none-macosx_11_0_arm64.whl",
+        "size": 59567250,
+        "sha256": "05b18594f60a911a0c4f023f38a8bda77131fba5fd741bda626e97dcf5a3dd0a",
+        "modules": 1656,
+        "bytes_read": 988064
+      },
+      {
+        "version": "2.2.2",
+        "wheel": "torch-2.2.2-cp312-none-macosx_11_0_arm64.whl",
+        "size": 59678388,
+        "sha256": "bf9558da7d2bf7463390b3b2a61a6a3dbb0b45b161ee1dd5ec640bf579d479fc",
+        "modules": 1758,
+        "bytes_read": 1298982
+      },
+      {
+        "version": "2.3.1",
+        "wheel": "torch-2.3.1-cp312-none-macosx_11_0_arm64.whl",
+        "size": 60978559,
+        "sha256": "3c333dc2ebc189561514eda06e81df22bf8fb64e2384746b2cb9f04f96d1d4c8",
+        "modules": 1831,
+        "bytes_read": 1024300
+      },
+      {
+        "version": "2.4.1",
+        "wheel": "torch-2.4.1-cp312-none-macosx_11_0_arm64.whl",
+        "size": 62123443,
+        "sha256": "72b484d5b6cec1a735bf3fa5a1c4883d01748698c5e9cfdbeb4ffab7c7987e0d",
+        "modules": 1891,
+        "bytes_read": 1036352
+      },
+      {
+        "version": "2.5.1",
+        "wheel": "torch-2.5.1-cp312-none-macosx_11_0_arm64.whl",
+        "size": 63858109,
+        "sha256": "8c712df61101964eb11910a846514011f0b6f5920c55dbf567bff8a34163d5b1",
+        "modules": 1970,
+        "bytes_read": 1049862
+      },
+      {
+        "version": "2.6.0",
+        "wheel": "torch-2.6.0-cp310-none-macosx_11_0_arm64.whl",
+        "size": 66520221,
+        "sha256": "09e06f9949e1a0518c5b09fe95295bc9661f219d9ecb6f9893e5123e10696628",
+        "modules": 2027,
+        "bytes_read": 1062138
+      },
+      {
+        "version": "2.7.1",
+        "wheel": "torch-2.7.1-cp39-none-macosx_11_0_arm64.whl",
+        "size": 68630146,
+        "sha256": "a737b5edd1c44a5c1ece2e9f3d00df9d1b3fb9541138bee56d83d38293fb6c9d",
+        "modules": 2067,
+        "bytes_read": 1108607
+      },
+      {
+        "version": "2.8.0",
+        "wheel": "torch-2.8.0-cp39-none-macosx_11_0_arm64.whl",
+        "size": 73610795,
+        "sha256": "e9f071f5b52a9f6970dc8a919694b27a91ae9dc08898b2b988abbef5eddfd1ae",
+        "modules": 2036,
+        "bytes_read": 1177844
+      },
+      {
+        "version": "2.9.1",
+        "wheel": "torch-2.9.1-cp314-cp314-macosx_11_0_arm64.whl",
+        "size": 74433245,
+        "sha256": "1edee27a7c9897f4e0b7c14cfc2f3008c571921134522d5b9b5ec4ebbc69041a",
+        "modules": 2098,
+        "bytes_read": 1205189
+      },
+      {
+        "version": "2.10.0",
+        "wheel": "torch-2.10.0-cp310-none-macosx_11_0_arm64.whl",
+        "size": 79411450,
+        "sha256": "35e407430795c8d3edb07a1d711c41cc1f9eaddc8b2f1cc0a165a6767a8fb73d",
+        "modules": 2199,
+        "bytes_read": 1232778
+      },
+      {
+        "version": "2.11.0",
+        "wheel": "torch-2.11.0-cp310-cp310-macosx_11_0_arm64.whl",
+        "size": 80526521,
+        "sha256": "2c0d7fcfbc0c4e8bb5ebc3907cbc0c6a0da1b8f82b1fc6e14e914fa0b9baf74e",
+        "modules": 2227,
+        "bytes_read": 1239709
+      },
+      {
+        "version": "2.12.1",
+        "wheel": "torch-2.12.1-cp310-cp310-macosx_14_0_arm64.whl",
+        "size": 87967927,
+        "sha256": "ec56e82be6a8b0c036771a77f7d32ad3c299770571af9815b3dafe61434389d5",
+        "modules": 2273,
+        "bytes_read": 1199515
+      },
+      {
+        "version": "2.13.0",
+        "wheel": "torch-2.13.0-cp310-cp310-macosx_14_0_arm64.whl",
+        "size": 111178962,
+        "sha256": "94f0de129916f77b8dc2c7a8eff644cfeddfe59e39c9f55e9f6e17543410281d",
+        "modules": 2371,
+        "bytes_read": 1219080
+      },
+      {
+        "version": "2.14.1",
+        "wheel": "torch-2.14.1-cp310-cp310-win_amd64.whl",
+        "size": 124096027,
+        "sha256": "9ee7d50ec80ae5b4258cafc0ea108711988d961f21d0a68cf685650da2812e5f",
+        "modules": 2437,
+        "bytes_read": 1223555
+      },
+      {
+        "version": "2.15.0",
+        "wheel": "torch-2.15.0-cp311-cp311-win_amd64.whl",
+        "size": 126720349,
+        "sha256": "d2c5938f593a47cf6d151a16d130a3cc3f0c105df1b905a571efc00b01e38c1f",
+        "modules": 2564,
+        "bytes_read": 1231801
+      },
+      {
+        "version": "2.16.0",
+        "wheel": "torch-2.16.0-cp311-cp311-macosx_14_0_arm64.whl",
+        "size": 124981416,
+        "sha256": "2682f1f53a707df9cbe12c9e0be89c91a005cb64a5a28148cc27413b3f45ad7a",
+        "modules": 2601,
+        "bytes_read": 1268648
+      }
+    ],
+    "torchmetrics": [
+      {
+        "version": "0.7.3",
+        "wheel": "torchmetrics-0.7.3-py3-none-any.whl",
+        "size": 398217,
+        "sha256": "2eed83d09058e6141b132dd2ee5136549e5d6faff09a8fb13d3a606b6c65cb86",
+        "modules": 176,
+        "bytes_read": 15957
+      },
+      {
+        "version": "0.8.2",
+        "wheel": "torchmetrics-0.8.2-py3-none-any.whl",
+        "size": 409840,
+        "sha256": "19e4ed0305b8c02fd5765a9ff9360c9c622842c2b3491e497ddbf2aec7ce9c5a",
+        "modules": 183,
+        "bytes_read": 16511
+      },
+      {
+        "version": "0.9.3",
+        "wheel": "torchmetrics-0.9.3-py3-none-any.whl",
+        "size": 419584,
+        "sha256": "3babb9e75d223512621af69a84eabf52b621a4f768b83f86701d66d09abed80b",
+        "modules": 186,
+        "bytes_read": 16798
+      },
+      {
+        "version": "0.10.3",
+        "wheel": "torchmetrics-0.10.3-py3-none-any.whl",
+        "size": 529740,
+        "sha256": "b12cf92897545e24a825b0d168888c0f3052700c2901e2d4f7d90b252bc4a343",
+        "modules": 193,
+        "bytes_read": 17542
+      },
+      {
+        "version": "0.11.4",
+        "wheel": "torchmetrics-0.11.4-py3-none-any.whl",
+        "size": 519162,
+        "sha256": "45f892f3534e91f3ad9e2488d1b05a93b7cb76b7d037969435a41a1f24750d9a",
+        "modules": 210,
+        "bytes_read": 18936
+      },
+      {
+        "version": "1.0.3",
+        "wheel": "torchmetrics-1.0.3-py3-none-any.whl",
+        "size": 731638,
+        "sha256": "612a74ab8ebfcd4ebb38e5c370ce29a0e73af074948048f6f2233e25cf60da75",
+        "modules": 261,
+        "bytes_read": 23590
+      },
+      {
+        "version": "1.1.2",
+        "wheel": "torchmetrics-1.1.2-py3-none-any.whl",
+        "size": 764780,
+        "sha256": "19538ccf2a8556233ffc29ca288bd65a3532c49dc9b66feb8c201198b34f9504",
+        "modules": 270,
+        "bytes_read": 24339
+      },
+      {
+        "version": "1.2.1",
+        "wheel": "torchmetrics-1.2.1-py3-none-any.whl",
+        "size": 806150,
+        "sha256": "fe03a8c53d0ae5800d34ea615f56295fda281282cd83f647d2184e81c1d4efee",
+        "modules": 293,
+        "bytes_read": 26591
+      },
+      {
+        "version": "1.3.2",
+        "wheel": "torchmetrics-1.3.2-py3-none-any.whl",
+        "size": 841515,
+        "sha256": "44ca3a9f86dc050cb3f554836ef291698ea797778457195b4f685fce8e2e64a3",
+        "modules": 304,
+        "bytes_read": 27493
+      },
+      {
+        "version": "1.4.3",
+        "wheel": "torchmetrics-1.4.3-py3-none-any.whl",
+        "size": 869546,
+        "sha256": "76e67490231acef7f70cf36ab129df72fb2b0256dada7051001ab3b9f8699bf4",
+        "modules": 313,
+        "bytes_read": 28300
+      },
+      {
+        "version": "1.5.2",
+        "wheel": "torchmetrics-1.5.2-py3-none-any.whl",
+        "size": 891423,
+        "sha256": "22dfddc93a66c0e46b46da2f8f7c57be4ba256070ed1e627e5e8de27bbe5b376",
+        "modules": 322,
+        "bytes_read": 29072
+      },
+      {
+        "version": "1.6.3",
+        "wheel": "torchmetrics-1.6.3-py3-none-any.whl",
+        "size": 931705,
+        "sha256": "034640d4e1c30b7d3488551b1ce3fc1f363070811e6b97b9cb6b60a9ec15e9f4",
+        "modules": 332,
+        "bytes_read": 29958
+      },
+      {
+        "version": "1.7.4",
+        "wheel": "torchmetrics-1.7.4-py3-none-any.whl",
+        "size": 963504,
+        "sha256": "9298ad0e893b0cf2956bee95b0f7eecdc65205ab84ddb4f6762eff157c240518",
+        "modules": 341,
+        "bytes_read": 30837
+      },
+      {
+        "version": "1.8.2",
+        "wheel": "torchmetrics-1.8.2-py3-none-any.whl",
+        "size": 983161,
+        "sha256": "08382fd96b923e39e904c4d570f3d49e2cc71ccabd2a94e0f895d1f0dac86242",
+        "modules": 349,
+        "bytes_read": 31483
+      },
+      {
+        "version": "1.9.0",
+        "wheel": "torchmetrics-1.9.0-py3-none-any.whl",
+        "size": 983384,
+        "sha256": "bfdcbff3dd1d96b3374bb2496eb39f23c4b28b8a845b6a18c313688e0d2d9ca1",
+        "modules": 349,
+        "bytes_read": 31482
+      }
+    ],
+    "lightning": [
+      {
+        "version": "1.8.6",
+        "wheel": "lightning-1.8.6-py3-none-any.whl",
+        "size": 1782882,
+        "sha256": "5adc92a71504163fdfa1703bbe42989ced00823dba4dffead6cd96d9c145682c",
+        "modules": 446,
+        "bytes_read": 49565
+      },
+      {
+        "version": "1.9.5",
+        "wheel": "lightning-1.9.5-py3-none-any.whl",
+        "size": 2141561,
+        "sha256": "a438d08e42de5a602378481c45e64f737ced1b8b13039368869a210402b69f35",
+        "modules": 494,
+        "bytes_read": 60102
+      },
+      {
+        "version": "2.0.9",
+        "wheel": "lightning-2.0.9-py3-none-any.whl",
+        "size": 1919917,
+        "sha256": "5866cc500fbe816046dd1ea3bc12512ed570fdcfab413647c68b515a15def62e",
+        "modules": 447,
+        "bytes_read": 53741
+      },
+      {
+        "version": "2.1.4",
+        "wheel": "lightning-2.1.4-py3-none-any.whl",
+        "size": 2026101,
+        "sha256": "b6c72d5f4c10e510a9e5b7b0cf2fde0d545b663697eb8dbdefd056ca50d23563",
+        "modules": 474,
+        "bytes_read": 54232
+      },
+      {
+        "version": "2.2.5",
+        "wheel": "lightning-2.2.5-py3-none-any.whl",
+        "size": 1985635,
+        "sha256": "3fd4d37c5f912b000b922f36d4c06818de42b78f85178c2ad3e35b8af3e9218a",
+        "modules": 454,
+        "bytes_read": 52667
+      },
+      {
+        "version": "2.3.3",
+        "wheel": "lightning-2.3.3-py3-none-any.whl",
+        "size": 808454,
+        "sha256": "5b4950f20b5117f30aad7820709cfa56669567cf4ded93df502b3dee443a6a5d",
+        "modules": 263,
+        "bytes_read": 28687
+      },
+      {
+        "version": "2.4.0",
+        "wheel": "lightning-2.4.0-py3-none-any.whl",
+        "size": 810971,
+        "sha256": "560163af9711cf59055c448232c473150a299089efce0d2be3cc3288082d8768",
+        "modules": 263,
+        "bytes_read": 28724
+      },
+      {
+        "version": "2.5.6",
+        "wheel": "lightning-2.5.6-py3-none-any.whl",
+        "size": 827915,
+        "sha256": "25bb2053078c2efc57c082fda89dfbd975dfa76beb08def191947c2b571a8c8a",
+        "modules": 264,
+        "bytes_read": 28821
+      },
+      {
+        "version": "2.6.6",
+        "wheel": "lightning-2.6.6-py3-none-any.whl",
+        "size": 849265,
+        "sha256": "2bcbd6ee840071cd076c7dc9953d7ac1040df92f1c5fa76583aae644f037ab85",
+        "modules": 266,
+        "bytes_read": 28998
+      }
+    ],
+    "omegaconf": [
+      {
+        "version": "2.1.2",
+        "wheel": "omegaconf-2.1.2-py3-none-any.whl",
+        "size": 74700,
+        "sha256": "2ae9cbbc1105991da5301b7a0ac8b960958c311239bb2dfd4e3f5e60d2a51029",
+        "modules": 25,
+        "bytes_read": 2410
+      },
+      {
+        "version": "2.2.3",
+        "wheel": "omegaconf-2.2.3-py3-none-any.whl",
+        "size": 79285,
+        "sha256": "d6f2cbf79a992899eb76c6cb1aedfcf0fe7456a8654382edd5ee0c1b199c0657",
+        "modules": 25,
+        "bytes_read": 2410
+      },
+      {
+        "version": "2.3.1",
+        "wheel": "omegaconf-2.3.1-py3-none-any.whl",
+        "size": 79502,
+        "sha256": "3d701d14e9a8828f1edd28bb70b725908b34277cdd72cf7d6a83f94dadc6b6a0",
+        "modules": 25,
+        "bytes_read": 2419
+      },
+      {
+        "version": "2.4.0",
+        "wheel": "omegaconf-2.4.0-py3-none-any.whl",
+        "size": 254152,
+        "sha256": "f141a664c777582405e3cc6e0545ecc79429e79f844995b1a6e71c35946a025c",
+        "modules": 87,
+        "bytes_read": 7838
+      }
+    ],
+    "megatron-core": [
+      {
+        "version": "0.1.0",
+        "wheel": "megatron_core-0.1.0-py3-none-any.whl",
+        "size": 44212,
+        "sha256": "21b725eb9ba9e27cb932c8c002d61599f1f9cdb460468b90b6b4744b718c24e7",
+        "modules": 15,
+        "bytes_read": 1700
+      },
+      {
+        "version": "0.2.0",
+        "wheel": "megatron_core-0.2.0-py3-none-any.whl",
+        "size": 46014,
+        "sha256": "bf0b94ab11d8a5c3df07f6190f7c6abc9535c9c232c85756bda9e923c55ff740",
+        "modules": 15,
+        "bytes_read": 1700
+      },
+      {
+        "version": "0.3.0",
+        "wheel": "megatron_core-0.3.0-py3-none-any.whl",
+        "size": 194472,
+        "sha256": "810f02ddeba4388d09b1d358ac8dbc0d863dabbd5d3cea12c84a348d2e4d6189",
+        "modules": 102,
+        "bytes_read": 8872
+      },
+      {
+        "version": "0.4.0",
+        "wheel": "megatron_core-0.4.0-cp310-cp310-manylinux2014_x86_64.whl",
+        "size": 1169126,
+        "sha256": "4d1bdeb7d3f17d3e81a586782ca72f81bc03e1493fb97803bfaf619b87a23871",
+        "modules": 87,
+        "bytes_read": 8309
+      },
+      {
+        "version": "0.5.0",
+        "wheel": "megatron_core-0.5.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "size": 1209957,
+        "sha256": "950f35ec5b8a3eea3578b7acf6d06f89d864f9751743b59c9480f797853eb333",
+        "modules": 101,
+        "bytes_read": 11194
+      },
+      {
+        "version": "0.6.0",
+        "wheel": "megatron_core-0.6.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "size": 1350586,
+        "sha256": "b215dc98e4c29e32aa543ee6af639e8c566eceadf03116ba5104be250c870f26",
+        "modules": 151,
+        "bytes_read": 16745
+      },
+      {
+        "version": "0.7.0",
+        "wheel": "megatron_core-0.7.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "size": 1429717,
+        "sha256": "ce35fc965d67c527f585722f0ee50bd05432c7cc1d9c3b05029f1a402a843c51",
+        "modules": 155,
+        "bytes_read": 17155
+      },
+      {
+        "version": "0.8.0",
+        "wheel": "megatron_core-0.8.0-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+        "size": 1537856,
+        "sha256": "3b76fbffb61ced25b5f59ba0e9f77145e218563d0cc81d7386891edd765eb441",
+        "modules": 187,
+        "bytes_read": 20911
+      },
+      {
+        "version": "0.9.0",
+        "wheel": "megatron_core-0.9.0-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+        "size": 1588820,
+        "sha256": "c0d929cf92f0aee68b18916b0191beec917e63a7766b4834852bef664202cc76",
+        "modules": 200,
+        "bytes_read": 22330
+      },
+      {
+        "version": "0.10.0",
+        "wheel": "megatron_core-0.10.0-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+        "size": 1651756,
+        "sha256": "3dcd2d30439e5d752a5a952a5ecfc0a22da64e09f0771672ae18fb5671f5e6f8",
+        "modules": 228,
+        "bytes_read": 25698
+      },
+      {
+        "version": "0.11.0",
+        "wheel": "megatron_core-0.11.0-cp310-cp310-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 1678634,
+        "sha256": "e2ab6f72d2bfefc0e5324cd478e418694e7ca579aaf9121df6d5e15f48dd3fa7",
+        "modules": 237,
+        "bytes_read": 26703
+      },
+      {
+        "version": "0.12.3",
+        "wheel": "megatron_core-0.12.3-cp310-cp310-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 1912908,
+        "sha256": "65c03ca7e1f620a2f8708053182b6f8d4f178dc2a4d13e3ba0e99ccd9fc7bec6",
+        "modules": 271,
+        "bytes_read": 30845
+      },
+      {
+        "version": "0.13.1",
+        "wheel": "megatron_core-0.13.1-cp310-cp310-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 2004881,
+        "sha256": "def455a1942ca91be874b6e357d19ee43ea381f59a8d30c59984293be90eb536",
+        "modules": 291,
+        "bytes_read": 32698
+      },
+      {
+        "version": "0.14.0",
+        "wheel": "megatron_core-0.14.0-cp310-cp310-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 2114559,
+        "sha256": "51dd5e0fb3ea801ec73b4634d23aaf95a1c928cfcfe52b06429f5582849bcdb7",
+        "modules": 308,
+        "bytes_read": 34502
+      },
+      {
+        "version": "0.15.3",
+        "wheel": "megatron_core-0.15.3-cp310-cp310-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 2207163,
+        "sha256": "8caaf8dd8d9fa29322e25d6a1e7d88d460482bb86480c1b4abf5334997ac40e5",
+        "modules": 344,
+        "bytes_read": 38529
+      },
+      {
+        "version": "0.16.1",
+        "wheel": "megatron_core-0.16.1-cp310-cp310-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 2544347,
+        "sha256": "b17840ea891a8b109134772f90dac080316ddf787d26ce9d4cacdeb466ccd5ce",
+        "modules": 366,
+        "bytes_read": 42265
+      },
+      {
+        "version": "0.17.1",
+        "wheel": "megatron_core-0.17.1-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 1723984,
+        "sha256": "63d1b0b5a44a349275ff35ef5133a8662ec7d8a6618f121dbe61c86d5045b7db",
+        "modules": 431,
+        "bytes_read": 48799
+      },
+      {
+        "version": "0.18.2",
+        "wheel": "megatron_core-0.18.2-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 1957980,
+        "sha256": "f078adc496a9134bb307fef99e8e2f3f2894aec3364f7fda34980ce7c1511397",
+        "modules": 476,
+        "bytes_read": 53393
+      },
+      {
+        "version": "0.19.2",
+        "wheel": "megatron_core-0.19.2-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 2360913,
+        "sha256": "dd5f0eae3a141889901a0e58b54e520511a8c1faee2f7c12468b83271bc68ce1",
+        "modules": 542,
+        "bytes_read": 61075
+      },
+      {
+        "version": "0.20.1",
+        "wheel": "megatron_core-0.20.1-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 3337100,
+        "sha256": "d1d0f437e26282a5f66cf731fbd3099c8279807e40c7f60b6b2fcb391cc5a86f",
+        "modules": 687,
+        "bytes_read": 78189
+      },
+      {
+        "version": "0.21.0",
+        "wheel": "megatron_core-0.21.0-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 3995829,
+        "sha256": "43794425a8caed3021a88bfe220a91b7ecf8fdadc6cbde50fd4a5cf9aedf9e65",
+        "modules": 796,
+        "bytes_read": 102835
+      }
+    ],
+    "uni2ts": [
+      {
+        "version": "1.1.1",
+        "wheel": "uni2ts-1.1.1-py3-none-any.whl",
+        "size": 147151,
+        "sha256": "4530b3b74ab2362885411928a52b117fd9347dde922b67d9847389d25cc5af21",
+        "modules": 88,
+        "bytes_read": 8915
+      },
+      {
+        "version": "1.2.0",
+        "wheel": "uni2ts-1.2.0-py3-none-any.whl",
+        "size": 157022,
+        "sha256": "058a37ac3c12b95cb0d4fe006b6f1015aa0fe6d1e3cbf169515b75d746f925ee",
+        "modules": 91,
+        "bytes_read": 9156
+      },
+      {
+        "version": "2.0.0",
+        "wheel": "uni2ts-2.0.0-py3-none-any.whl",
+        "size": 170631,
+        "sha256": "7bb185392885e3f0cb53773a5fb0b922d99bf56e93790332d23abb3a4fa01612",
+        "modules": 95,
+        "bytes_read": 9464
+      }
+    ],
+    "nemo_aligner": [
+      {
+        "version": "0.1.0",
+        "wheel": "nemo_aligner-0.1.0-py3-none-any.whl",
+        "size": 89409,
+        "sha256": "719bf53bea44372485b6fff069948e4da2c4274e51ba2613789019a865ecfa85",
+        "modules": 37,
+        "bytes_read": 3590
+      },
+      {
+        "version": "0.2.0",
+        "wheel": "nemo_aligner-0.2.0-py3-none-any.whl",
+        "size": 97098,
+        "sha256": "3bc2723bc9d1dc31ab2625088c9d889ffa132c57423996ac6109088b2d518293",
+        "modules": 40,
+        "bytes_read": 3823
+      },
+      {
+        "version": "0.3.1",
+        "wheel": "nemo_aligner-0.3.1-py3-none-any.whl",
+        "size": 110897,
+        "sha256": "101666f900ccb6165125b0757b492759817a5267229f76e3768e3cb8346e56e3",
+        "modules": 41,
+        "bytes_read": 3921
+      },
+      {
+        "version": "0.4.0",
+        "wheel": "nemo_aligner-0.4.0-py3-none-any.whl",
+        "size": 126710,
+        "sha256": "818d68b703fb443da79590ca068c41b48fec8fa2b231309888f8ed4f2d4c7915",
+        "modules": 45,
+        "bytes_read": 4255
+      },
+      {
+        "version": "0.5.0",
+        "wheel": "nemo_aligner-0.5.0-py3-none-any.whl",
+        "size": 145158,
+        "sha256": "56f514f963e40dd0ab69c0bf535aa2cce1d040680a44e575af68b0b5f2bfd4d2",
+        "modules": 49,
+        "bytes_read": 4603
+      },
+      {
+        "version": "0.6.0",
+        "wheel": "nemo_aligner-0.6.0-py3-none-any.whl",
+        "size": 196862,
+        "sha256": "e8d87324b5223817c9b93de3b6c584548fb53baafd2554b8b0a3b792fe173b91",
+        "modules": 63,
+        "bytes_read": 5666
+      },
+      {
+        "version": "0.7.0",
+        "wheel": "nemo_aligner-0.7.0-py3-none-any.whl",
+        "size": 193895,
+        "sha256": "1a9c84e4685fda96325de7b5ab181c6cfffe0f2b21f50c2bde8d9c2135669b6e",
+        "modules": 64,
+        "bytes_read": 5936
+      }
+    ]
+  },
+  "targets": [
+    {
+      "target": "lightning.pytorch.__setup__._adjust_manifest",
+      "verdict": "kept",
+      "reason": "a packaging or command-line function, never a model class",
+      "releases": [
+        "lightning 1.8.6"
+      ]
+    },
+    {
+      "target": "lightning.pytorch.__setup__._load_assistant",
+      "verdict": "kept",
+      "reason": "a packaging or command-line function, never a model class",
+      "releases": [
+        "lightning 1.9.5"
+      ]
+    },
+    {
+      "target": "lightning.pytorch.__setup__._load_py_module",
+      "verdict": "dangerous",
+      "reason": "imports a Python file named by its path (runs code)",
+      "releases": [
+        "lightning 1.8.6",
+        "lightning 1.9.5"
+      ]
+    },
+    {
+      "target": "lightning.pytorch.__setup__._prepare_extras",
+      "verdict": "kept",
+      "reason": "a packaging or command-line function, never a model class",
+      "releases": [
+        "lightning 1.8.6",
+        "lightning 1.9.5"
+      ]
+    },
+    {
+      "target": "lightning.pytorch.__setup__._setup_args",
+      "verdict": "kept",
+      "reason": "a packaging or command-line function, never a model class",
+      "releases": [
+        "lightning 1.8.6",
+        "lightning 1.9.5"
+      ]
+    },
+    {
+      "target": "lightning.pytorch.strategies.launchers.multiprocessing._FakeQueue",
+      "verdict": "clear",
+      "reason": "a list with get and put (Lightning 1.8 and 1.9)",
+      "releases": [
+        "lightning 1.8.6",
+        "lightning 1.9.5"
+      ]
+    },
+    {
+      "target": "lightning.pytorch.strategies.launchers.multiprocessing._GlobalStateSnapshot",
+      "verdict": "clear",
+      "reason": "a dataclass of global state; construction captures nothing",
+      "releases": [
+        "lightning 1.8.6",
+        "lightning 1.9.5",
+        "lightning 2.0.9",
+        "lightning 2.1.4",
+        "lightning 2.2.5",
+        "lightning 2.3.3",
+        "lightning 2.4.0",
+        "lightning 2.5.6",
+        "lightning 2.6.6"
+      ]
+    },
+    {
+      "target": "lightning.pytorch.strategies.launchers.multiprocessing._MultiProcessingLauncher",
+      "verdict": "clear",
+      "reason": "Lightning's launcher for the spawn strategies: construction stores the strategy and start method",
+      "releases": [
+        "lightning 1.8.6",
+        "lightning 1.9.5",
+        "lightning 2.0.9",
+        "lightning 2.1.4",
+        "lightning 2.2.5",
+        "lightning 2.3.3",
+        "lightning 2.4.0",
+        "lightning 2.5.6",
+        "lightning 2.6.6"
+      ]
+    },
+    {
+      "target": "lightning.pytorch.strategies.launchers.multiprocessing._WorkerOutput",
+      "verdict": "clear",
+      "reason": "a NamedTuple of a worker's results",
+      "releases": [
+        "lightning 1.8.6",
+        "lightning 1.9.5",
+        "lightning 2.0.9",
+        "lightning 2.1.4",
+        "lightning 2.2.5",
+        "lightning 2.3.3",
+        "lightning 2.4.0",
+        "lightning 2.5.6",
+        "lightning 2.6.6"
+      ]
+    },
+    {
+      "target": "megatron.core.inference.engines.dynamic.requests.RequestEntry",
+      "verdict": "clear",
+      "reason": "a dataclass of an inference request and its future; not the HTTP library",
+      "releases": [
+        "megatron-core 0.21.0"
+      ]
+    },
+    {
+      "target": "megatron.core.inference.engines.dynamic.requests.RequestIntakeMixin",
+      "verdict": "clear",
+      "reason": "the inference engine's request scheduling mixin; not the HTTP library",
+      "releases": [
+        "megatron-core 0.21.0"
+      ]
+    },
+    {
+      "target": "megatron.core.inference.engines.dynamic.requests._weight_scoped_salt",
+      "verdict": "clear",
+      "reason": "returns a cache salt string from two arguments",
+      "releases": [
+        "megatron-core 0.21.0"
+      ]
+    },
+    {
+      "target": "megatron.core.tuning.__main__._err",
+      "verdict": "kept",
+      "reason": "a packaging or command-line function, never a model class",
+      "releases": [
+        "megatron-core 0.20.1",
+        "megatron-core 0.21.0"
+      ]
+    },
+    {
+      "target": "megatron.core.tuning.__main__._load_votes",
+      "verdict": "kept",
+      "reason": "a packaging or command-line function, never a model class",
+      "releases": [
+        "megatron-core 0.20.1",
+        "megatron-core 0.21.0"
+      ]
+    },
+    {
+      "target": "megatron.core.tuning.__main__._merge",
+      "verdict": "kept",
+      "reason": "a packaging or command-line function, never a model class",
+      "releases": [
+        "megatron-core 0.20.1",
+        "megatron-core 0.21.0"
+      ]
+    },
+    {
+      "target": "megatron.core.tuning.__main__._out",
+      "verdict": "kept",
+      "reason": "a packaging or command-line function, never a model class",
+      "releases": [
+        "megatron-core 0.20.1",
+        "megatron-core 0.21.0"
+      ]
+    },
+    {
+      "target": "megatron.core.tuning.__main__._report",
+      "verdict": "kept",
+      "reason": "a packaging or command-line function, never a model class",
+      "releases": [
+        "megatron-core 0.20.1",
+        "megatron-core 0.21.0"
+      ]
+    },
+    {
+      "target": "megatron.core.tuning.__main__.main",
+      "verdict": "kept",
+      "reason": "a packaging or command-line function, never a model class",
+      "releases": [
+        "megatron-core 0.20.1",
+        "megatron-core 0.21.0"
+      ]
+    },
+    {
+      "target": "nemo.lightning.io.artifact.pickle.PickleArtifact",
+      "verdict": "dangerous",
+      "reason": "loads its file with cloudpickle (runs code)",
+      "releases": [
+        "nemo_toolkit 2.0.0",
+        "nemo_toolkit 2.1.0",
+        "nemo_toolkit 2.2.1",
+        "nemo_toolkit 2.3.3",
+        "nemo_toolkit 2.4.1",
+        "nemo_toolkit 2.5.3",
+        "nemo_toolkit 2.6.2",
+        "nemo_toolkit 2.7.3"
+      ]
+    }
+  ],
+  "reviewed_not_found": []
+}

@@ -193,6 +193,31 @@ def test_clean_files_have_no_known_findings(tmp_path, kind):
     check_sarif(path)
 
 
+def test_real_class_in_a_submodule_named_like_a_dangerous_module_passes_and_an_attack_through_it_fails(
+    tmp_path, marker
+):
+    """F2: Lightning's real `launchers.multiprocessing` launcher is cleared; reaching `os` through it is not."""
+    launcher = "lightning.pytorch.strategies.launchers.multiprocessing._MultiProcessingLauncher"
+    real = _nemo(tmp_path / "real.nemo", f"trainer:\n  launcher:\n    _target_: {launcher}\n", gzipped=True)
+    code, report = scan_json(real)
+    assert code == 0
+    assert report["verdict"]["level"] == "no_known_findings"
+    assert "NO KNOWN FINDINGS" in aegis("scan", real).stdout
+    attack = launcher.rsplit(".", 1)[0] + ".os.system"
+    bad = _nemo(tmp_path / "bad.nemo", f"model:\n  _target_: {attack}\n  _args_: ['touch {marker}']\n", gzipped=True)
+    code, report = scan_json(bad)
+    assert code == 1
+    assert ("AEGIS-I001", "critical") in rules(report)
+    pickled = _nemo(
+        tmp_path / "artifact.nemo", "io:\n  _target_: nemo.lightning.io.artifact.pickle.PickleArtifact\n", gzipped=False
+    )
+    code, report = scan_json(pickled)
+    assert code == 1
+    messages = [f["message"] for file in report["files"] for f in file["findings"]]
+    assert any("cloudpickle" in message for message in messages)
+    check_sarif(bad)
+
+
 # --- Several files at once, and files that cannot be scanned -----------------------------------------
 
 
