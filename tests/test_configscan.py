@@ -94,17 +94,21 @@ def _findings(path, codes=CODES):
 
 
 @pytest.mark.claim("C49")
-@pytest.mark.parametrize("compress", [False, True], ids=["tar", "tar.gz"])
-def test_a_nemo_config_whose_target_runs_a_command_is_critical(tmp_path, marker, compress):
+@pytest.mark.parametrize(
+    ("compress", "location"),
+    [(False, "model.nemo:./model_config.yaml"), (True, "model.nemo[gzip]:./model_config.yaml")],
+    ids=["tar", "tar.gz"],
+)
+def test_a_nemo_config_whose_target_runs_a_command_is_critical(tmp_path, marker, compress, location):
     """CVE-2025-23304: a crafted .nemo runs what its model_config.yaml names when NeMo loads it."""
     config = f"model:\n  encoder:\n    _target_: os.system\n    _args_: ['touch {marker}']\n"
     path = _nemo(tmp_path / "model.nemo", config, compress=compress)
     findings, result = _findings(path)
     assert [(f.code, f.severity) for f in findings] == [("instantiate_dangerous_target", "CRITICAL")]
-    assert findings[0].location == "model.nemo:./model_config.yaml"
+    assert findings[0].location == location
     assert "model.encoder._target_" in findings[0].message
     assert "os.system" in findings[0].message
-    assert result.format == "tar"
+    assert result.format == ("gzip" if compress else "tar")
 
 
 @pytest.mark.claim("C49")
@@ -253,7 +257,9 @@ def test_nvidia_nemo_aligner_targets_from_real_configs_are_not_reported(tmp_path
 
 
 @pytest.mark.claim("C49")
-@pytest.mark.parametrize("target", ["nemo_aligner.utils.os.system", "nemo_aligner.builtins.eval", "nemo_aligner.x.__globals__"])
+@pytest.mark.parametrize(
+    "target", ["nemo_aligner.utils.os.system", "nemo_aligner.builtins.eval", "nemo_aligner.x.__globals__"]
+)
 def test_a_nemo_aligner_target_that_reaches_code_is_still_critical(tmp_path, target):
     findings, _ = _findings(_nemo(tmp_path / "model.nemo", f"model:\n  _target_: {target}\n"))
     assert [(f.code, f.severity) for f in findings] == [("instantiate_dangerous_target", "CRITICAL")]
@@ -290,7 +296,8 @@ def test_a_gzip_file_that_is_not_a_tar_is_still_an_unknown_format(tmp_path):
 def test_a_gzipped_archive_past_the_unpack_limit_is_reported(tmp_path, monkeypatch):
     import aegis.picklescan as picklescan
 
-    monkeypatch.setattr(picklescan, "MAX_UNPACKED_BYTES", 4096)
+    # A gzipped .nemo is inflated by the compressed-pickle reader (T59), under its per-file budget.
+    monkeypatch.setattr(picklescan, "MAX_DECOMPRESSED_BYTES", 4096)
     path = _nemo(tmp_path / "model.nemo", "_target_: os.system\n" + "# padding\n" * 2000, compress=True)
     codes = [f.code for f in scan_pickle_file(path).findings]
     assert "decompression_limit" in codes
