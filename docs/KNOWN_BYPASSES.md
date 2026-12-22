@@ -11,6 +11,11 @@ or a pull request.** It is added here once a fix or a documented limit is releas
 The attacker is assumed to know every rule and threshold. That is why `aegis disarm` is the
 recommended treatment for every supported file, including files with no findings.
 
+Some payloads cannot be found by any static test. [UNDETECTABLE_PAYLOADS.md](UNDETECTABLE_PAYLOADS.md)
+says what protects you from them: the code that would extract them has to arrive through a route
+Aegis checks, file hashes show whether a file is the publisher's, and quantizing the publisher's
+float weights yourself removes a third party from the chain.
+
 ## Tensor data
 
 | Class | What Aegis does | Evidence | Tracked in |
