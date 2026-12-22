@@ -133,14 +133,7 @@ MODELAUDIT_BENIGN = [
 
 # Malicious samples Aegis does not flag, by the strict xfail test (`tests/<file>::<name>`) that rebuilds
 # the technique benignly. Each technique also has a row in docs/THREAT_MATRIX.md and an issue.
-# T53 (#92): Python source in a short safetensors metadata value.
-_T53_MISSES = [
-    "modelaudit:tests/assets/samples/safetensors/malicious_import.safetensors",
-]
-_GAP_TESTS = "tests/test_threat_matrix.py::test_"
-KNOWN_MISSES: dict[str, str] = {
-    **dict.fromkeys(_T53_MISSES, _GAP_TESTS + "t53_python_source_in_safetensors_metadata_is_flagged"),
-}
+KNOWN_MISSES: dict[str, str] = {}
 # Benign files Aegis flags, with the reason. These are counted as false positives in the results.
 _OBJECT_ARRAY = (
     "an object-dtype numpy array: loading it needs `allow_pickle=True`, so Aegis reports it (AEGIS-P008, "

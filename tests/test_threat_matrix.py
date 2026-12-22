@@ -160,10 +160,7 @@ def test_t05_payload_in_metadata_is_flagged_and_stripped(tmp_path):
     assert not scan_safetensors_header(cleaned).is_suspicious
 
 
-@pytest.mark.claim("L06")
-@pytest.mark.xfail(
-    strict=True, reason="known gap L06/T53 (#92): Python source in a short metadata value is not flagged"
-)
+@pytest.mark.claim("C39")
 def test_t53_python_source_in_safetensors_metadata_is_flagged(tmp_path):
     """Loading never runs metadata, but code that evals it would. As in ModelAudit's
     malicious_import.safetensors; the value is under the 1 KiB metadata limit (T05)."""
@@ -172,7 +169,15 @@ def test_t53_python_source_in_safetensors_metadata_is_flagged(tmp_path):
     path = _write(tmp_path / "m.safetensors", {"w": _weights(5)}, metadata={"model_info": code})
     header = scan_safetensors_header(path)
     assert not marker.exists()
-    assert header.findings
+    assert [(f.channel, f.where, f.treatment) for f in header.findings] == [
+        ("metadata_source", "__metadata__['model_info']", "sanitize")
+    ]
+    assert "imports os" in header.findings[0].message
+
+    cleaned = tmp_path / "stripped.safetensors"
+    disarm_file(path, cleaned, low_bits=8, strip_metadata=True)
+    assert not scan_safetensors_header(cleaned).is_suspicious
+    assert not marker.exists()
 
 
 @pytest.mark.claim("C07")

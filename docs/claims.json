@@ -164,18 +164,18 @@
         "machine": "Apple M3 (8 cores, 16 GiB)",
         "small_gb": "0.27",
         "large_gb": "4.3",
-        "mem_small": "656",
-        "mem_large": "891",
+        "mem_small": "654",
+        "mem_large": "919",
         "w_gb": "1.61",
         "w_tensors": "587",
-        "w_seconds": "1.6",
+        "w_seconds": "1.7",
         "q7_gb": "15.2",
         "q7_kb": "47",
         "q72_gb": "145",
         "q72_kb": "122",
-        "speedup": "6.0",
+        "speedup": "5.8",
         "cores": "8",
-        "startup": "0.29"
+        "startup": "0.27"
       }
     },
     {
@@ -204,7 +204,7 @@
       "values": {
         "samples": "250",
         "rebuilds": "16",
-        "aegis": "229 of 230",
+        "aegis": "230 of 230",
         "picklescan": "114 of 228",
         "modelscan": "50 of 230",
         "fickling": "193 of 228",
@@ -214,6 +214,11 @@
     {
       "id": "C38",
       "text": "Flags a pickle that hands a callable it allows a value no checkpoint passes: Python source that imports a module or calls a global the scan reports as critical, such as `collections.OrderedDict(\"import os\\nos.system(...)\")` (AEGIS-P015), or a string or bytes value where only a mapping fits, such as `collections.OrderedDict(\"ls -la\")` (AEGIS-P016). This is ShadowPickle's Overwritten Module attack: the value runs only where an installed package has replaced the callable, and the file passes `torch.load(weights_only=True)`. Call arguments, BUILD state and items added to the object are checked, including strings inside tuples, lists and dicts; bytes are decoded by their coding line as `exec` decodes them; names are read in NFKC form, as Python reads them; and source encoded with an allowed codec or conversion (rot13, base64, hex, zlib, `bytes(s, enc)`) is decoded by the scan and checked. No string is skipped: a value the scan cannot compute, or text over 1 MiB that names an import or a flagged global, is reported as unverified (AEGIS-P017)."
+    },
+    {
+      "id": "C39",
+      "text": "Flags Python source in a safetensors `__metadata__` value that does something dangerous when a script evals it (AEGIS-H009): it imports a dangerous module, calls or passes a global the scan reports as critical, such as `import os; os.system(...)` or `t.load(...)` after `import torch as t`, or reaches code through interpreter attributes such as `__subclasses__` or through `globals()`. The value is read as written, as base64 or hex, and as each string inside a JSON value. Source that imports only harmless modules, such as `import torch`, is not flagged. Past 4,096 distinct values the rest are reported as not read (AEGIS-H010), never passed. Loading the file never runs metadata. `aegis disarm --strip-metadata` removes only the flagged values and keeps every other key. On the real metadata of popular Hugging Face repositories (transformers, diffusers, kohya-ss LoRAs, MLX, quantized and merged models) it raised no such finding.",
+      "benchmark": "docs/safetensors_metadata.md"
     },
     {
       "id": "C41",
@@ -233,11 +238,6 @@
       "id": "L05",
       "kind": "limit",
       "text": "An `aegis fuzz` flag does not separate backdoored models from clean ones in the CIFAR-10 benchmark ([backdoor_eval.md](docs/backdoor_eval.md)): at the default threshold of 4.0 it flagged 4 of 4 clean models (spike ratios 7.0 to 13.3) and 5 of 6 implanted backdoors (spike ratios 2.4 to 8.2)."
-    },
-    {
-      "id": "L06",
-      "kind": "limit",
-      "text": "**Known gap:** found by the public-corpus benchmark. Aegis does not flag Python source in a short safetensors metadata value (T53)."
     }
   ]
 }

@@ -31,6 +31,8 @@ from typing import Any
 
 import numpy as np
 
+from aegis.formatscan import strip_flagged_metadata
+
 
 class _ByDtype(dict):
     """Per-dtype table keyed by name ("float32"); torch dtypes are accepted as keys too."""
@@ -73,6 +75,7 @@ class DisarmReport:
     warnings: list[str] = field(default_factory=list)
     format: str = "safetensors"
     untreated: dict[str, int] = field(default_factory=dict)  # dtype -> tensors that could not be rounded
+    metadata_removed: list[str] = field(default_factory=list)  # __metadata__ keys removed by strip_metadata
 
 
 def max_relative_change(dtype, low_bits: int) -> float:
@@ -249,7 +252,8 @@ def disarm_file(
     """Write a copy of ``source`` with low mantissa bits rounded away.
 
     safetensors: the header is re-serialised compactly, which also removes any
-    whitespace channel; ``strip_metadata`` drops ``__metadata__``. GGUF: float
+    whitespace channel; ``strip_metadata`` removes the ``__metadata__`` values the header scan
+    flags and keeps every other key (aegis.formatscan.strip_flagged_metadata). GGUF: float
     tensors are rounded in place in the copy and everything else is kept byte for
     byte. Quantized GGUF tensors cannot be treated by rounding and are listed in
     ``report.untreated``. ``low_bits`` is clamped per dtype to ``SAFE_MAX_LOW_BITS``
@@ -288,8 +292,14 @@ def _disarm_safetensors(source: Path, destination: Path, strip_metadata: bool, t
         except (ValueError, UnicodeDecodeError) as error:
             raise ValueError(f"not a safetensors file: {error}") from error
         body = 8 + header_len
-        if strip_metadata:
-            header.pop("__metadata__", None)
+        if strip_metadata and "__metadata__" in header:
+            metadata = header.pop("__metadata__") or {}
+            if isinstance(metadata, dict):
+                kept, treatment.report.metadata_removed = strip_flagged_metadata(metadata)
+                if kept:
+                    header = {"__metadata__": kept, **header}
+            else:  # not the object of strings the library writes, so not metadata at all
+                treatment.report.metadata_removed = ["__metadata__"]
         blob = json.dumps(header, separators=(",", ":")).encode()
         blob += b" " * ((-len(blob)) % 8)
         tensors = sorted(

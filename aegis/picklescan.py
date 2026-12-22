@@ -497,10 +497,25 @@ _TRIGGERS = frozenset(
     {"import", *DANGEROUS_MODULES, *DANGEROUS_BUILTINS}
     | {name.split(".")[0] for name in (*DANGEROUS_GLOBALS, *DANGEROUS_MODULE_PREFIXES)}
 )
+# Where only dangerous source is a finding (metadata a script may eval, T53), source can also reach code
+# without importing a flagged module: through the attributes that lead from any object to classes, frames
+# and globals (`().__class__.__base__.__subclasses__()`), and through the namespace of the script that
+# evals it (`globals()['os']`). Tool metadata never uses either.
+ESCAPE_NAMES = frozenset(
+    {
+        "__builtins__", "__subclasses__", "__globals__", "__code__", "__class__", "__base__", "__bases__",
+        "__mro__", "__getattribute__", "__dict__", "__loader__", "__closure__", "__func__", "__self__",
+        "__reduce__", "__reduce_ex__",
+    }
+)  # fmt: skip
+NAMESPACE_BUILTINS = frozenset({"globals", "locals", "vars"})
+_DANGER_TRIGGERS = _TRIGGERS | ESCAPE_NAMES | NAMESPACE_BUILTINS
 _NOT_IDENTIFIER = {c: " " for c in range(128) if not (chr(c).isalnum() or chr(c) == "_")}
+# Most alias hops followed when resolving a name (`a = b; b = os.system`).
+MAX_ALIAS_HOPS = 16
 
 
-def _trigger_names(text: str) -> list[str]:
+def _trigger_names(text: str, triggers: frozenset[str] = _TRIGGERS) -> list[str]:
     """The trigger names that appear in ``text`` as whole names, as Python would read them.
 
     The gate before parsing. It reads the whole text in one pass at C speed (about 10 ms per MiB) and is
@@ -509,16 +524,80 @@ def _trigger_names(text: str) -> list[str]:
     """
     if not text.isascii():
         text = unicodedata.normalize("NFKC", text)
-    return sorted(_TRIGGERS.intersection(text.translate(_NOT_IDENTIFIER).split()))
+    return sorted(triggers.intersection(text.translate(_NOT_IDENTIFIER).split()))
 
 
-def _parsed_action(text: str) -> str:
+def _critical(dotted: str) -> bool:
+    module, _, name = dotted.rpartition(".")
+    return _classify(module or "builtins", name)[0] == "CRITICAL"
+
+
+def _dangerous_action(nodes: list[ast.AST]) -> str:
+    """What the parsed source does that is dangerous: "imports os", "calls torch.hub.load" (through any
+    alias), "passes builtins.exec", "uses __subclasses__"; "" when it imports and calls only harmless names.
+
+    Aliases are read from every import and plain assignment, wherever they are (`import torch as t`,
+    `run = eval`), so `t.load(...)` is `torch.load(...)`.
+    """
+    aliases: dict[str, str] = {}
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if _classify(alias.name, "")[0] == "CRITICAL":
+                    return f"imports {alias.name}"
+                if alias.asname:
+                    aliases[alias.asname] = alias.name
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            for alias in node.names:
+                if _classify(node.module, alias.name)[0] == "CRITICAL":
+                    return f"imports {node.module}.{alias.name}"
+                aliases[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+        elif (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and (target := _dotted(node.value))
+        ):
+            aliases[node.targets[0].id] = target
+
+    def resolve(dotted: str) -> str:
+        for _ in range(MAX_ALIAS_HOPS):
+            head, dot, rest = dotted.partition(".")
+            if head not in aliases or aliases[head] == head:
+                break
+            dotted = aliases[head] + dot + rest
+        return dotted
+
+    for node in nodes:
+        if isinstance(node, ast.Attribute) and node.attr in ESCAPE_NAMES:
+            return f"uses {node.attr}"
+        if isinstance(node, ast.Name) and node.id in ESCAPE_NAMES:
+            return f"uses {node.id}"
+        if not isinstance(node, ast.Call):
+            continue
+        for position, expr in enumerate([node.func, *node.args, *(k.value for k in node.keywords)]):
+            dotted = resolve(_dotted(expr))
+            if not dotted:
+                continue
+            bare = "." not in dotted
+            verb = "calls" if position == 0 else "passes"
+            if position == 0 and bare and dotted in NAMESPACE_BUILTINS:
+                return f"calls builtins.{dotted}"
+            if _critical(dotted):
+                return f"{verb} {'builtins.' + dotted if bare else dotted}"
+    return ""
+
+
+def _parsed_action(text: str, dangerous_only: bool = False) -> str:
     """What ``text`` does when run as Python, from its syntax tree: "imports os", "calls builtins.open";
-    "" if it does not parse, or neither imports a module nor calls a global the pickle scan flags."""
+    "" if it does not parse, or neither imports a module nor calls a global the pickle scan flags.
+    With ``dangerous_only``, only what _dangerous_action reports counts: `import torch` is not a finding."""
     try:
         tree = ast.parse(text)
     except Exception:  # SyntaxError, and on hostile input ValueError, RecursionError or MemoryError
         return ""
+    if dangerous_only:
+        return _dangerous_action(list(ast.walk(tree)))
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             return f"imports {node.names[0].name}"
@@ -531,15 +610,16 @@ def _parsed_action(text: str) -> str:
     return ""
 
 
-def source_check(text: str) -> tuple[str, str]:
+def source_check(text: str, dangerous_only: bool = False) -> tuple[str, str]:
     """("source_argument", what the source does), ("source_unverified", why it was not parsed) or ("", "").
 
     Every character is read: the gate clears text that names nothing the check acts on, text up to
     MAX_PARSE_CHARS is parsed, and longer text that names a trigger is reported, never skipped.
+    ``dangerous_only`` is the metadata check (T53): any import is not enough, see _dangerous_action.
     """
     if "\x00" in text:  # Python refuses source with a null byte
         return "", ""
-    names = _trigger_names(text)
+    names = _trigger_names(text, _DANGER_TRIGGERS if dangerous_only else _TRIGGERS)
     if not names:
         return "", ""
     if len(text) > MAX_PARSE_CHARS:
@@ -547,7 +627,7 @@ def source_check(text: str) -> tuple[str, str]:
             f"a string of {len(text):,} characters that names {', '.join(names[:6])}, too long to parse "
             f"(limit {MAX_PARSE_CHARS:,})"
         )
-    action = _parsed_action(text)
+    action = _parsed_action(text, dangerous_only)
     return ("source_argument", action) if action else ("", "")
 
 

@@ -31,6 +31,8 @@ TENSOR_RULE_SEVERITY = {
 # Header channels come from FormatFinding.channel.
 HEADER_CHANNEL_SEVERITY = {
     "metadata": "high",
+    "metadata_source": "high",
+    "metadata_source_unverified": "medium",
     "header_whitespace": "medium",
     "tensor_name": "medium",
     "secret": "medium",
