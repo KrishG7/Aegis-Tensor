@@ -15,7 +15,8 @@ loaded (CVE-2025-23304, CVE-2026-22584). The config is read with the safe YAML r
   `safe_instantiate` allows, plus Uni2TS.
 - AEGIS-I003 `instantiate_unresolved` (medium): a target the scan cannot judge: built by `${}`
   interpolation, not a string, not a dotted name, a duplicate key, a `!!python/` tag, or a config
-  not read whole (searched as text for target keys instead).
+  that does not parse (searched as text for target keys instead). A YAML config of any size, depth
+  or node count is read whole: past the reader's in-memory bounds it is read as a stream.
 
 Target keys, as NeMo reads them: `_target_` in any mapping; `cls` or `target` in a mapping that
 also has `params`; and `target` at the top level. Keys are matched exactly (`alsd_max_target_len`
@@ -30,7 +31,7 @@ import unicodedata
 from typing import Any
 
 from aegis.picklescan import BUILTIN_MODULES, DANGEROUS_BUILTINS, DANGEROUS_MODULES, PickleScanResult, _classify
-from aegis.yamlread import YamlIssue, YamlRead, path_text, read_yaml, walk
+from aegis.yamlread import YamlIssue, YamlPath, YamlRead, path_text, read_yaml, walk
 
 # NeMo's safe_instantiate prefixes (NVIDIA-NeMo/Speech @a3aa0e8, nemo/core/classes/common.py L70-126),
 # plus Uni2TS, whose configs build its own modules, and NVIDIA's NeMo-Aligner, whose model classes
@@ -76,6 +77,9 @@ REAL_DANGEROUS_TARGETS = {
 HYDRA_HELPER_PREFIXES = ("hydra.utils.", "hydra._internal.")
 TARGET_KEY = "_target_"
 WATCHED_KEYS = (TARGET_KEY, "target")
+# The keys a streamed config keeps of each mapping: the target keys and the `params` that makes
+# `cls` and `target` targets.
+KEPT_KEYS = (TARGET_KEY, "target", "cls", "params")
 # Most bytes of a JSON config parsed; past it the text is searched for target keys.
 MAX_JSON_BYTES = 64 << 20
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -128,38 +132,47 @@ def _report(result: PickleScanResult, location: str, verdict: str, message: str)
 
 def _targets(document: Any) -> list[tuple[str, Any]]:
     """(config path, value) of every target key in a loaded document."""
-    found: list[tuple[str, Any]] = []
-    mappings = [((), document)] if isinstance(document, dict) else []
+    mappings: list[tuple[tuple, dict]] = [((), document)] if isinstance(document, dict) else []
     seen = {id(document)}
     for path, key, value in walk(document):
         if isinstance(value, dict) and id(value) not in seen:
             seen.add(id(value))
             mappings.append(((*path, key), value))
-    for path, mapping in mappings:
-        for key, value in mapping.items():
-            if key == TARGET_KEY or (
-                key in ("cls", "target") and ("params" in mapping or (not path and key == "target"))
-            ):
-                found.append((path_text((*path, key)), value))
+    return [found for path, mapping in mappings for found in _mapping_targets(path, mapping)]
+
+
+def _mapping_targets(path: tuple | YamlPath, mapping: dict) -> list[tuple[str, Any]]:
+    """(config path, value) of the target keys of one mapping, found at ``path``."""
+    found = []
+    for key, value in mapping.items():
+        if key == TARGET_KEY or (key in ("cls", "target") and ("params" in mapping or (not path and key == "target"))):
+            where = path.child(key) if isinstance(path, YamlPath) else (*path, key)
+            found.append((path_text(where), value))
     return found
 
 
 def _check_read(read: YamlRead, result: PickleScanResult, location: str, kind: str) -> None:
-    if not read.parsed:
+    if not read.parsed and not read.streamed:
         issue = read.issues[0]
         if issue.kind != "unparseable" or read.watched:
             names = ", ".join(read.watched) or "no target key"
             what = issue.message if issue.kind == "unparseable" else f"not read: {issue.message}"
             _report(result, location, "unresolved", f"{kind} config {what}; its text names {names}, not judged")
         return
-    for document in read.documents:
-        for path, value in _targets(document):
-            if not isinstance(value, str):
-                _report(result, location, "unresolved", f"config key {path} = {value!r} is not a string")
-                continue
-            verdict, why = judge_target(value)
-            if verdict:
-                _report(result, location, verdict, f"config key {path} = {value!r} {why}")
+    if read.streamed:  # each reading of a mapping a merge may give; one finding per target and value
+        # A streamed value is a scalar or a Collection, so it can be a dict key.
+        targets = list(
+            dict.fromkeys(found for path, mapping in read.mappings for found in _mapping_targets(path, mapping))
+        )
+    else:
+        targets = [found for document in read.documents for found in _targets(document)]
+    for path, value in targets:
+        if not isinstance(value, str):
+            _report(result, location, "unresolved", f"config key {path} = {value!r} is not a string")
+            continue
+        verdict, why = judge_target(value)
+        if verdict:
+            _report(result, location, verdict, f"config key {path} = {value!r} {why}")
     for issue in read.issues:
         _check_issue(issue, result, location)
 
@@ -209,7 +222,7 @@ def check_config(data: bytes, result: PickleScanResult, location: str, name: str
     if name.lower().endswith(".json"):
         _check_read(read_json(bytes(data)), result, location, "JSON")
     else:
-        _check_read(read_yaml(data, watch=WATCHED_KEYS), result, location, "YAML")
+        _check_read(read_yaml(data, watch=WATCHED_KEYS, keep=KEPT_KEYS), result, location, "YAML")
 
 
 def scan_json_config(data, result: PickleScanResult, label: str) -> bool:

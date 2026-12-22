@@ -115,6 +115,8 @@ everyone who installs Aegis plainly.
   `model_config.yaml` and MLflow's `MLmodel`, which name code a framework runs when it loads the
   model. Only the safe loader is used (the C loader when libyaml is present), never a loader that
   builds Python objects. `aegis/yamlread.py` reports duplicate keys, Python and other unknown
-  tags, and YAML it does not read whole (unparseable, over 16 MiB, nested over 128 levels or over
-  1,000,000 nodes once merge keys are expanded); such YAML is searched as text for the keys a
-  check watches, never passed.
+  tags, and YAML that does not parse, which is searched as text for the keys a check watches,
+  never passed. YAML over 16 MiB, nested over 128 levels or over 1,000,000 nodes once merge keys
+  are expanded is not built as values but still read whole, as a stream of events that keeps only
+  the keys a check needs (F1): a config may be big on purpose, so the bounds decide how YAML is
+  read, never whether it is.
