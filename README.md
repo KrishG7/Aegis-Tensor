@@ -229,6 +229,16 @@ benchmark ([docs/backdoor_eval.md](docs/backdoor_eval.md)), at the default thres
 flagged 4 of 4 clean models (spike ratios 7.0 to 13.3) and 5 of 6 implanted backdoors (spike
 ratios 2.4 to 8.2).
 
+## Known limits
+
+The rows marked **Known limit** in the claims table, and every entry in
+[docs/KNOWN_BYPASSES.md](docs/KNOWN_BYPASSES.md), are what a scan does not see. Some payloads, such as
+random bits in the low mantissa bits (L01), cannot be found by any static test.
+[docs/UNDETECTABLE_PAYLOADS.md](docs/UNDETECTABLE_PAYLOADS.md) explains why such a payload needs code
+to extract and run it, which routes that code can take and which of them Aegis checks, and what
+protects you instead: `aegis disarm`, comparing the hashes from `aegis report-bundle` with the
+publisher's, and quantizing the publisher's float weights yourself.
+
 ## Out of scope
 
 Aegis checks files. Jailbreaks, prompt injection and other behaviour of a *running* chatbot or agent need a
@@ -257,6 +267,7 @@ red-teaming tool such as garak or PyRIT. Data poisoning needs the training pipel
 Further documents:
 - [Threat matrix](docs/THREAT_MATRIX.md): every threat, how it is detected, and its test
 - [Known bypasses and limits](docs/KNOWN_BYPASSES.md)
+- [Payloads no statistic can detect](docs/UNDETECTABLE_PAYLOADS.md), and what protects you from them
 - [Design decisions](docs/DECISIONS.md)
 - Benchmarks: [calibration](docs/calibration.md), [disarm quality impact](docs/disarm_impact.md),
   [backdoor detection](docs/backdoor_eval.md), [performance](docs/performance.md),

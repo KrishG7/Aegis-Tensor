@@ -167,6 +167,8 @@ Every known bypass and limit, with its evidence, is listed in [KNOWN_BYPASSES.md
 2. **Trojan detection and treatment.** The T15 detector raises false alarms on trained CNNs (L05), and
    there's no fine-prune or retrain step.
 3. **Random low-bit payloads** (T02) are not detectable statically. Only the removal treatment works.
+   [UNDETECTABLE_PAYLOADS.md](UNDETECTABLE_PAYLOADS.md) covers the other defences against payloads no
+   statistic can detect.
 
 ## Precedents
 
