@@ -27,6 +27,7 @@ import codecs
 import encodings.aliases
 import io
 import lzma
+import math
 import mmap
 import pickletools
 import re
@@ -269,6 +270,10 @@ class PickleScanResult:
     nested_seen: dict = field(default_factory=dict, repr=False, compare=False)
     nested_bytes: int = field(default=0, repr=False, compare=False)
     nested_spent: bool = field(default=False, repr=False, compare=False)
+    # joblib array wrappers (T60): where each was imported, and how many of their arrays were read or not.
+    wrapper_imports: list = field(default_factory=list, repr=False, compare=False)
+    arrays_read: int = field(default=0, repr=False, compare=False)
+    arrays_unread: int = field(default=0, repr=False, compare=False)
 
     @property
     def is_suspicious(self) -> bool:
@@ -428,6 +433,9 @@ def _record(module: str, name: str, result: PickleScanResult, location: str) -> 
     if not (_IMPORTABLE.match(module) and _IMPORTABLE.match(name)):
         return
     result.globals_seen.append(f"{module}.{name}")
+    if f"{module}.{name}" in JOBLIB_WRAPPERS:  # reported unless every array it wraps is read (T60)
+        result.wrapper_imports.append((f"{module}.{name}", location))
+        return
     severity, message = _classify(module, name)
     if severity:
         result.add(severity, message, location, code="dangerous_import" if severity == "CRITICAL" else "unknown_import")
@@ -438,7 +446,6 @@ def _record(module: str, name: str, result: PickleScanResult, location: str) -> 
 _MARK = object()
 _UNKNOWN = object()
 BYTES_OPS = frozenset({"BINBYTES", "SHORT_BINBYTES", "BINBYTES8", "BYTEARRAY8"})
-INT_OPS = frozenset({"BININT", "BININT1", "BININT2"})
 # Globals whose call loads their bytes argument as another checkpoint, so the bytes are scanned too.
 EMBEDDED_LOADERS = frozenset({"torch.storage._load_from_bytes"})
 EMBEDDED_TAG = "[embedded]"
@@ -496,6 +503,17 @@ MAX_FOLD_TOTAL = 256 << 20
 MAX_CONTAINER_ITEMS = 1 << 20
 MAX_CHECKED_VALUES = 1 << 21
 PREVIEW_CHARS = 60
+# joblib arrays (T60). joblib.dump pickles this wrapper in place of each numpy array and writes the array
+# right after the wrapper's BUILD: a padding-length byte and padding (joblib 1.2 and later), then the raw
+# bytes, or a nested pickle for an object array. joblib.load reads them there; so does the scan.
+JOBLIB_WRAPPERS = frozenset(
+    {"joblib.numpy_pickle.NumpyArrayWrapper", "sklearn.externals.joblib.numpy_pickle.NumpyArrayWrapper"}
+)
+DTYPE_GLOBALS = frozenset({"numpy.dtype"})
+INT_OPS = frozenset({"INT", "BININT", "BININT1", "BININT2", "LONG", "LONG1", "LONG4"})
+# Most keys kept per dict the pickle builds (the wrapper state has six).
+MAX_STATE_KEYS = 32
+_DTYPE_STR = re.compile(r"[<>|=]?[biufcmMOSUVa][0-9]{1,6}")
 # Codecs whose result the scan computes. Any other codec name makes the result unverified.
 FOLD_CODECS = frozenset(
     {
@@ -530,6 +548,8 @@ class _Call:
     opaque: bool = False
     # What a dill or cloudpickle helper made (T61): "code", "function", "type:CodeType", "module:os".
     made: str = ""
+    # For a numpy.dtype call: [type string, BUILD state], read to size a joblib array (T60).
+    detail: list | None = field(default=None, compare=False, hash=False)
 
     def __str__(self) -> str:
         return f"{self.func if isinstance(self.func, (_Global, _Call)) else 'an unresolved callable'}(...)"
@@ -542,12 +562,18 @@ class _Call:
 class _Container:
     """A list, dict or set the pickle builds with opcodes; only the values that could carry source are kept."""
 
-    __slots__ = ("items", "truncated")
+    __slots__ = ("items", "pairs", "truncated")
 
     def __init__(self, items: list | None = None):
         self.items: list = []
+        self.pairs: dict = {}  # the first MAX_STATE_KEYS string keys of a dict, with their values (T60)
         self.truncated = False
         self.add(items or [])
+
+    def add_pairs(self, items: list) -> None:
+        for key, value in zip(items[::2], items[1::2], strict=False):
+            if isinstance(key, str) and (key in self.pairs or len(self.pairs) < MAX_STATE_KEYS):
+                self.pairs[key] = value
 
     def add(self, values: list) -> None:
         for value in values:
@@ -829,10 +855,12 @@ def _receiver(obj: object) -> _Global | None:
     return obj.func if isinstance(obj, _Call) and _allowed(obj.func) else None  # type: ignore[return-value]
 
 
-def _add_items(receiver: object, items: list, result: PickleScanResult, where: str) -> None:
+def _add_items(receiver: object, items: list, result: PickleScanResult, where: str, mapping: bool = False) -> None:
     """SETITEM(S), APPEND(S), ADDITEMS: kept for a container the pickle built, checked for an allowed object."""
     if isinstance(receiver, _Container):
         receiver.add(items)
+        if mapping:
+            receiver.add_pairs(items)
     elif (func := _receiver(receiver)) is not None:
         _check_values(func, items, f"adds to a {func} object", result, where)
 
@@ -899,6 +927,9 @@ def _fold(func: _Global, args: object, result: PickleScanResult) -> object:
 
 def _call_result(func: object, args: object, result: PickleScanResult) -> object:
     """What a call leaves on the stack: a computed string, or the call itself."""
+    first = args[0] if isinstance(args, tuple) and args else None
+    if isinstance(func, _Global) and str(func) in DTYPE_GLOBALS and isinstance(first, str):
+        return _Call(func, detail=[first, None])  # the type string sizes a joblib array (T60)
     if _allowed(func):
         folded = _fold(func, args, result)  # type: ignore[arg-type]
         if folded is _OPAQUE:
@@ -1405,9 +1436,105 @@ def _scan_nested(data: bytes, kind: str, where: str, result: PickleScanResult) -
         )
 
 
-def _step(op, arg, offset: int, stack: list, memo: dict, result: PickleScanResult, location: str) -> None:
-    """Apply one opcode to the symbolic stack. Strings, bytes, tuples, imports and the
-    results of calls are tracked; everything else is an unknown value."""
+@dataclass(frozen=True)
+class _JoblibArray:
+    """The bytes joblib reads after a wrapper's BUILD: ``nbytes`` raw bytes (after the padding when
+    ``padded``), or a nested pickle for an object array (``nbytes`` -1)."""
+
+    nbytes: int
+    padded: bool
+
+
+def _dtype_size(dtype: object) -> tuple[int, bool] | None:
+    """(item size, holds Python objects) of a numpy.dtype the pickle builds, or None when it cannot be read.
+
+    The size comes from the type string, as numpy takes it. A state whose item size disagrees is not trusted:
+    a scanner that skipped by it could skip bytes joblib reads as opcodes."""
+    if not (isinstance(dtype, _Call) and dtype.detail is not None and _DTYPE_STR.fullmatch(dtype.detail[0])):
+        return None
+    import numpy as np
+
+    try:
+        parsed = np.dtype(dtype.detail[0])
+    except (TypeError, ValueError):
+        return None
+    state = dtype.detail[1]
+    elsize = state[5] if isinstance(state, tuple) and len(state) > 5 else None
+    flags = state[7] if isinstance(state, tuple) and len(state) > 7 else 0
+    if parsed.itemsize <= 0 or (type(elsize) is int and elsize > 0 and elsize != parsed.itemsize):
+        return None
+    return parsed.itemsize, parsed.hasobject or (type(flags) is int and bool(flags & 1))
+
+
+def _joblib_array(state: object) -> _JoblibArray | None:
+    """The array a joblib wrapper's state describes, or None when its shape, dtype or layout cannot be read."""
+    pairs = state.pairs if isinstance(state, _Container) else {}
+    shape = pairs.get("shape")
+    if not (isinstance(shape, tuple) and all(type(n) is int and n >= 0 for n in shape)):
+        return None
+    alignment = pairs.get("numpy_array_alignment_bytes", None)
+    if "numpy_array_alignment_bytes" in pairs and type(alignment) is not int:
+        return None  # joblib reads a padding byte unless the value is None, which the scan does not track
+    size = _dtype_size(pairs.get("dtype"))
+    if size is None:
+        return None
+    itemsize, has_objects = size
+    if has_objects:
+        return _JoblibArray(-1, False)
+    return _JoblibArray(math.prod(shape) * itemsize, "numpy_array_alignment_bytes" in pairs)
+
+
+def _scan_until_stop(stream, data, start: int, result: PickleScanResult, location: str) -> int | None:
+    """Scan opcodes from ``start`` as ``pickle.load`` reads them: with a fresh stack, up to STOP (its end is
+    returned) or the first opcode it refuses (None). Nothing is resynchronised: pickle.load stops there."""
+    stack: list = []
+    memo: dict = {}
+    stream.seek(start)
+    offset = start
+    try:
+        for op, arg, position in pickletools.genops(stream):
+            offset = offset if position is None else position
+            _step(op, arg, offset, stack, memo, result, location)
+            if op.name == "STOP":
+                return stream.tell()
+    except Exception:
+        return None
+    return None
+
+
+def _read_joblib_array(stream, data, start: int, array: _JoblibArray, result: PickleScanResult, location: str):
+    """Where the pickle goes on after the array joblib reads at ``start``, or None when the file does not hold it.
+
+    An object array is a nested pickle, scanned as one. The bytes of any other array are data to joblib, but
+    ``pickle.load`` reads them as opcodes, so they are also scanned as it reads them, up to the first opcode
+    it refuses: a file can be both."""
+    if array.nbytes < 0:
+        return _scan_until_stop(stream, data, start, result, f"{location}@{start}[object array]")
+    _scan_until_stop(stream, data, start, result, location)
+    pos = start
+    if array.padded:
+        if pos >= len(data):
+            return None
+        pos += 1 + data[pos]
+    end = pos + array.nbytes
+    return end if end <= len(data) else None
+
+
+def _report_wrappers(result: PickleScanResult, first_import: int, unread: int, read: int) -> None:
+    """The joblib wrapper is trusted only together with its arrays: reported as before (AEGIS-P002) unless
+    every array it wraps in this stream was read and at least one was."""
+    imports = result.wrapper_imports[first_import:]
+    if imports and (result.arrays_unread > unread or result.arrays_read == read):
+        for name, where in imports:
+            result.add("SUSPICIOUS", f"imports unrecognised global {name}", where, code="unknown_import")
+
+
+def _step(op, arg, offset: int, stack: list, memo: dict, result: PickleScanResult, location: str):
+    """Apply one opcode to the symbolic stack. Strings, bytes, integers, booleans, tuples, imports and the
+    results of calls are tracked; everything else is an unknown value.
+
+    Returns a _JoblibArray when the opcode is the BUILD of a joblib array wrapper whose array can be sized:
+    joblib reads the array from the bytes that follow (T60)."""
     name = op.name
     where = f"{location}@{offset}"
     if name in STRING_OPS:
@@ -1418,8 +1545,10 @@ def _step(op, arg, offset: int, stack: list, memo: dict, result: PickleScanResul
         stack.append(arg if isinstance(arg, (bytes, bytearray)) else _UNKNOWN)
         if isinstance(arg, (bytes, bytearray)) and _may_hold_pickle(arg):
             result.nested_pending.append((arg, where))
-    elif name in INT_OPS:  # read where an argument's meaning depends on it (dill's file mode, T62)
-        stack.append(arg if isinstance(arg, int) else _UNKNOWN)
+    elif name in INT_OPS:  # read where a value's meaning depends on it (dill's file mode T62, joblib shapes T60)
+        stack.append(arg if type(arg) in (int, bool) and abs(arg) < 1 << 63 else _UNKNOWN)
+    elif name in ("NEWTRUE", "NEWFALSE"):
+        stack.append(name == "NEWTRUE")
     elif name == "EMPTY_TUPLE":
         stack.append(())
     elif name in ("TUPLE1", "TUPLE2", "TUPLE3"):
@@ -1462,21 +1591,32 @@ def _step(op, arg, offset: int, stack: list, memo: dict, result: PickleScanResul
         _push_call(func, tuple(items[1:]), stack, result, where)
     elif name == "BUILD":
         state = _pop(stack)  # the object being built stays on the stack
-        if stack and (built := _receiver(stack[-1])) is not None:
+        target = stack[-1] if stack else None
+        if isinstance(target, _Call) and target.detail is not None and target.detail[1] is None:
+            target.detail[1] = state  # numpy.dtype state: byte order, item size, flags
+        if isinstance(target, _Call) and str(target.func) in JOBLIB_WRAPPERS and isinstance(target.func, _Global):
+            array = _joblib_array(state)
+            if array is None:
+                result.arrays_unread += 1
+            return array
+        if (built := _receiver(target)) is not None:
             _check_values(built, [state], f"sets the state of a {built} object to", result, where)
     elif name in ("EMPTY_LIST", "EMPTY_DICT", "EMPTY_SET"):
         stack.append(_Container())
     elif name in ("LIST", "DICT", "FROZENSET"):
-        stack.append(_Container(_pop_to_mark(stack)))
+        container = _Container(items := _pop_to_mark(stack))
+        if name == "DICT":
+            container.add_pairs(items)
+        stack.append(container)
     elif name == "APPEND":
         item = _pop(stack)
         _add_items(stack[-1] if stack else None, [item], result, where)
     elif name == "SETITEM":
         value, key = _pop(stack), _pop(stack)
-        _add_items(stack[-1] if stack else None, [key, value], result, where)
+        _add_items(stack[-1] if stack else None, [key, value], result, where, mapping=True)
     elif name in ("APPENDS", "SETITEMS", "ADDITEMS"):
         items = _pop_to_mark(stack)
-        _add_items(stack[-1] if stack else None, items, result, where)
+        _add_items(stack[-1] if stack else None, items, result, where, mapping=name == "SETITEMS")
     elif name == "STACK_GLOBAL":
         attr_operand, module_operand = _pop(stack), _pop(stack)
         if isinstance(module_operand, str) and isinstance(attr_operand, str):
@@ -1535,6 +1675,7 @@ def _scan_pickle_stream(
     in_place = not isinstance(data, (bytes, bytearray))
     stream: IO[bytes] = cast(IO[bytes], data) if in_place else io.BytesIO(data)
     pos, complete, resyncs = 0, 0, 0
+    counts = (len(result.wrapper_imports), result.arrays_unread, result.arrays_read)
     while pos < len(data):
         if max_pickles is not None and complete >= max_pickles:
             break
@@ -1543,15 +1684,28 @@ def _scan_pickle_stream(
         stream.seek(pos)
         last_offset = pos - 1
         try:
-            finished = False
+            finished, resume = False, None
             with _one_pickle(result):
-                for op, arg, position in pickletools.genops(stream):
-                    # genops reports None only for streams without tell(); both stream types have it.
-                    offset = last_offset + 1 if position is None else position
-                    last_offset = offset
-                    _step(op, arg, offset, stack, memo, result, location)
-                    if op.name == "STOP":
-                        finished = True
+                while not finished:
+                    for op, arg, position in pickletools.genops(stream):
+                        # genops reports None only for streams without tell(); both stream types have it.
+                        offset = last_offset + 1 if position is None else position
+                        last_offset = offset
+                        array = _step(op, arg, offset, stack, memo, result, location)
+                        if op.name == "STOP":
+                            finished = True
+                            break
+                        if array is not None:  # joblib reads an array here; go on after it, as joblib does
+                            resume = _read_joblib_array(stream, data, offset + 1, array, result, location)
+                            if resume is None:
+                                result.arrays_unread += 1
+                                stream.seek(offset + 1)  # not held by the file: read every byte, as before
+                                continue
+                            result.arrays_read += 1
+                            stream.seek(resume)
+                            last_offset = resume - 1
+                            break
+                    else:
                         break
                 end = stream.tell()
             if not finished:
@@ -1581,6 +1735,7 @@ def _scan_pickle_stream(
                 break
             pos = max(pos + 1, last_offset + 1)
             report_malformed = False  # one report per stream; later errors are resync noise
+    _report_wrappers(result, *counts)
     return complete
 
 
