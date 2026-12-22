@@ -31,7 +31,9 @@ from aegis.picklescan import BUILTIN_MODULES, DANGEROUS_BUILTINS, DANGEROUS_MODU
 from aegis.yamlread import YamlIssue, YamlRead, path_text, read_yaml, walk
 
 # NeMo's safe_instantiate prefixes (NVIDIA-NeMo/Speech @a3aa0e8, nemo/core/classes/common.py L70-126),
-# plus Uni2TS, whose configs build its own modules.
+# plus Uni2TS, whose configs build its own modules, and NVIDIA's NeMo-Aligner, whose model classes
+# NVIDIA's own aligned checkpoints name (Nemotron-Mini-4B-Instruct, Mistral-NeMo-Minitron-8B-Instruct).
+# The dangerous-name checks in judge_target run first, so an allowed prefix never clears code execution.
 ALLOWED_TARGET_PREFIXES = (
     "nemo.collections.",
     "nemo.core.",
@@ -45,6 +47,7 @@ ALLOWED_TARGET_PREFIXES = (
     "omegaconf.",
     "megatron.",
     "uni2ts.",
+    "nemo_aligner.",
 )
 # Hydra's own entry points build or call whatever target their arguments name.
 HYDRA_HELPER_PREFIXES = ("hydra.utils.", "hydra._internal.")

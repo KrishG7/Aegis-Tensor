@@ -238,6 +238,27 @@ def test_a_benign_nemo_config_is_not_flagged(tmp_path, compress):
     assert result.findings == []
 
 
+@pytest.mark.claim("C50")
+@pytest.mark.parametrize(
+    "target",
+    [
+        "nemo_aligner.models.nlp.gpt.megatron_gpt_dpo_model.MegatronGPTDPOModel",
+        "nemo_aligner.models.nlp.gpt.gpt_sft_model.GPTSFTModel",
+    ],
+)
+def test_nvidia_nemo_aligner_targets_from_real_configs_are_not_reported(tmp_path, target):
+    """NVIDIA's NeMo-Aligner classes, as Nemotron-Mini-4B-Instruct and Mistral-NeMo-Minitron-8B-Instruct name them."""
+    findings, _ = _findings(_nemo(tmp_path / "model.nemo", f"target: {target}\nmodel:\n  hidden_size: 4096\n"))
+    assert findings == []
+
+
+@pytest.mark.claim("C49")
+@pytest.mark.parametrize("target", ["nemo_aligner.utils.os.system", "nemo_aligner.builtins.eval", "nemo_aligner.x.__globals__"])
+def test_a_nemo_aligner_target_that_reaches_code_is_still_critical(tmp_path, target):
+    findings, _ = _findings(_nemo(tmp_path / "model.nemo", f"model:\n  _target_: {target}\n"))
+    assert [(f.code, f.severity) for f in findings] == [("instantiate_dangerous_target", "CRITICAL")]
+
+
 def test_every_allowlisted_prefix_passes():
     for prefix in ALLOWED_TARGET_PREFIXES:
         assert judge_target(prefix + "Thing") == ("", ""), prefix
