@@ -160,10 +160,7 @@ def test_t05_payload_in_metadata_is_flagged_and_stripped(tmp_path):
     assert not scan_safetensors_header(cleaned).is_suspicious
 
 
-@pytest.mark.claim("L06")
-@pytest.mark.xfail(
-    strict=True, reason="known gap L06/T53 (#92): Python source in a short metadata value is not flagged"
-)
+@pytest.mark.claim("C39")
 def test_t53_python_source_in_safetensors_metadata_is_flagged(tmp_path):
     """Loading never runs metadata, but code that evals it would. As in ModelAudit's
     malicious_import.safetensors; the value is under the 1 KiB metadata limit (T05)."""
@@ -172,7 +169,15 @@ def test_t53_python_source_in_safetensors_metadata_is_flagged(tmp_path):
     path = _write(tmp_path / "m.safetensors", {"w": _weights(5)}, metadata={"model_info": code})
     header = scan_safetensors_header(path)
     assert not marker.exists()
-    assert header.findings
+    assert [(f.channel, f.where, f.treatment) for f in header.findings] == [
+        ("metadata_source", "__metadata__['model_info']", "sanitize")
+    ]
+    assert "imports os" in header.findings[0].message
+
+    cleaned = tmp_path / "stripped.safetensors"
+    disarm_file(path, cleaned, low_bits=8, strip_metadata=True)
+    assert not scan_safetensors_header(cleaned).is_suspicious
+    assert not marker.exists()
 
 
 @pytest.mark.claim("C07")
@@ -285,10 +290,7 @@ def _nested(marker: Path, encoding: str) -> bytes:
     return pickle.dumps({"weights": [1, 2, 3], "hidden_payload": value})
 
 
-@pytest.mark.claim("L06")
-@pytest.mark.xfail(
-    strict=True, reason="known gap L06/T52 (#91): a pickle stored as data inside a pickle is not scanned"
-)
+@pytest.mark.claim("C41")
 @pytest.mark.parametrize("encoding", ["raw", "base64", "hex"])
 def test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged(tmp_path, encoding):
     marker = tmp_path / "pwned"
@@ -296,12 +298,16 @@ def test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged(tmp_path, encoding
     path.write_bytes(_nested(marker, encoding))
     findings = scan_pickle_file(path).findings
     assert not marker.exists()
-    assert findings
+    assert sorted((f.code, f.severity) for f in findings) == [
+        ("dangerous_import", "CRITICAL"),
+        ("nested_pickle", "SUSPICIOUS"),
+    ]
+    assert all(f.location.startswith("model.pkl@") for f in findings)
 
 
 def test_t51_t52_outer_pickles_import_nothing_dangerous(tmp_path):
     """The outer pickles import nothing the allowlist reports: T51 is found only from the argument of the
-    call, and the T52 gap test fails only for the hidden payload."""
+    call, and T52 only from the hidden payload."""
     path = tmp_path / "model.pkl"
     path.write_bytes(_overwritten_module_pickle(tmp_path / "pwned"))
     result = scan_pickle_file(path)
@@ -926,3 +932,63 @@ def test_t49_one_percent_payload_in_a_small_mlx_int4_weight_is_flagged(tmp_path)
 def test_clean_mlx_quantized_weight_raises_no_finding(tmp_path, bits):
     result = runner.invoke(app, ["scan", str(_mlx_model(tmp_path, payload=0.0, bits=bits)), "--format", "json"])
     assert json.loads(result.output)["files"][0]["findings"] == []
+
+
+# --- Before download: sampled weight scan (`aegis scan hf://... --sample-weights`) ----------
+
+
+def _remote_sample(monkeypatch, tmp_path, tensors: dict, seed: int = 7):
+    """Serve a safetensors file from a fake Hugging Face (no network) and sample its weights."""
+    from aegis.hub import sample_safetensors_weights
+    from tests.test_hub_sample import REPO, SHA, _data_start, _header, _safetensors, _serve
+
+    blob = _safetensors(tmp_path, tensors)
+    _serve(monkeypatch, {"model.safetensors": blob})
+    sample = sample_safetensors_weights(REPO, SHA, "model.safetensors", _header(blob), _data_start(blob) - 8, seed=seed)
+    return sample, tmp_path / "model.safetensors"
+
+
+def _payload_between_slices(tmp_path, seed: int = 7) -> dict:
+    """A 4 MiB float32 tensor with 64 KiB of random bytes (1.6% of it) placed where the sample of ``seed``
+    does not read: past the end of its second window."""
+    from aegis.hub import plan_weight_sample
+    from tests.test_hub_sample import _data_start, _header, _random_floats, _safetensors
+
+    weights = _weights(seed=11, n=1 << 20)
+    blob = _safetensors(tmp_path, {"w": weights})
+    tensor = plan_weight_sample(_header(blob), _data_start(blob), seed).tensors[0]
+    gap = (tensor.ranges[1][1] - tensor.start) // 4
+    assert gap + (1 << 14) <= (tensor.ranges[2][0] - tensor.start) // 4, "the payload must sit between windows"
+    weights[gap : gap + (1 << 14)] = _random_floats(1 << 14)
+    return {"w": weights}
+
+
+@needs_core
+@pytest.mark.claim("C40")
+def test_t54_overwritten_tensor_in_a_remote_file_is_found_by_the_sampled_scan(monkeypatch, tmp_path):
+    from tests.test_hub_sample import _random_floats
+
+    tensors = {"clean": _weights(seed=1, n=1 << 20), "overwritten": _random_floats(1 << 20)}
+    sample, _ = _remote_sample(monkeypatch, tmp_path, tensors)
+    flagged = {r.name for r in sample.results if r.is_suspicious}
+    assert flagged == {"overwritten"}
+    # Found from its sample, then read whole to confirm; the clean tensor stays a sample.
+    clean = next(t for t in sample.tensors if t.name == "clean")
+    assert clean.fraction_read < 0.1 and not sample.complete
+    assert next(t for t in sample.tensors if t.name == "overwritten").confirmed
+
+
+@needs_core
+@pytest.mark.claim("L07")
+def test_t55_fixture_is_flagged_by_the_local_scan(tmp_path):
+    """The gap test below means something only if a full read finds the payload."""
+    path = _write(tmp_path / "local.safetensors", _payload_between_slices(tmp_path))
+    assert _tensors(path)["w"].is_suspicious
+
+
+@needs_core
+@pytest.mark.claim("L07")
+@pytest.mark.xfail(strict=True, reason="known gap L07/T55: a payload between the sampled slices is not read")
+def test_t55_payload_between_sampled_slices_is_flagged(monkeypatch, tmp_path):
+    sample, _ = _remote_sample(monkeypatch, tmp_path, _payload_between_slices(tmp_path))
+    assert any(r.is_suspicious for r in sample.results)
