@@ -360,6 +360,48 @@ def test_t62_file_opened_for_writing_when_a_pickle_loads_is_critical(tmp_path):
     assert repr(str(marker)) in findings[0].message
 
 
+@pytest.mark.claim("C44")
+@pytest.mark.parametrize("compress", ["gzip", "bz2", "xz", "lzma", "zlib"])
+def test_t58_payload_in_a_compressed_pickle_is_critical(tmp_path, compress):
+    """joblib.load and pickle.load(gzip.open(...)) decompress before unpickling; the scan does too."""
+    import bz2
+    import gzip
+    import lzma
+    import zlib
+
+    marker = tmp_path / "pwned"
+    payload = f"cposix\nsystem\n(Vtouch {marker}\ntR.".encode()
+    data = {
+        "gzip": lambda: gzip.compress(payload, mtime=0),
+        "bz2": lambda: bz2.compress(payload),
+        "xz": lambda: lzma.compress(payload),
+        "lzma": lambda: lzma.compress(payload, format=lzma.FORMAT_ALONE),
+        "zlib": lambda: zlib.compress(payload, 3),
+    }[compress]()
+    path = tmp_path / "model.joblib"
+    path.write_bytes(data)
+    result = scan_pickle_file(path)
+    assert not marker.exists()
+    assert result.format == compress
+    assert [(f.code, f.severity) for f in result.findings] == [("dangerous_import", "CRITICAL")]
+    assert result.findings[0].location.startswith(f"model.joblib[{compress}]@")
+
+
+@pytest.mark.claim("C45")
+def test_t59_compressed_pickle_that_cannot_be_read_whole_is_reported(tmp_path, monkeypatch):
+    import bz2
+
+    import aegis.picklescan as picklescan
+
+    monkeypatch.setattr(picklescan, "MAX_DECOMPRESSED_BYTES", 4 << 20)
+    path = tmp_path / "model.pkl"
+    path.write_bytes(bz2.compress(b"0" * (64 << 20)))  # 64 MiB in under 100 bytes
+    assert path.stat().st_size < 1024
+    assert ("decompression_limit", "SUSPICIOUS") in [(f.code, f.severity) for f in scan_pickle_file(path).findings]
+    path.write_bytes(b"\x04\x22\x4d\x18" + b"\x00" * 32)  # lz4 frame
+    assert [f.code for f in scan_pickle_file(path).findings] == ["compression_unavailable"]
+
+
 @pytest.mark.claim("C03")
 def test_t12_malformed_pickle_is_reported_not_skipped(tmp_path):
     clean = pickle.dumps({"w": [1.0] * 100})

@@ -229,6 +229,14 @@
       "text": "Flags a pickle stored as data inside a pickle, as in ModelAudit's nested-pickle samples: a bytes value, or a string that holds it as text, base64 or hex (also encoded more than once), is scanned as a pickle when it imports a global. Its findings carry the outer location, so a hidden `os.system` call is critical, and the nested pickle itself is reported (AEGIS-P018). Nesting is capped at three pickles, and decoding at 64 MiB per string and 256 MiB per file; a value past the budget that starts with a PROTO header is reported, not skipped. A nested pickle that imports nothing, ordinary strings, random bytes and pickled tensors are not flagged."
     },
     {
+      "id": "C44",
+      "text": "Scans pickles compressed with zlib, gzip, bz2, xz or lzma, as `joblib.dump(..., compress=...)`, `pandas.to_pickle` and `gzip.open` write them, and joblib's legacy `ZF` files: the format is read from the bytes, never the name, the pickle inside is decompressed and scanned like any other, concatenated streams are read as the loaders read them, compression inside compression and compressed tar or zip archives are followed, and findings name the compressed layer, so a compressed `os.system` call is critical."
+    },
+    {
+      "id": "C45",
+      "text": "Decompresses with a budget of 2 GiB per file, shared by every compressed layer, reading input in chunks: a stream that inflates past it (a decompression bomb), more than 1,024 concatenated streams, a truncated or damaged stream, bytes after the stream that start no other, and compression nested more than 3 layers deep are each reported, and the part read is still scanned. lz4, which joblib writes with the lz4 package and Python's standard library cannot read, is reported as not scanned (AEGIS-P022)."
+    },
+    {
       "id": "C47",
       "text": "Flags a pickle that carries a Python function as bytecode, as dill and cloudpickle write it (AEGIS-P025): calls to `dill._dill._create_code`, cloudpickle's `_builtin_type('CodeType')`, `types.CodeType`, `types.FunctionType` and `marshal.loads` are read without loading the file, and the finding lists the names the code uses and the strings it holds. It is critical when those names include a dangerous module or builtin such as `os` or `eval`, a name that reaches into the interpreter such as `__builtins__` or `__subclasses__`, or the parts of a dangerous global such as `torch` and `load`, or when they cannot be read statically; any other pickled bytecode is high. Code objects nested inside constants are each reported."
     },

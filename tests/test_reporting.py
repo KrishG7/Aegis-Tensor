@@ -180,6 +180,7 @@ def test_every_scanner_code_maps_to_exactly_one_rule():
         "malformed_pickle",
         "zip_tampered",
         "decompression_limit",
+        "compression_unavailable",
         "no_payload",
         "container_unreadable",
         "archive_7z",

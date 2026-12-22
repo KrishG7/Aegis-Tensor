@@ -5,7 +5,9 @@ checkpoints execute code. This scanner never executes or unpickles anything. It:
 
 * routes by magic bytes, not by file extension: raw pickle (protocols 0-5),
   PyTorch zip (``data.pkl``), legacy PyTorch tar and legacy concatenated
-  pickles, 7z, numpy ``.npy``/``.npz``. Unknown formats are a finding.
+  pickles, 7z, numpy ``.npy``/``.npz``, and pickles compressed with zlib, gzip,
+  bz2, xz or lzma (joblib), which are decompressed with a budget and scanned.
+  Unknown formats are a finding.
 * simulates the pickle stack and memo statically, so a callable assembled from
   memoized strings (MEMOIZE/PUT then GET then STACK_GLOBAL) is resolved and
   checked against the allowlist.
@@ -24,6 +26,7 @@ import bz2
 import codecs
 import encodings.aliases
 import io
+import lzma
 import mmap
 import pickletools
 import re
@@ -196,6 +199,17 @@ MAX_UNPACKED_BYTES = 2 << 30
 MAX_7Z_UNPACKED_BYTES = MAX_UNPACKED_BYTES
 # Unknown files get a best-effort opcode scan of this many leading bytes.
 BEST_EFFORT_BYTES = 1 << 20
+# Compressed pickles (T58, T59). joblib.load, pandas.read_pickle and pickle.load around gzip.open read
+# pickles compressed with these; lz4 (joblib, with the lz4 package) is recognised but not readable here.
+COMPRESSED_FORMATS = ("gzip", "zlib", "bz2", "xz", "lzma", "joblib-zfile", "lz4")
+# Most bytes decompressed from one file, shared by every compressed layer in it, so nesting cannot multiply
+# the memory a file takes. bz2 can expand far more than 1000:1, so a small file is a decompression bomb.
+MAX_DECOMPRESSED_BYTES = MAX_UNPACKED_BYTES
+# Most concatenated streams read from one compressed layer (loaders read them all as one).
+MAX_COMPRESSED_STREAMS = 1024
+# Compressed input is read in chunks of this size, so a stream never copies more input than this.
+COMPRESSED_CHUNK_BYTES = 256 << 10
+_BZ2_HEAD = re.compile(rb"BZh[1-9](?:\x31\x41\x59\x26\x53\x59|\x17\x72\x45\x38\x50\x90)")
 
 STRING_OPS = frozenset(
     {
@@ -224,6 +238,7 @@ class PickleFinding:
     # Stable machine code: dangerous_import, unknown_import, unresolved_import, unresolved_callable,
     # source_argument, impossible_argument, source_unverified, nested_pickle, pickled_bytecode,
     # pickled_filehandle, extension_registry, malformed_pickle, zip_tampered, no_payload, container_unreadable,
+    # decompression_limit, compression_unavailable,
     # archive_7z, malformed_npy, npy_object, unknown_format. See aegis/findings.py.
     code: str = "unknown_format"
 
@@ -241,6 +256,8 @@ class PickleScanResult:
     # produced by computing codec and conversion calls (T51).
     source_checks: dict = field(default_factory=dict, repr=False, compare=False)
     folded_bytes: int = field(default=0, repr=False, compare=False)
+    # Bytes decompressed from compressed layers so far (MAX_DECOMPRESSED_BYTES, T59).
+    decompressed_bytes: int = field(default=0, repr=False, compare=False)
     # Pickles stored as data (T52). For the pickle being read: values that may hold one, the values it hands
     # to an embedded loader (scanned there, T35), and the codec results computed from a value. Per scan: the
     # nested pickles reported (by length, then content) and the bytes decoded or read for them.
@@ -305,7 +322,64 @@ def detect_format(data: bytes | mmap.mmap, total_size: int | None = None) -> str
         return "pickle"
     if head[:1] in _PROTO01_FIRST_BYTES and _parses_as_pickle(bytes(data[:65536])):
         return "pickle"
+    kind, start = _compressed_start(head)
+    if kind == "lz4" or (kind and _starts_decompressing(bytes(data[:65536]), kind, start)):
+        return kind
     return "unknown"
+
+
+def _compressed_start(head: bytes) -> tuple[str, int]:
+    """(kind, offset of the compressed data) when ``head`` starts like a compressed stream, else ("", 0)."""
+    if head[:3] == b"\x1f\x8b\x08":
+        return "gzip", 0
+    if head[:6] == b"\xfd7zXZ\x00":
+        return "xz", 0
+    if _BZ2_HEAD.match(head):
+        return "bz2", 0
+    if head[:4] == b"\x04\x22\x4d\x18":
+        return "lz4", 0
+    if head[:4] == b"ZF0x":  # joblib before 0.10: b"ZF", the length in hex padded to 19 bytes, then zlib
+        return "joblib-zfile", 22 if head[21:22] == b" " else 21
+    # zlib: deflate with a window of at most 32 KiB, the header check, and no preset dictionary (FLG 0x20).
+    if (
+        len(head) >= 2
+        and head[0] & 0x0F == 8
+        and head[0] >> 4 <= 7
+        and not head[1] & 0x20
+        and not ((head[0] << 8) | head[1]) % 31
+    ):
+        return "zlib", 0
+    if len(head) >= 13 and head[0] == 0x5D:  # lzma "alone" (joblib's "lzma"): properties, dict size, length
+        dict_size = int.from_bytes(head[1:5], "little")
+        exponent = dict_size.bit_length() - 1
+        length = head[5:13]
+        if dict_size in (1 << exponent, 3 << (exponent - 1)) and (
+            length == b"\xff" * 8 or int.from_bytes(length, "little") < 1 << 48
+        ):
+            return "lzma", 0
+    return "", 0
+
+
+def _new_decompressor(kind: str):
+    if kind == "gzip":
+        return zlib.decompressobj(31)
+    if kind in ("zlib", "joblib-zfile"):
+        return zlib.decompressobj(15)
+    if kind == "bz2":
+        return bz2.BZ2Decompressor()
+    return lzma.LZMADecompressor(lzma.FORMAT_XZ if kind == "xz" else lzma.FORMAT_ALONE)
+
+
+_DECOMPRESS_ERRORS = (zlib.error, lzma.LZMAError, OSError, EOFError, ValueError)
+
+
+def _starts_decompressing(head: bytes, kind: str, start: int) -> bool:
+    """True when the first bytes decompress: two header bytes alone are not proof of a stream."""
+    try:
+        _new_decompressor(kind).decompress(head[start:], 1 << 16)
+    except _DECOMPRESS_ERRORS:
+        return False
+    return True
 
 
 def _parses_as_pickle(data: bytes) -> bool:
@@ -1819,6 +1893,134 @@ def _scan_npy(data, result: PickleScanResult, label: str) -> None:
         _scan_pickle_stream(blob[start + header_len :], result, f"{label}[object data]")
 
 
+class _Decompressed(io.BytesIO):
+    """Decompressed bytes, read in place like a memory map (``len``, slicing, file reads), so the pickle
+    scanner does not copy them."""
+
+    def __len__(self) -> int:
+        return self.getbuffer().nbytes
+
+    def __getitem__(self, key: slice | int) -> bytes | int:
+        item = self.getbuffer()[key]
+        return item if isinstance(item, int) else bytes(item)
+
+    def __bytes__(self) -> bytes:
+        return self.getvalue()
+
+
+def _zero_from(data, first: bytes, pos: int) -> bool:
+    """True when ``first`` and every byte of ``data`` from ``pos`` are zero (padding after a stream)."""
+    if first.strip(b"\x00"):
+        return False
+    while pos < len(data):
+        chunk = bytes(data[pos : pos + COMPRESSED_CHUNK_BYTES])
+        if chunk.strip(b"\x00"):
+            return False
+        pos += len(chunk)
+    return True
+
+
+def _decompress(data, kind: str, start: int, budget: int) -> tuple[_Decompressed, str]:
+    """Decompress ``data[start:]``, concatenated streams included, as the loaders read them.
+
+    Returns at most ``budget`` bytes and "" or what ended the read early: "budget", "streams" (more than
+    MAX_COMPRESSED_STREAMS), "truncated", "trailing" (bytes after a stream that start no other) or
+    "damaged: <error>". Input is read in chunks, so neither the size nor the number of streams can make it
+    copy more than a chunk per stream.
+    """
+    out = _Decompressed()
+    pos, feed, streams = start, b"", 0
+    while True:
+        if not feed:
+            feed = bytes(data[pos : pos + COMPRESSED_CHUNK_BYTES])
+            pos += len(feed)
+        if streams and (not feed or _zero_from(data, feed, pos)):
+            return out, ""
+        if not feed:
+            return out, "truncated"
+        if streams >= MAX_COMPRESSED_STREAMS:
+            return out, "streams"
+        decompressor = _new_decompressor(kind)
+        streams += 1
+        produced = 0
+        while True:
+            room = budget - out.tell()
+            try:
+                piece = decompressor.decompress(feed, room + 1)
+            except _DECOMPRESS_ERRORS as error:
+                return out, "trailing" if streams > 1 and not produced else f"damaged: {error}"
+            out.write(piece)
+            produced += len(piece)
+            if out.tell() > budget:
+                out.truncate(budget)
+                return out, "budget"
+            if decompressor.eof:
+                feed = decompressor.unused_data
+                break
+            feed = getattr(decompressor, "unconsumed_tail", b"")
+            if not feed and getattr(decompressor, "needs_input", True):
+                feed = bytes(data[pos : pos + COMPRESSED_CHUNK_BYTES])
+                pos += len(feed)
+                if not feed:
+                    return out, "truncated"
+
+
+def _scan_compressed(data, result: PickleScanResult, label: str, depth: int, kind: str) -> None:
+    """Decompress a compressed pickle (or archive) within the file's budget and scan what it holds (T58).
+    Whatever is not read, past the budget, the stream limit, a cut or damage, is reported (T59)."""
+    where = f"{label}[{kind}]"
+    if kind == "lz4":
+        result.add(
+            "SUSPICIOUS",
+            "compressed with lz4 (joblib writes it when the lz4 package is installed), which Python's standard "
+            "library cannot read: the pickle inside was not scanned",
+            label,
+            code="compression_unavailable",
+        )
+        return
+    if depth >= MAX_NESTING:
+        result.add(
+            "SUSPICIOUS",
+            f"{kind} data nested more than {MAX_NESTING} containers deep: not scanned",
+            where,
+            code="container_unreadable",
+        )
+        return
+    _, start = _compressed_start(bytes(data[:64]))
+    payload, stop = _decompress(data, kind, start, max(0, MAX_DECOMPRESSED_BYTES - result.decompressed_bytes))
+    result.decompressed_bytes += len(payload)
+    if stop == "budget":
+        result.add(
+            "SUSPICIOUS",
+            f"{kind} data inflates past the {MAX_DECOMPRESSED_BYTES >> 20} MiB decompression budget of a file "
+            f"(possible decompression bomb): {len(payload):,} bytes were scanned, the rest was not scanned",
+            where,
+            code="decompression_limit",
+        )
+    elif stop == "streams":
+        result.add(
+            "SUSPICIOUS",
+            f"more than {MAX_COMPRESSED_STREAMS} concatenated {kind} streams: the rest was not scanned",
+            where,
+            code="decompression_limit",
+        )
+    elif stop:
+        problem = {
+            "truncated": f"{kind} stream is truncated",
+            "trailing": f"bytes after the compressed stream are not a {kind} stream",
+        }.get(stop, f"{kind} stream is damaged ({stop.removeprefix('damaged: ')[:80]})")
+        result.add(
+            "SUSPICIOUS",
+            f"{problem}; the {len(payload):,} bytes decompressed before it were scanned",
+            where,
+            code="container_unreadable",
+        )
+    if len(payload):
+        _scan_bytes(payload, result, where, depth + 1)
+    elif not stop:
+        result.add("SUSPICIOUS", f"{kind} stream holds no data", where, code="unknown_format")
+
+
 def _scan_bytes(data, result: PickleScanResult, label: str, depth: int, report_unknown: bool = True) -> bool:
     """Route ``data`` by magic bytes. Returns True when a payload container was recognised."""
     fmt = detect_format(data)
@@ -1843,6 +2045,9 @@ def _scan_bytes(data, result: PickleScanResult, label: str, depth: int, report_u
         return True
     if fmt == "npy":
         _scan_npy(data, result, label)
+        return True
+    if fmt in COMPRESSED_FORMATS:
+        _scan_compressed(data, result, label, depth, fmt)
         return True
     if fmt == "safetensors":
         return False  # handled by the safetensors scanner; contains no pickle
