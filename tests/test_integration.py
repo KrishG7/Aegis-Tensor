@@ -28,7 +28,7 @@ import numpy as np
 import pytest
 from safetensors.numpy import load_file, save_file
 
-from tests.test_pickle_dill_cloudpickle import _consts, _dill_code, _dill_function, _pickle
+from tests.test_pickle_dill_cloudpickle import _consts, _dill_code, _dill_function, _fixture, _pickle, _real_code
 
 ROOT = Path(__file__).resolve().parent.parent
 FINDINGS_SCHEMA = json.loads((ROOT / "docs" / "schema" / "findings-v1.schema.json").read_text())
@@ -142,6 +142,24 @@ def test_dill_function_whose_code_uses_os_is_critical_inside_a_compressed_file(t
     assert code == 1
     assert report["verdict"]["level"] == "critical"
     assert any(rule == "AEGIS-P025" for rule, _ in rules(report))
+
+
+def test_the_report_says_what_real_pickled_bytecode_calls_in_every_output(tmp_path):
+    """F3: a dill function compiled by Python 3.13, in a bz2 file. Text, JSON and SARIF name the call."""
+    import bz2
+
+    path = tmp_path / "pipeline.pkl.bz2"
+    path.write_bytes(bz2.compress(_pickle(_real_code(_fixture("py313", "keyword")["code"], "dill"))))
+    says = "calls subprocess.Popen('touch MARKER', shell=True)"
+    code, report = scan_json(path)
+    assert code == 1
+    messages = [f["message"] for file in report["files"] for f in file["findings"]]
+    assert any(says in m and "Python 3.13" in m for m in messages)
+    squeeze = lambda text: "".join(text.replace("│", "").split())  # noqa: E731 - the table wraps long messages
+    assert squeeze(says) in squeeze(aegis("scan", path).stdout)
+    log = check_sarif(path)
+    assert any(says in r["message"]["text"] for run in log["runs"] for r in run["results"])
+    assert not (tmp_path / "MARKER").exists()
 
 
 def test_dangerous_metadata_is_flagged_and_strip_metadata_removes_only_it(tmp_path, marker):

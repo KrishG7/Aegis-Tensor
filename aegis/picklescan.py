@@ -43,6 +43,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, cast
 
+from aegis import bytecode
+
 # Modules whose import alone means arbitrary code execution or system access.
 DANGEROUS_MODULES = frozenset(
     {
@@ -1034,6 +1036,17 @@ def _code_names(args: tuple) -> tuple[list[str] | None, list[str]]:
     return None, []
 
 
+def _code_description(args: tuple) -> bytecode.Description | None:
+    """What code-object arguments do once the function they become is called, read statically (F3)."""
+    for index in range(1, len(args) - 2):
+        if isinstance(args[index], (bytes, bytearray, str)) and (
+            isinstance(args[index - 1], int) or args[index - 1] is _UNKNOWN
+        ):
+            code = bytecode.from_arguments(args, index, [])
+            return bytecode.describe(code) if code is not None else None
+    return None
+
+
 def _marshal_names(data: bytes) -> list[str]:
     """The identifier strings in marshalled data, read from its string records without unmarshalling it."""
     found: set[str] = set()
@@ -1049,7 +1062,15 @@ def _marshal_names(data: bytes) -> list[str]:
     return sorted(found)
 
 
-def _report_code(label: str, names: list[str] | None, strings: list[str], how: str, result, where: str) -> None:
+def _report_code(
+    label: str,
+    names: list[str] | None,
+    strings: list[str],
+    how: str,
+    result,
+    where: str,
+    description: bytecode.Description | None = None,
+) -> None:
     if names is None:
         result.add(
             "CRITICAL",
@@ -1068,7 +1089,12 @@ def _report_code(label: str, names: list[str] | None, strings: list[str], how: s
         + (f"the names {listed}" if names else "no names")
         + (f" and holds {held}" if held else "")
         + (f"; it names {', '.join(hits)}" if hits else "")
-        + ". It runs once the function it becomes is called",
+        + ". It runs once the function it becomes is called"
+        + (
+            f". Read statically as {description.python()} bytecode (never run), it {description.text()}"
+            if description is not None and description.text()
+            else ""
+        ),
         where,
         code="pickled_bytecode",
     )
@@ -1083,10 +1109,12 @@ def _check_dill_cloudpickle(func: object, args: object, result: PickleScanResult
     first = args[0] if args else None
     if kind == "code":
         names, strings = _code_names(args)
-        _report_code(label, names, strings, "pickled bytecode", result, where)
+        _report_code(label, names, strings, "pickled bytecode", result, where, _code_description(args))
     elif kind == "marshal":
         if isinstance(first, (bytes, bytearray)):
-            _report_code(label, _marshal_names(bytes(first)), [], "marshalled bytecode", result, where)
+            code = bytecode.read_marshal(bytes(first))
+            description = bytecode.describe(code) if code is not None else None
+            _report_code(label, _marshal_names(bytes(first)), [], "marshalled bytecode", result, where, description)
         else:
             _report_code(label, None, [], "marshalled bytecode", result, where)
     elif kind == "function" and not (isinstance(first, _Call) and first.made == "code"):

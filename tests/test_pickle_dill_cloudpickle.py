@@ -9,6 +9,8 @@ Any payload would at most create a marker file, and each test checks the marker 
 
 import json
 import marshal
+import struct
+from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
@@ -395,3 +397,117 @@ def test_the_cli_verdict_on_a_dill_function_that_names_os_is_critical(tmp_path, 
     assert cli.exit_code == 1
     assert "AEGIS-P025" in {f["rule"] for f in entry["findings"]}
     assert entry["verdict"]["level"] == "critical"
+
+
+# --- What the bytecode does (F3): real code objects from CPython 3.8 to 3.15 ----------------------
+# tests/data/bytecode holds code objects compiled (never run) by each version; they are written here in
+# the layout dill or cloudpickle uses for that version, and the finding must say what the code calls.
+
+BYTECODE_DATA = Path(__file__).parent / "data" / "bytecode"
+
+
+def _fixture(stem: str, sample: str) -> dict:
+    return json.loads((BYTECODE_DATA / f"{stem}.json").read_text())["samples"][sample]
+
+
+def _value(item: dict) -> bytes:
+    (kind, value), = item.items()  # fmt: skip
+    if kind == "s":
+        return _u(value)
+    if kind == "b":
+        return _b(bytes.fromhex(value))
+    if kind == "t":
+        return _tuple(*(_value(v) for v in value))
+    if kind == "code":
+        return _real_code(value, "dill")
+    if value is None:
+        return NONE
+    if isinstance(value, bool):
+        return b"\x88" if value else b"\x89"
+    if isinstance(value, int):
+        return _i(value) if 0 <= value < 256 else b"J" + value.to_bytes(4, "little", signed=True)
+    return b"G" + struct.pack(">d", value)
+
+
+def _real_code(fields: dict, writer: str) -> bytes:
+    """Code-object arguments as dill 0.4.1 (`_create_code`) or cloudpickle 3.1.3 (`_builtin_type('CodeType')`)
+    write them under the Python that compiled `fields`."""
+    modern = fields.get("co_exceptiontable") is not None
+    table = bytes.fromhex(fields["co_linetable"] or fields["co_lnotab"] or "")
+    names = lambda key: _tuple(*(_u(n) for n in fields[key]))  # noqa: E731
+    ints = [_i(fields[k]) for k in ("co_argcount", "co_posonlyargcount", "co_kwonlyargcount", "co_nlocals")]
+    ints += [_i(fields["co_stacksize"]), _value({"v": fields["co_flags"]})]
+    args = [*ints, _b(bytes.fromhex(fields["co_code"])), _tuple(*(_value(c) for c in fields["co_consts"]))]
+    args += [names("co_names"), names("co_varnames"), _u("<file>"), _u(fields["co_name"])]
+    if modern:
+        args.append(_u(fields["co_qualname"]))
+    args += [_i(fields["co_firstlineno"] % 256), _b(table)]
+    if modern:
+        args.append(_b(bytes.fromhex(fields["co_exceptiontable"])))
+    args += [names("co_freevars"), names("co_cellvars")]
+    if writer == "cloudpickle":
+        return _call(_call(_glob("cloudpickle.cloudpickle", "_builtin_type"), _u("CodeType")), *args)
+    has_lnotab_first = modern or fields.get("co_linetable") is not None
+    head = [_b(bytes.fromhex(fields["co_lnotab"] or ""))] if has_lnotab_first else []
+    return _call(_glob("dill._dill", "_create_code"), *head, *args)
+
+
+@pytest.mark.parametrize("stem", ["py38", "py39", "py310", "py311", "py312", "py313", "py314", "py315"])
+@pytest.mark.parametrize("writer", ["dill", "cloudpickle"])
+def test_the_finding_says_what_real_pickled_bytecode_calls(tmp_path, stem, writer):
+    fields = _fixture(stem, "system")["code"]
+    result = _scan(tmp_path, _pickle(_real_code(fields, writer)))
+    [finding] = _found(result, "pickled_bytecode")
+    assert finding.severity == "CRITICAL"
+    assert "imports os and calls os.system('touch MARKER')" in finding.message
+    version = stem[2] + "." + stem[3:]
+    assert "Read statically as Python " in finding.message and "never run" in finding.message
+    assert version in finding.message or "to" in finding.message
+
+
+@pytest.mark.parametrize(
+    ("sample", "says"),
+    [
+        # the scan reads a pickled None as an unknown value, so the slice 'so'[::-1] is not computed here
+        ("obfuscated", "calls getattr(__import__(…), 'system')('touch MARKER')"),
+        ("open_write", "calls open('MARKER', 'w')"),
+        ("from_import_alias", "calls subprocess.run(['sh', '-c', 'touch MARKER'], check=True)"),
+    ],
+)
+def test_obfuscated_and_aliased_calls_are_spelled_out(tmp_path, sample, says):
+    result = _scan(tmp_path, _pickle(_real_code(_fixture("py312", sample)["code"], "dill")))
+    [finding] = _found(result, "pickled_bytecode")
+    assert says in finding.message
+
+
+def test_benign_bytecode_keeps_its_severity_and_is_described(tmp_path):
+    """The generator expression inside is a code object of its own, with its own finding."""
+    result = _scan(tmp_path, _pickle(_real_code(_fixture("py313", "benign")["code"], "dill")))
+    findings = _found(result, "pickled_bytecode")
+    assert len(findings) == 2
+    assert {f.severity for f in findings} == {"SUSPICIOUS"}
+    assert any("calls sum(…), len(…), max(…)" in f.message for f in findings)
+
+
+@pytest.mark.parametrize("stem", ["py310", "py313", "py315"])
+def test_marshalled_bytecode_is_described_without_unmarshalling(tmp_path, monkeypatch, stem):
+    monkeypatch.setattr(marshal, "loads", lambda *a: pytest.fail("marshal.loads was called"))
+    data = bytes.fromhex(_fixture(stem, "closure")["marshal"])
+    result = _scan(tmp_path, _pickle(_call(_glob("marshal", "loads"), _b(data))))
+    [finding] = _found(result, "pickled_bytecode")
+    assert finding.severity == "CRITICAL"
+    assert "imports os and calls os.system(cmd)" in finding.message
+
+
+def test_bytecode_no_version_reads_is_reported_without_a_description(tmp_path, marker):
+    code = _dill_code(["os", "system"], _consts(f"touch {marker}")).replace(b"\x97\x00d\x01", b"\xff\xffd\x01")
+    [finding] = _found(_scan(tmp_path, _pickle(_dill_function(code))), "pickled_bytecode")
+    assert finding.severity == "CRITICAL"
+    assert "Read statically" not in finding.message
+
+
+def test_the_hand_built_fixture_bytecode_is_read_for_what_it_is(tmp_path, marker):
+    """The builders' bytecode is valid 3.11 code: RESUME, then `import os` into a local, then return."""
+    code = _dill_code(["os", "system"], _consts(f"touch {marker}"))
+    [finding] = _found(_scan(tmp_path, _pickle(_dill_function(code))), "pickled_bytecode")
+    assert "Read statically as Python 3.11 to 3.12 bytecode (never run), it imports os" in finding.message

@@ -1101,3 +1101,15 @@ def test_t75_real_submodule_named_like_a_dangerous_module_is_not_an_attack(tmp_p
     attack = f"model:\n  _target_: {real.rsplit('.', 1)[0]}.os.system\n  _args_: ['touch {marker}']\n"
     assert _config_codes(_nemo_archive(tmp_path / "b.nemo", attack)) == [("instantiate_dangerous_target", "CRITICAL")]
     assert not marker.exists()
+
+
+def test_t61_the_finding_says_what_the_bytecode_calls(tmp_path):
+    """F3: a dill function compiled by Python 3.12 is read statically and its call is spelled out."""
+    from tests.test_pickle_dill_cloudpickle import _fixture, _pickle, _real_code
+
+    path = tmp_path / "pipeline.pkl"
+    path.write_bytes(_pickle(_real_code(_fixture("py312", "system")["code"], "dill")))
+    [finding] = [f for f in scan_pickle_file(path).findings if f.code == "pickled_bytecode"]
+    assert finding.severity == "CRITICAL"
+    assert "Python 3.12 bytecode (never run), it imports os and calls os.system('touch MARKER')" in finding.message
+    assert not (tmp_path / "MARKER").exists()

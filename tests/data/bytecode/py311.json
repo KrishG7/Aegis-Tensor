@@ -1,0 +1,1607 @@
+{
+ "python": "3.11.16",
+ "samples": {
+  "system": {
+   "source": "def step(x):\n    import os\n    os.system('touch MARKER')\n    return x\n",
+   "code": {
+    "co_argcount": 1,
+    "co_posonlyargcount": 0,
+    "co_kwonlyargcount": 0,
+    "co_nlocals": 2,
+    "co_stacksize": 3,
+    "co_flags": 16777219,
+    "co_varnames": [
+     "x",
+     "os"
+    ],
+    "co_filename": "<system>",
+    "co_name": "step",
+    "co_qualname": "step",
+    "co_firstlineno": 1,
+    "co_freevars": [],
+    "co_cellvars": [],
+    "co_code": "9700640164006c007d017c01a00100000000000000000000000000000000000000006402a6010000ab01000000000000000001007c005300",
+    "co_consts": [
+     {
+      "v": null
+     },
+     {
+      "v": 0
+     },
+     {
+      "s": "touch MARKER"
+     }
+    ],
+    "co_names": [
+     "os",
+     "system"
+    ],
+    "co_lnotab": "020108012a01",
+    "co_linetable": "8000d8040d804980498049d8040687498249886ed1041dd4041dd0041dd80b0c8048",
+    "co_exceptiontable": "",
+    "dis": [
+     [
+      0,
+      "RESUME",
+      0
+     ],
+     [
+      2,
+      "LOAD_CONST",
+      0
+     ],
+     [
+      4,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      6,
+      "IMPORT_NAME",
+      "os"
+     ],
+     [
+      8,
+      "STORE_FAST",
+      "os"
+     ],
+     [
+      10,
+      "LOAD_FAST",
+      "os"
+     ],
+     [
+      12,
+      "LOAD_METHOD",
+      "system"
+     ],
+     [
+      34,
+      "LOAD_CONST",
+      "touch MARKER"
+     ],
+     [
+      36,
+      "PRECALL",
+      1
+     ],
+     [
+      40,
+      "CALL",
+      1
+     ],
+     [
+      50,
+      "POP_TOP",
+      null
+     ],
+     [
+      52,
+      "LOAD_FAST",
+      "x"
+     ],
+     [
+      54,
+      "RETURN_VALUE",
+      null
+     ]
+    ]
+   },
+   "marshal": "e30100000000000000000000000300000003000001f3380000009700640164006c007d017c01a00100000000000000000000000000000000000000006402a6010000ab01000000000000000001007c00530029034ee900000000fa0c746f756368204d41524b45522902da026f73da0673797374656d2902da0178720400000073020000002020fa083c73797374656d3eda047374657072080000000100000073220000008000d8040d804980498049d8040687498249886ed1041dd4041dd0041dd80b0c8048f300000000"
+  },
+  "from_import_alias": {
+   "source": "def step(x):\n    from subprocess import run as r\n    r(['sh', '-c', 'touch MARKER'], check=True)\n    return x\n",
+   "code": {
+    "co_argcount": 1,
+    "co_posonlyargcount": 0,
+    "co_kwonlyargcount": 0,
+    "co_nlocals": 2,
+    "co_stacksize": 4,
+    "co_flags": 16777219,
+    "co_varnames": [
+     "x",
+     "r"
+    ],
+    "co_filename": "<from_import_alias>",
+    "co_name": "step",
+    "co_qualname": "step",
+    "co_firstlineno": 1,
+    "co_freevars": [],
+    "co_cellvars": [],
+    "co_code": "9700640164026c006d017d01010002007c0167006403a2016404ac05a6020000ab02000000000000000001007c005300",
+    "co_consts": [
+     {
+      "v": null
+     },
+     {
+      "v": 0
+     },
+     {
+      "t": [
+       {
+        "s": "run"
+       }
+      ]
+     },
+     {
+      "t": [
+       {
+        "s": "sh"
+       },
+       {
+        "s": "-c"
+       },
+       {
+        "s": "touch MARKER"
+       }
+      ]
+     },
+     {
+      "v": true
+     },
+     {
+      "t": [
+       {
+        "s": "check"
+       }
+      ]
+     }
+    ],
+    "co_names": [
+     "subprocess",
+     "run"
+    ],
+    "co_lnotab": "02010c011e01",
+    "co_linetable": "8000d80423d00423d00423d00423d00423d00423d804058041d00622d00622d00622a824d0042fd1042fd4042fd0042fd80b0c8048",
+    "co_exceptiontable": "",
+    "dis": [
+     [
+      0,
+      "RESUME",
+      0
+     ],
+     [
+      2,
+      "LOAD_CONST",
+      0
+     ],
+     [
+      4,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      6,
+      "IMPORT_NAME",
+      "subprocess"
+     ],
+     [
+      8,
+      "IMPORT_FROM",
+      "run"
+     ],
+     [
+      10,
+      "STORE_FAST",
+      "r"
+     ],
+     [
+      12,
+      "POP_TOP",
+      null
+     ],
+     [
+      14,
+      "PUSH_NULL",
+      null
+     ],
+     [
+      16,
+      "LOAD_FAST",
+      "r"
+     ],
+     [
+      18,
+      "BUILD_LIST",
+      0
+     ],
+     [
+      20,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      22,
+      "LIST_EXTEND",
+      1
+     ],
+     [
+      24,
+      "LOAD_CONST",
+      true
+     ],
+     [
+      26,
+      "KW_NAMES",
+      null
+     ],
+     [
+      28,
+      "PRECALL",
+      2
+     ],
+     [
+      32,
+      "CALL",
+      2
+     ],
+     [
+      42,
+      "POP_TOP",
+      null
+     ],
+     [
+      44,
+      "LOAD_FAST",
+      "x"
+     ],
+     [
+      46,
+      "RETURN_VALUE",
+      null
+     ]
+    ]
+   },
+   "marshal": "e30100000000000000000000000400000003000001f3300000009700640164026c006d017d01010002007c0167006403a2016404ac05a6020000ab02000000000000000001007c00530029064ee9000000002901da0372756e2903da027368fa022d63fa0c746f756368204d41524b4552542901da05636865636b2902da0a73756270726f6365737372030000002902da0178da017273020000002020fa133c66726f6d5f696d706f72745f616c6961733eda0473746570720c0000000100000073350000008000d80423d00423d00423d00423d00423d00423d804058041d00622d00622d00622a824d0042fd1042fd4042fd0042fd80b0c8048f300000000"
+  },
+  "open_write": {
+   "source": "def step(x):\n    with open('MARKER', 'w') as f:\n        f.write('x')\n    return x\n",
+   "code": {
+    "co_argcount": 1,
+    "co_posonlyargcount": 0,
+    "co_kwonlyargcount": 0,
+    "co_nlocals": 2,
+    "co_stacksize": 6,
+    "co_flags": 16777219,
+    "co_varnames": [
+     "x",
+     "f"
+    ],
+    "co_filename": "<open_write>",
+    "co_name": "step",
+    "co_qualname": "step",
+    "co_firstlineno": 1,
+    "co_freevars": [],
+    "co_cellvars": [],
+    "co_code": "970074010000000000000000000064016402a6020000ab02000000000000000035007d017c01a00100000000000000000000000000000000000000006403a6010000ab0100000000000000000100640064006400a6020000ab02000000000000000001006e0b230031007304770278035900770101005900010001007c005300",
+    "co_consts": [
+     {
+      "v": null
+     },
+     {
+      "s": "MARKER"
+     },
+     {
+      "s": "w"
+     },
+     {
+      "s": "x"
+     }
+    ],
+    "co_names": [
+     "open",
+     "write"
+    ],
+    "co_lnotab": "020122012aff2e02",
+    "co_linetable": "8000dd090d88689803d1091cd4091cf000010515a001d808098f078a079003890c8c0c880cf003010515f000010515f000010515f100010515f400010515f000010515f000010515f000010515f000010515f000010515f000010515f8f8f8f000010515f000010515f000010515f000010515e00b0c8048",
+    "co_exceptiontable": "91163303b3043707ba013707",
+    "dis": [
+     [
+      0,
+      "RESUME",
+      0
+     ],
+     [
+      2,
+      "LOAD_GLOBAL",
+      "open"
+     ],
+     [
+      14,
+      "LOAD_CONST",
+      "MARKER"
+     ],
+     [
+      16,
+      "LOAD_CONST",
+      "w"
+     ],
+     [
+      18,
+      "PRECALL",
+      2
+     ],
+     [
+      22,
+      "CALL",
+      2
+     ],
+     [
+      32,
+      "BEFORE_WITH",
+      null
+     ],
+     [
+      34,
+      "STORE_FAST",
+      "f"
+     ],
+     [
+      36,
+      "LOAD_FAST",
+      "f"
+     ],
+     [
+      38,
+      "LOAD_METHOD",
+      "write"
+     ],
+     [
+      60,
+      "LOAD_CONST",
+      "x"
+     ],
+     [
+      62,
+      "PRECALL",
+      1
+     ],
+     [
+      66,
+      "CALL",
+      1
+     ],
+     [
+      76,
+      "POP_TOP",
+      null
+     ],
+     [
+      78,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      80,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      82,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      84,
+      "PRECALL",
+      2
+     ],
+     [
+      88,
+      "CALL",
+      2
+     ],
+     [
+      98,
+      "POP_TOP",
+      null
+     ],
+     [
+      100,
+      "JUMP_FORWARD",
+      124
+     ],
+     [
+      102,
+      "PUSH_EXC_INFO",
+      null
+     ],
+     [
+      104,
+      "WITH_EXCEPT_START",
+      null
+     ],
+     [
+      106,
+      "POP_JUMP_FORWARD_IF_TRUE",
+      116
+     ],
+     [
+      108,
+      "RERAISE",
+      2
+     ],
+     [
+      110,
+      "COPY",
+      3
+     ],
+     [
+      112,
+      "POP_EXCEPT",
+      null
+     ],
+     [
+      114,
+      "RERAISE",
+      1
+     ],
+     [
+      116,
+      "POP_TOP",
+      null
+     ],
+     [
+      118,
+      "POP_EXCEPT",
+      null
+     ],
+     [
+      120,
+      "POP_TOP",
+      null
+     ],
+     [
+      122,
+      "POP_TOP",
+      null
+     ],
+     [
+      124,
+      "LOAD_FAST",
+      "x"
+     ],
+     [
+      126,
+      "RETURN_VALUE",
+      null
+     ]
+    ]
+   },
+   "marshal": "e30100000000000000000000000600000003000001f380000000970074010000000000000000000064016402a6020000ab02000000000000000035007d017c01a00100000000000000000000000000000000000000006403a6010000ab0100000000000000000100640064006400a6020000ab02000000000000000001006e0b230031007304770278035900770101005900010001007c00530029044eda064d41524b4552da0177da01782902da046f70656eda05777269746529027204000000da016673020000002020fa0c3c6f70656e5f77726974653eda047374657072090000000100000073780000008000dd090d88689803d1091cd4091cf000010515a001d808098f078a079003890c8c0c880cf003010515f000010515f000010515f100010515f400010515f000010515f000010515f000010515f000010515f000010515f000010515f8f8f8f000010515f000010515f000010515f000010515e00b0c8048730c00000091163303b3043707ba013707"
+  },
+  "obfuscated": {
+   "source": "def step(x):\n    g = __import__('so'[::-1])\n    getattr(g, 'sys' + 'tem')('touch MARKER')\n    return x\n",
+   "code": {
+    "co_argcount": 1,
+    "co_posonlyargcount": 0,
+    "co_kwonlyargcount": 0,
+    "co_nlocals": 2,
+    "co_stacksize": 6,
+    "co_flags": 16777219,
+    "co_varnames": [
+     "x",
+     "g"
+    ],
+    "co_filename": "<obfuscated>",
+    "co_name": "step",
+    "co_qualname": "step",
+    "co_firstlineno": 1,
+    "co_freevars": [],
+    "co_cellvars": [],
+    "co_code": "97007401000000000000000000006401640064006402850319000000000000000000a6010000ab0100000000000000007d0102007403000000000000000000007c016403a6020000ab0200000000000000006404a6010000ab01000000000000000001007c005300",
+    "co_consts": [
+     {
+      "v": null
+     },
+     {
+      "s": "so"
+     },
+     {
+      "v": -1
+     },
+     {
+      "s": "system"
+     },
+     {
+      "s": "touch MARKER"
+     }
+    ],
+    "co_names": [
+     "__import__",
+     "getattr"
+    ],
+    "co_lnotab": "020130013201",
+    "co_linetable": "8000dd081290349804980498229804943ad1081ed4081e8041d8041d85478841887dd1041dd4041d986ed1042dd4042dd0042dd80b0c8048",
+    "co_exceptiontable": "",
+    "dis": [
+     [
+      0,
+      "RESUME",
+      0
+     ],
+     [
+      2,
+      "LOAD_GLOBAL",
+      "__import__"
+     ],
+     [
+      14,
+      "LOAD_CONST",
+      "so"
+     ],
+     [
+      16,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      18,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      20,
+      "LOAD_CONST",
+      -1
+     ],
+     [
+      22,
+      "BUILD_SLICE",
+      3
+     ],
+     [
+      24,
+      "BINARY_SUBSCR",
+      null
+     ],
+     [
+      34,
+      "PRECALL",
+      1
+     ],
+     [
+      38,
+      "CALL",
+      1
+     ],
+     [
+      48,
+      "STORE_FAST",
+      "g"
+     ],
+     [
+      50,
+      "PUSH_NULL",
+      null
+     ],
+     [
+      52,
+      "LOAD_GLOBAL",
+      "getattr"
+     ],
+     [
+      64,
+      "LOAD_FAST",
+      "g"
+     ],
+     [
+      66,
+      "LOAD_CONST",
+      "system"
+     ],
+     [
+      68,
+      "PRECALL",
+      2
+     ],
+     [
+      72,
+      "CALL",
+      2
+     ],
+     [
+      82,
+      "LOAD_CONST",
+      "touch MARKER"
+     ],
+     [
+      84,
+      "PRECALL",
+      1
+     ],
+     [
+      88,
+      "CALL",
+      1
+     ],
+     [
+      98,
+      "POP_TOP",
+      null
+     ],
+     [
+      100,
+      "LOAD_FAST",
+      "x"
+     ],
+     [
+      102,
+      "RETURN_VALUE",
+      null
+     ]
+    ]
+   },
+   "marshal": "e30100000000000000000000000600000003000001f36800000097007401000000000000000000006401640064006402850319000000000000000000a6010000ab0100000000000000007d0102007403000000000000000000007c016403a6020000ab0200000000000000006404a6010000ab01000000000000000001007c00530029054eda02736fe9ffffffffda0673797374656dfa0c746f756368204d41524b45522902da0a5f5f696d706f72745f5fda07676574617474722902da0178da016773020000002020fa0c3c6f6266757363617465643eda0473746570720b0000000100000073380000008000dd081290349804980498229804943ad1081ed4081e8041d8041d85478841887dd1041dd4041d986ed1042dd4042dd0042dd80b0c8048f300000000"
+  },
+  "module_alias": {
+   "source": "import os as o\nrun = o.popen\nrun('touch MARKER')\n",
+   "code": {
+    "co_argcount": 0,
+    "co_posonlyargcount": 0,
+    "co_kwonlyargcount": 0,
+    "co_nlocals": 0,
+    "co_stacksize": 3,
+    "co_flags": 16777216,
+    "co_varnames": [],
+    "co_filename": "<module_alias>",
+    "co_name": "<module>",
+    "co_qualname": "<module>",
+    "co_firstlineno": 1,
+    "co_freevars": [],
+    "co_cellvars": [],
+    "co_code": "9700640064016c005a0165016a0200000000000000005a03020065036402a6010000ab010000000000000000010064015300",
+    "co_consts": [
+     {
+      "v": 0
+     },
+     {
+      "v": null
+     },
+     {
+      "s": "touch MARKER"
+     }
+    ],
+    "co_names": [
+     "os",
+     "o",
+     "popen",
+     "run"
+    ],
+    "co_lnotab": "00ff020108010e01",
+    "co_linetable": "f003010101d8000e800e800e800ed8060784678003d800038003804ed10013d40013d00013d00013d00013",
+    "co_exceptiontable": "",
+    "dis": [
+     [
+      0,
+      "RESUME",
+      0
+     ],
+     [
+      2,
+      "LOAD_CONST",
+      0
+     ],
+     [
+      4,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      6,
+      "IMPORT_NAME",
+      "os"
+     ],
+     [
+      8,
+      "STORE_NAME",
+      "o"
+     ],
+     [
+      10,
+      "LOAD_NAME",
+      "o"
+     ],
+     [
+      12,
+      "LOAD_ATTR",
+      "popen"
+     ],
+     [
+      22,
+      "STORE_NAME",
+      "run"
+     ],
+     [
+      24,
+      "PUSH_NULL",
+      null
+     ],
+     [
+      26,
+      "LOAD_NAME",
+      "run"
+     ],
+     [
+      28,
+      "LOAD_CONST",
+      "touch MARKER"
+     ],
+     [
+      30,
+      "PRECALL",
+      1
+     ],
+     [
+      34,
+      "CALL",
+      1
+     ],
+     [
+      44,
+      "POP_TOP",
+      null
+     ],
+     [
+      46,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      48,
+      "RETURN_VALUE",
+      null
+     ]
+    ]
+   },
+   "marshal": "e30000000000000000000000000300000000000001f3320000009700640064016c005a0165016a0200000000000000005a03020065036402a6010000ab0100000000000000000100640153002903e9000000004efa0c746f756368204d41524b45522904da026f73da016fda05706f70656eda0372756ea900f300000000fa0e3c6d6f64756c655f616c6961733efa083c6d6f64756c653e720b00000001000000732b000000f003010101d8000e800e800e800ed8060784678003d800038003804ed10013d40013d00013d00013d000137209000000"
+  },
+  "dotted_import": {
+   "source": "def step(x):\n    import urllib.request\n    return urllib.request.urlopen('http://example.invalid/MARKER').read()\n",
+   "code": {
+    "co_argcount": 1,
+    "co_posonlyargcount": 0,
+    "co_kwonlyargcount": 0,
+    "co_nlocals": 2,
+    "co_stacksize": 3,
+    "co_flags": 16777219,
+    "co_varnames": [
+     "x",
+     "urllib"
+    ],
+    "co_filename": "<dotted_import>",
+    "co_name": "step",
+    "co_qualname": "step",
+    "co_firstlineno": 1,
+    "co_freevars": [],
+    "co_cellvars": [],
+    "co_code": "9700640164006c007d017c016a010000000000000000a00200000000000000000000000000000000000000006402a6010000ab010000000000000000a0030000000000000000000000000000000000000000a6000000ab0000000000000000005300",
+    "co_consts": [
+     {
+      "v": null
+     },
+     {
+      "v": 0
+     },
+     {
+      "s": "http://example.invalid/MARKER"
+     }
+    ],
+    "co_names": [
+     "urllib.request",
+     "request",
+     "urlopen",
+     "read"
+    ],
+    "co_lnotab": "02010801",
+    "co_linetable": "8000d80419d00419d00419d00419d80b118c3ed70b21d20b21d02241d10b42d40b42d70b47d20b47d10b49d40b49d00449",
+    "co_exceptiontable": "",
+    "dis": [
+     [
+      0,
+      "RESUME",
+      0
+     ],
+     [
+      2,
+      "LOAD_CONST",
+      0
+     ],
+     [
+      4,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      6,
+      "IMPORT_NAME",
+      "urllib.request"
+     ],
+     [
+      8,
+      "STORE_FAST",
+      "urllib"
+     ],
+     [
+      10,
+      "LOAD_FAST",
+      "urllib"
+     ],
+     [
+      12,
+      "LOAD_ATTR",
+      "request"
+     ],
+     [
+      22,
+      "LOAD_METHOD",
+      "urlopen"
+     ],
+     [
+      44,
+      "LOAD_CONST",
+      "http://example.invalid/MARKER"
+     ],
+     [
+      46,
+      "PRECALL",
+      1
+     ],
+     [
+      50,
+      "CALL",
+      1
+     ],
+     [
+      60,
+      "LOAD_METHOD",
+      "read"
+     ],
+     [
+      82,
+      "PRECALL",
+      0
+     ],
+     [
+      86,
+      "CALL",
+      0
+     ],
+     [
+      96,
+      "RETURN_VALUE",
+      null
+     ]
+    ]
+   },
+   "marshal": "e30100000000000000000000000300000003000001f3620000009700640164006c007d017c016a010000000000000000a00200000000000000000000000000000000000000006402a6010000ab010000000000000000a0030000000000000000000000000000000000000000a6000000ab000000000000000000530029034ee900000000fa1d687474703a2f2f6578616d706c652e696e76616c69642f4d41524b45522904da0e75726c6c69622e72657175657374da0772657175657374da0775726c6f70656eda04726561642902da0178da0675726c6c696273020000002020fa0f3c646f747465645f696d706f72743eda0473746570720b0000000100000073310000008000d80419d00419d00419d00419d80b118c3ed70b21d20b21d02241d10b42d40b42d70b47d20b47d10b49d40b49d00449f300000000"
+  },
+  "keyword": {
+   "source": "def step(x):\n    import subprocess\n    subprocess.Popen('touch MARKER', shell=True)\n",
+   "code": {
+    "co_argcount": 1,
+    "co_posonlyargcount": 0,
+    "co_kwonlyargcount": 0,
+    "co_nlocals": 2,
+    "co_stacksize": 4,
+    "co_flags": 16777219,
+    "co_varnames": [
+     "x",
+     "subprocess"
+    ],
+    "co_filename": "<keyword>",
+    "co_name": "step",
+    "co_qualname": "step",
+    "co_firstlineno": 1,
+    "co_freevars": [],
+    "co_cellvars": [],
+    "co_code": "9700640164006c007d017c01a001000000000000000000000000000000000000000064026403ac04a6020000ab020000000000000000010064005300",
+    "co_consts": [
+     {
+      "v": null
+     },
+     {
+      "v": 0
+     },
+     {
+      "s": "touch MARKER"
+     },
+     {
+      "v": true
+     },
+     {
+      "t": [
+       {
+        "s": "shell"
+       }
+      ]
+     }
+    ],
+    "co_names": [
+     "subprocess",
+     "Popen"
+    ],
+    "co_lnotab": "02010801",
+    "co_linetable": "8000d80415d00415d00415d00415d8040ed70414d20414905ea834d00414d10430d40430d00430d00430d00430",
+    "co_exceptiontable": "",
+    "dis": [
+     [
+      0,
+      "RESUME",
+      0
+     ],
+     [
+      2,
+      "LOAD_CONST",
+      0
+     ],
+     [
+      4,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      6,
+      "IMPORT_NAME",
+      "subprocess"
+     ],
+     [
+      8,
+      "STORE_FAST",
+      "subprocess"
+     ],
+     [
+      10,
+      "LOAD_FAST",
+      "subprocess"
+     ],
+     [
+      12,
+      "LOAD_METHOD",
+      "Popen"
+     ],
+     [
+      34,
+      "LOAD_CONST",
+      "touch MARKER"
+     ],
+     [
+      36,
+      "LOAD_CONST",
+      true
+     ],
+     [
+      38,
+      "KW_NAMES",
+      null
+     ],
+     [
+      40,
+      "PRECALL",
+      2
+     ],
+     [
+      44,
+      "CALL",
+      2
+     ],
+     [
+      54,
+      "POP_TOP",
+      null
+     ],
+     [
+      56,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      58,
+      "RETURN_VALUE",
+      null
+     ]
+    ]
+   },
+   "marshal": "e30100000000000000000000000400000003000001f33c0000009700640164006c007d017c01a001000000000000000000000000000000000000000064026403ac04a6020000ab02000000000000000001006400530029054ee900000000fa0c746f756368204d41524b4552542901da057368656c6c2902da0a73756270726f63657373da05506f70656e2902da0178720500000073020000002020fa093c6b6579776f72643eda0473746570720900000001000000732d0000008000d80415d00415d00415d00415d8040ed70414d20414905ea834d00414d10430d40430d00430d00430d00430f300000000"
+  },
+  "eval_builtins": {
+   "source": "def step(x):\n    return eval(compile('x', '<s>', 'eval'), {'__builtins__': None})\n",
+   "code": {
+    "co_argcount": 1,
+    "co_posonlyargcount": 0,
+    "co_kwonlyargcount": 0,
+    "co_nlocals": 1,
+    "co_stacksize": 7,
+    "co_flags": 16777219,
+    "co_varnames": [
+     "x"
+    ],
+    "co_filename": "<eval_builtins>",
+    "co_name": "step",
+    "co_qualname": "step",
+    "co_firstlineno": 1,
+    "co_freevars": [],
+    "co_cellvars": [],
+    "co_code": "9700740100000000000000000000740300000000000000000000640164026403a6030000ab030000000000000000640464006901a6020000ab0200000000000000005300",
+    "co_consts": [
+     {
+      "v": null
+     },
+     {
+      "s": "x"
+     },
+     {
+      "s": "<s>"
+     },
+     {
+      "s": "eval"
+     },
+     {
+      "s": "__builtins__"
+     }
+    ],
+    "co_names": [
+     "eval",
+     "compile"
+    ],
+    "co_lnotab": "0201",
+    "co_linetable": "8000dd0b0f950798039855a046d1102bd4102ba86eb864d02d43d10b44d40b44d00444",
+    "co_exceptiontable": "",
+    "dis": [
+     [
+      0,
+      "RESUME",
+      0
+     ],
+     [
+      2,
+      "LOAD_GLOBAL",
+      "eval"
+     ],
+     [
+      14,
+      "LOAD_GLOBAL",
+      "compile"
+     ],
+     [
+      26,
+      "LOAD_CONST",
+      "x"
+     ],
+     [
+      28,
+      "LOAD_CONST",
+      "<s>"
+     ],
+     [
+      30,
+      "LOAD_CONST",
+      "eval"
+     ],
+     [
+      32,
+      "PRECALL",
+      3
+     ],
+     [
+      36,
+      "CALL",
+      3
+     ],
+     [
+      46,
+      "LOAD_CONST",
+      "__builtins__"
+     ],
+     [
+      48,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      50,
+      "BUILD_MAP",
+      1
+     ],
+     [
+      52,
+      "PRECALL",
+      2
+     ],
+     [
+      56,
+      "CALL",
+      2
+     ],
+     [
+      66,
+      "RETURN_VALUE",
+      null
+     ]
+    ]
+   },
+   "marshal": "e30100000000000000000000000700000003000001f3440000009700740100000000000000000000740300000000000000000000640164026403a6030000ab030000000000000000640464006901a6020000ab020000000000000000530029054eda0178fa033c733eda046576616cda0c5f5f6275696c74696e735f5f29027204000000da07636f6d70696c6529017202000000730100000020fa0f3c6576616c5f6275696c74696e733eda047374657072080000000100000073230000008000dd0b0f950798039855a046d1102bd4102ba86eb864d02d43d10b44d40b44d00444f300000000"
+  },
+  "benign": {
+   "source": "def scale(x):\n    total = sum(v * 2.0 for v in x)\n    return [total, len(x), max(x)]\n",
+   "code": {
+    "co_argcount": 1,
+    "co_posonlyargcount": 0,
+    "co_kwonlyargcount": 0,
+    "co_nlocals": 2,
+    "co_stacksize": 5,
+    "co_flags": 16777219,
+    "co_varnames": [
+     "x",
+     "total"
+    ],
+    "co_filename": "<benign>",
+    "co_name": "scale",
+    "co_qualname": "scale",
+    "co_firstlineno": 1,
+    "co_freevars": [],
+    "co_cellvars": [],
+    "co_code": "9700740100000000000000000000640184007c004400a6000000ab000000000000000000a6010000ab0100000000000000007d017c017403000000000000000000007c00a6010000ab0100000000000000007405000000000000000000007c00a6010000ab01000000000000000067035300",
+    "co_consts": [
+     {
+      "v": null
+     },
+     {
+      "code": {
+       "co_argcount": 1,
+       "co_posonlyargcount": 0,
+       "co_kwonlyargcount": 0,
+       "co_nlocals": 2,
+       "co_stacksize": 3,
+       "co_flags": 16777267,
+       "co_varnames": [
+        ".0",
+        "v"
+       ],
+       "co_filename": "<benign>",
+       "co_name": "<genexpr>",
+       "co_qualname": "scale.<locals>.<genexpr>",
+       "co_firstlineno": 2,
+       "co_freevars": [],
+       "co_cellvars": [],
+       "co_code": "4b00010097007c005d097d017c0164007a0500005600970101008c0a64015300",
+       "co_consts": [
+        {
+         "v": 2.0
+        },
+        {
+         "v": null
+        }
+       ],
+       "co_names": [],
+       "co_lnotab": "",
+       "co_linetable": "e800e8008000d00f23d00f239841900190439107d00f23d00f23d00f23d00f23d00f23d00f23",
+       "co_exceptiontable": "",
+       "dis": [
+        [
+         0,
+         "RETURN_GENERATOR",
+         null
+        ],
+        [
+         2,
+         "POP_TOP",
+         null
+        ],
+        [
+         4,
+         "RESUME",
+         0
+        ],
+        [
+         6,
+         "LOAD_FAST",
+         ".0"
+        ],
+        [
+         8,
+         "FOR_ITER",
+         28
+        ],
+        [
+         10,
+         "STORE_FAST",
+         "v"
+        ],
+        [
+         12,
+         "LOAD_FAST",
+         "v"
+        ],
+        [
+         14,
+         "LOAD_CONST",
+         null
+        ],
+        [
+         16,
+         "BINARY_OP",
+         5
+        ],
+        [
+         20,
+         "YIELD_VALUE",
+         null
+        ],
+        [
+         22,
+         "RESUME",
+         1
+        ],
+        [
+         24,
+         "POP_TOP",
+         null
+        ],
+        [
+         26,
+         "JUMP_BACKWARD",
+         8
+        ],
+        [
+         28,
+         "LOAD_CONST",
+         null
+        ],
+        [
+         30,
+         "RETURN_VALUE",
+         null
+        ]
+       ]
+      }
+     }
+    ],
+    "co_names": [
+     "sum",
+     "len",
+     "max"
+    ],
+    "co_lnotab": "02013201",
+    "co_linetable": "8000dd0c0fd00f23d00f23a011d00f23d10f23d40f23d10c23d40c238045d80c1195339071913694369d33987199369c36d00b22d00422",
+    "co_exceptiontable": "",
+    "dis": [
+     [
+      0,
+      "RESUME",
+      0
+     ],
+     [
+      2,
+      "LOAD_GLOBAL",
+      "sum"
+     ],
+     [
+      14,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      16,
+      "MAKE_FUNCTION",
+      0
+     ],
+     [
+      18,
+      "LOAD_FAST",
+      "x"
+     ],
+     [
+      20,
+      "GET_ITER",
+      null
+     ],
+     [
+      22,
+      "PRECALL",
+      0
+     ],
+     [
+      26,
+      "CALL",
+      0
+     ],
+     [
+      36,
+      "PRECALL",
+      1
+     ],
+     [
+      40,
+      "CALL",
+      1
+     ],
+     [
+      50,
+      "STORE_FAST",
+      "total"
+     ],
+     [
+      52,
+      "LOAD_FAST",
+      "total"
+     ],
+     [
+      54,
+      "LOAD_GLOBAL",
+      "len"
+     ],
+     [
+      66,
+      "LOAD_FAST",
+      "x"
+     ],
+     [
+      68,
+      "PRECALL",
+      1
+     ],
+     [
+      72,
+      "CALL",
+      1
+     ],
+     [
+      82,
+      "LOAD_GLOBAL",
+      "max"
+     ],
+     [
+      94,
+      "LOAD_FAST",
+      "x"
+     ],
+     [
+      96,
+      "PRECALL",
+      1
+     ],
+     [
+      100,
+      "CALL",
+      1
+     ],
+     [
+      110,
+      "BUILD_LIST",
+      3
+     ],
+     [
+      112,
+      "RETURN_VALUE",
+      null
+     ]
+    ]
+   },
+   "marshal": "e30100000000000000000000000500000003000001f3720000009700740100000000000000000000640184007c004400a6000000ab000000000000000000a6010000ab0100000000000000007d017c017403000000000000000000007c00a6010000ab0100000000000000007405000000000000000000007c00a6010000ab0100000000000000006703530029024e630100000000000000000000000300000033000001f3200000004b00010097007c005d097d017c0164007a0500005600970101008c0a640153002902e700000000000000404ea9002902da022e30da017673020000002020fa083c62656e69676e3efa093c67656e657870723efa187363616c652e3c6c6f63616c733e2e3c67656e657870723e020000007326000000e800e8008000d00f23d00f239841900190439107d00f23d00f23d00f23d00f23d00f23d00f23f3000000002903da0373756dda036c656eda036d61782902da0178da05746f74616c730200000020207207000000da057363616c6572100000000100000073370000008000dd0c0fd00f23d00f23a011d00f23d10f23d40f23d10c23d40c238045d80c1195339071913694369d33987199369c36d00b22d00422720a000000"
+  },
+  "closure": {
+   "source": "def outer():\n    import os\n    cmd = 'touch MARKER'\n    def inner():\n        return os.system(cmd)\n    return inner\n",
+   "code": {
+    "co_argcount": 0,
+    "co_posonlyargcount": 0,
+    "co_kwonlyargcount": 0,
+    "co_nlocals": 1,
+    "co_stacksize": 2,
+    "co_flags": 16777219,
+    "co_varnames": [
+     "inner"
+    ],
+    "co_filename": "<closure>",
+    "co_name": "outer",
+    "co_qualname": "outer",
+    "co_firstlineno": 1,
+    "co_freevars": [],
+    "co_cellvars": [
+     "cmd",
+     "os"
+    ],
+    "co_code": "870187029700640164006c008a0264028a01880188026602640384087d007c005300",
+    "co_consts": [
+     {
+      "v": null
+     },
+     {
+      "v": 0
+     },
+     {
+      "s": "touch MARKER"
+     },
+     {
+      "code": {
+       "co_argcount": 0,
+       "co_posonlyargcount": 0,
+       "co_kwonlyargcount": 0,
+       "co_nlocals": 0,
+       "co_stacksize": 3,
+       "co_flags": 16777235,
+       "co_varnames": [],
+       "co_filename": "<closure>",
+       "co_name": "inner",
+       "co_qualname": "outer.<locals>.inner",
+       "co_firstlineno": 4,
+       "co_freevars": [
+        "cmd",
+        "os"
+       ],
+       "co_cellvars": [],
+       "co_code": "950297008901a00000000000000000000000000000000000000000008900a6010000ab0100000000000000005300",
+       "co_consts": [
+        {
+         "v": null
+        }
+       ],
+       "co_names": [
+        "system"
+       ],
+       "co_lnotab": "0401",
+       "co_linetable": "f88000d80f118f798a799813897e8c7ed0081d",
+       "co_exceptiontable": "",
+       "dis": [
+        [
+         0,
+         "COPY_FREE_VARS",
+         2
+        ],
+        [
+         2,
+         "RESUME",
+         0
+        ],
+        [
+         4,
+         "LOAD_DEREF",
+         "os"
+        ],
+        [
+         6,
+         "LOAD_METHOD",
+         "system"
+        ],
+        [
+         28,
+         "LOAD_DEREF",
+         "cmd"
+        ],
+        [
+         30,
+         "PRECALL",
+         1
+        ],
+        [
+         34,
+         "CALL",
+         1
+        ],
+        [
+         44,
+         "RETURN_VALUE",
+         null
+        ]
+       ]
+      }
+     }
+    ],
+    "co_names": [
+     "os"
+    ],
+    "co_lnotab": "0601080104010c02",
+    "co_linetable": "f8f88000d8040d804980498049d80a188043f00201051ef00001051ef00001051ef00001051ef00001051ef00001051ee00b10804c",
+    "co_exceptiontable": "",
+    "dis": [
+     [
+      0,
+      "MAKE_CELL",
+      "cmd"
+     ],
+     [
+      2,
+      "MAKE_CELL",
+      "os"
+     ],
+     [
+      4,
+      "RESUME",
+      0
+     ],
+     [
+      6,
+      "LOAD_CONST",
+      0
+     ],
+     [
+      8,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      10,
+      "IMPORT_NAME",
+      "os"
+     ],
+     [
+      12,
+      "STORE_DEREF",
+      "os"
+     ],
+     [
+      14,
+      "LOAD_CONST",
+      "touch MARKER"
+     ],
+     [
+      16,
+      "STORE_DEREF",
+      "cmd"
+     ],
+     [
+      18,
+      "LOAD_CLOSURE",
+      "cmd"
+     ],
+     [
+      20,
+      "LOAD_CLOSURE",
+      "os"
+     ],
+     [
+      22,
+      "BUILD_TUPLE",
+      2
+     ],
+     [
+      24,
+      "LOAD_CONST",
+      null
+     ],
+     [
+      26,
+      "MAKE_FUNCTION",
+      8
+     ],
+     [
+      28,
+      "STORE_FAST",
+      "inner"
+     ],
+     [
+      30,
+      "LOAD_FAST",
+      "inner"
+     ],
+     [
+      32,
+      "RETURN_VALUE",
+      null
+     ]
+    ]
+   },
+   "marshal": "e30000000000000000000000000200000003000001f322000000870187029700640164006c008a0264028a01880188026602640384087d007c00530029044ee900000000fa0c746f756368204d41524b4552630000000000000000000000000300000013000001f32e000000950297008901a00000000000000000000000000000000000000000008900a6010000ab010000000000000000530029014e2901da0673797374656d2902da03636d64da026f7373020000008080fa093c636c6f737572653eda05696e6e6572fa146f757465722e3c6c6f63616c733e2e696e6e6572040000007313000000f88000d80f118f798a799813897e8c7ed0081df30000000029017207000000290372090000007206000000720700000073030000002040407208000000da056f75746572720c000000010000007335000000f8f88000d8040d804980498049d80a188043f00201051ef00001051ef00001051ef00001051ef00001051ef00001051ee00b10804c720b000000"
+  }
+ }
+}
