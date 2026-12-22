@@ -44,7 +44,9 @@ def _url(repo: str, sha: str, filename: str) -> str:
 
 
 def _range(url: str, start: int, length: int) -> bytes:
-    status, body = hub._http_get(url, headers={"Range": f"bytes={start}-{start + length - 1}"}, limit=length)
+    status, body = hub._http_get(
+        url, headers={"Range": f"bytes={start}-{start + length - 1}"}, limit=length, timeout=15
+    )
     if status != 206 or len(body) != length:
         raise OSError(f"range {start}+{length}: status {status}, {len(body)} bytes")
     return body
@@ -103,7 +105,7 @@ def run(limit: int) -> dict:
     skipped: list[dict] = []
     for repo in keras_repos(limit):
         api_url = f"https://huggingface.co/api/models/{urllib.parse.quote(repo, safe='/')}?blobs=true"
-        status, body = hub._http_get(api_url, headers={"User-Agent": "aegis-tensor"})
+        status, body = hub._http_get(api_url, headers={"User-Agent": "aegis-tensor"}, timeout=15)
         if status != 200:
             skipped.append({"repo": repo, "reason": f"api status {status}"})
             continue
@@ -115,13 +117,15 @@ def run(limit: int) -> dict:
         if not keras_files:
             skipped.append({"repo": repo, "reason": "no .keras file"})
             continue
+        print(f"{repo}: {len(keras_files)} .keras file(s)", flush=True)
         for sibling in keras_files:
             filename = sibling["rfilename"]
             size = int(sibling["size"])
             label = f"{repo}/{filename}"
             try:
                 configs = read_zip_configs(_url(repo, sha, filename), size)
-            except OSError as error:
+            except (OSError, TimeoutError, zlib.error, struct.error) as error:
+                print(f"  skipped {filename}: {error}", flush=True)
                 skipped.append({"repo": repo, "file": filename, "reason": str(error)})
                 continue
             if not configs:
