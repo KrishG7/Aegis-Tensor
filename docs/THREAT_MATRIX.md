@@ -136,14 +136,17 @@ Limits:
 
 ## G. Before download (`aegis scan hf://`)
 
-Headers, metadata and pickles are read with HTTP range requests; tensor data is not inspected
-remotely (KNOWN_BYPASSES, "Scanning before download").
+Headers, metadata and pickles are read with HTTP range requests. Tensor data is inspected remotely
+only with `--weights full` (every byte, judged as a local scan judges it) or `--weights sample`
+(slices of each float tensor) (KNOWN_BYPASSES, "Scanning before download").
 
 | ID | Threat | Precedent | Detected by | Pinpoints | Treatment | Status |
 |---|---|---|---|---|---|---|
 | T46 | Repository that needs `trust_remote_code=True` (custom Python code or `auto_map`) | Code execution when the model is loaded with transformers | Python files in the repository, or `auto_map` in the model config the Hub API reports, checked once per repository (C30, `test_cli_hf_scan_trust_remote_code_once_per_repo`) | Repository | inspect | tested |
 | T50 | Code-execution payload in a remote pickle checkpoint, found before download | Malicious `pytorch_model.bin` uploads to model hubs | The local pickle scan reads the remote file in place through range requests; tensor storages are not fetched (C26, `test_payload_in_a_remote_zip_checkpoint_is_found_without_fetching_its_storages`) | Pickle offset | `refuse` | tested |
 | T47 | Jinja template injection in a remote GGUF, found before download | CVE-2024-34359 | GGUF header fetched with growing range requests up to 64 MB, then the T26 checks (C27, `test_gguf_template_injection_found_from_header_only`) | Metadata key | `refuse` | tested |
+| T54 | Payload in the tensor data of a remote safetensors file, found before download | The T01, T03, T04 and packed-tensor payloads in a hub upload | `--weights full`: every tensor byte read with parallel range requests and judged by the local Rust scan (packed rules with the repo's quantization config, small tensors pooled as in T19), so the findings are a local scan's; a byte not read, too little disk to stage it, or a layout a local scan refuses is AEGIS-H007 (C40, `test_full_scan_reads_every_tensor_byte_once_and_matches_the_local_scan`, tests/test_hub_weights.py). `--weights sample`: four 64 KiB slices of every float32, float16 and bfloat16 tensor (the first at its start, the others at random offsets; a small tensor whole) (C40, `test_t54_overwritten_tensor_in_a_remote_file_is_found_by_the_sampled_scan`) | Tensor name + fraction read | `quarantine` | tested |
+| T55 | Payload in a remote tensor between the sampled slices | A small block placed away from the start of a large tensor | `--weights full` reads every byte and flags it, as the local scan does (C40, `test_full_scan_finds_a_payload_between_the_sampled_slices`). `--weights sample` does not: 64 KiB of random values in a 4 MiB tensor, outside the slices read, raises no finding, so a partial sample is NO KNOWN FINDINGS IN SAMPLE and the report gives the fraction of each tensor read; packed, quantized and integer tensors are not sampled, and GGUF weights are not read remotely (L07, `test_t55_payload_between_sampled_slices_is_flagged`, strict xfail) | Tensor name | `--weights full`, or download and scan | tested (full); gap (sample) |
 
 ## F. Out of scope for a weights-and-container scanner
 

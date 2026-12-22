@@ -161,7 +161,7 @@
           "items": {
             "type": "object"
           },
-          "description": "Per-tensor metrics for safetensors files."
+          "description": "Per-tensor metrics for safetensors files. For a remote file with a weight scan, each entry also gives bytes_read, fraction_read and, for a tensor not read, not_read."
         },
         "verdict": {
           "$ref": "#/$defs/verdict",
@@ -209,6 +209,103 @@
                   }
                 ]
               }
+            }
+          }
+        },
+        "weight_scan": {
+          "description": "Added in 1.2.0. Present when `aegis scan hf://... --weights full|sample` read this remote safetensors file's tensors with HTTP range requests. Unless `complete` is true, the file was not fully scanned: a sample cannot see a payload between the slices it read.",
+          "type": "object",
+          "required": [
+            "mode",
+            "complete",
+            "requests",
+            "bytes_read",
+            "tensor_bytes",
+            "fraction_read",
+            "tensors",
+            "tensors_read_whole",
+            "tensors_sampled",
+            "tensors_not_read",
+            "seconds"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "sample",
+                "full"
+              ],
+              "description": "`full`: every tensor byte was to be read and judged as a local scan judges it (`--weights full`). `sample`: slices of each float tensor (`--weights sample`)."
+            },
+            "complete": {
+              "type": "boolean",
+              "description": "True only when every tensor was read in full and judged, nothing failed and the layout is one a local scan accepts. Unless it is true, the file was not fully scanned."
+            },
+            "window_bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Sample only: bytes per sampled window."
+            },
+            "requests": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Range requests made for tensor bytes."
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Sample only: seed of the random window offsets; the same seed reads the same bytes."
+            },
+            "bytes_read": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Tensor bytes read and judged."
+            },
+            "tensor_bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Bytes of all tensors in the header."
+            },
+            "fraction_read": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "bytes_read / tensor_bytes."
+            },
+            "tensors": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Tensors in the header."
+            },
+            "tensors_read_whole": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Tensors read in full."
+            },
+            "tensors_sampled": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Tensors read in part (windows of a sample). Always 0 in a full scan."
+            },
+            "tensors_not_read": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Tensors not read: a dtype a sample does not judge, a malformed entry, a failed read, or too little free disk space to stage them (full scan)."
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Time the weight scan took."
+            },
+            "staged_bytes_max": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Full scan only: size of the largest temporary file the tensor bytes were staged in (deleted after each batch)."
+            },
+            "tensors_confirmed": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Sample only: tensors a sample flagged, then read whole and judged again; their result is the whole-tensor one."
             }
           }
         }
