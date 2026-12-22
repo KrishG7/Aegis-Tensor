@@ -13,9 +13,13 @@ checkpoints execute code. This scanner never executes or unpickles anything. It:
   broken pickles have been used to stop scanners before the payload (nullifAI).
 * reads zip entries from their local headers, so tampered flag bits or bad CRCs
   are reported instead of crashing the scan.
+* scans pickles stored as data inside a pickle (a bytes value, or a string that
+  holds one as text, base64 or hex), which code that loads the value would run.
 """
 
 import ast
+import base64
+import binascii
 import bz2
 import codecs
 import encodings.aliases
@@ -30,6 +34,7 @@ import unicodedata
 import zipfile
 import zlib
 from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, cast
@@ -211,8 +216,8 @@ class PickleFinding:
     message: str
     location: str = ""
     # Stable machine code: dangerous_import, unknown_import, unresolved_import, unresolved_callable,
-    # source_argument, impossible_argument, extension_registry, malformed_pickle, zip_tampered,
-    # no_payload, container_unreadable,
+    # source_argument, impossible_argument, source_unverified, nested_pickle, extension_registry,
+    # malformed_pickle, zip_tampered, no_payload, container_unreadable,
     # archive_7z, malformed_npy, npy_object, unknown_format. See aegis/findings.py.
     code: str = "unknown_format"
 
@@ -230,6 +235,15 @@ class PickleScanResult:
     # produced by computing codec and conversion calls (T51).
     source_checks: dict = field(default_factory=dict, repr=False, compare=False)
     folded_bytes: int = field(default=0, repr=False, compare=False)
+    # Pickles stored as data (T52). For the pickle being read: values that may hold one, the values it hands
+    # to an embedded loader (scanned there, T35), and the codec results computed from a value. Per scan: the
+    # nested pickles reported (by length, then content) and the bytes decoded or read for them.
+    nested_pending: list = field(default_factory=list, repr=False, compare=False)
+    nested_consumed: set = field(default_factory=set, repr=False, compare=False)
+    nested_sources: dict = field(default_factory=dict, repr=False, compare=False)
+    nested_seen: dict = field(default_factory=dict, repr=False, compare=False)
+    nested_bytes: int = field(default=0, repr=False, compare=False)
+    nested_spent: bool = field(default=False, repr=False, compare=False)
 
     @property
     def is_suspicious(self) -> bool:
@@ -334,6 +348,38 @@ BYTES_OPS = frozenset({"BINBYTES", "SHORT_BINBYTES", "BINBYTES8", "BYTEARRAY8"})
 # Globals whose call loads their bytes argument as another checkpoint, so the bytes are scanned too.
 EMBEDDED_LOADERS = frozenset({"torch.storage._load_from_bytes"})
 EMBEDDED_TAG = "[embedded]"
+# Pickles stored as data (T52): a bytes value, or a string that is one as latin-1 text or holds one in base64 or
+# hex (encoded up to MAX_DECODE_LAYERS times). Loading the outer file does not run it; code that loads the value
+# does, so it is scanned as a pickle. One that imports nothing cannot call anything and is not reported.
+NESTED_TAG = "[nested"
+MIN_NESTED_BYTES = 8  # shorter than any pickle that imports and calls a global
+MAX_DECODE_LAYERS = 3
+# Most bytes taken from one string (a longer one is read in part; a pickle imports before it calls), and most bytes
+# decoded or read as nested pickles in one scan. Bytes that are not a pickle stop the read within a few opcodes.
+MAX_NESTED_DECODE_BYTES = 64 << 20
+MAX_NESTED_TOTAL = 256 << 20
+_OPCODE_BYTES = frozenset(op.code.encode("latin-1")[0] for op in pickletools.opcodes)
+# Without STACK_GLOBAL (protocol 4 and later), a pickle imports with GLOBAL or INST: the opcode letter, then a module
+# line and a name line.
+_IMPORT_LINES = re.compile(rb"[ci][A-Za-z_][\w.]*\n[A-Za-z_][\w.]*\n")
+_SPACE = re.compile(r"\s")
+_SPACE_BYTES = re.compile(rb"\s")
+# name: (alphabet, decoder, characters per unit, bytes per unit). Whitespace (as base64.encodebytes writes it) is
+# allowed anywhere, base64 padding only at the end.
+_WHITESPACE = b" \t\n\r\x0b\x0c"
+_LETTERS = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+_TEXT_ENCODINGS = {
+    "hex": (b"0123456789ABCDEFabcdef", binascii.unhexlify, 2, 1),
+    "base64": (_LETTERS + b"+/", base64.b64decode, 4, 3),
+    "base64url": (_LETTERS + b"-_", base64.urlsafe_b64decode, 4, 3),
+}
+# The characters that can start the text of a pickle: hex 28 to 98, base64 of a byte 0x00 to 0x9b.
+_TEXT_FIRST = {
+    "hex": "23456789",
+    "base64": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm",
+    "base64url": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm",
+}
+_TEXT_FIRST_CODES = frozenset(ord(c) for c in "".join(_TEXT_FIRST.values()) + " \t\n\r\x0b\x0c")
 # Shadowed callables (T51). The allowlist trusts a callable by name, but an installed package can replace
 # it: ShadowPickle's Overwritten Module attack swaps collections.OrderedDict for exec or os.system. A
 # replaced class runs code wherever the pickle hands it a value: as a call argument, as BUILD state
@@ -762,8 +808,17 @@ def _call_result(func: object, args: object, result: PickleScanResult) -> object
         if folded is _OPAQUE:
             return _Call(func, opaque=True)
         if folded is not None:
+            source = args[0] if isinstance(args, tuple) and args else None
+            if source is not None and source is not folded:
+                result.nested_sources[id(folded)] = (folded, source)
             return folded
     return _Call(func)
+
+
+def _push_call(func: object, args: object, stack: list, result: PickleScanResult, where: str) -> None:
+    value = _call_result(func, args, result)
+    stack.append(value)
+    _note_value(value, result, where)
 
 
 def _check_call(func: object, args: object, result: PickleScanResult, where: str) -> None:
@@ -782,11 +837,279 @@ def _check_call(func: object, args: object, result: PickleScanResult, where: str
         payload = args[0] if isinstance(args, tuple) and args else None
         if not isinstance(payload, (bytes, bytearray)):
             return
-        depth = where.count(EMBEDDED_TAG)
+        _consume(payload, result)
+        depth = _nesting(where)
         if depth >= MAX_NESTING:
             result.add("SUSPICIOUS", "embedded pickles nested too deep; not scanned", where, code="unresolved_import")
         else:
             _scan_bytes(bytes(payload), result, f"{where}{EMBEDDED_TAG}", depth + 1)
+
+
+# --- Pickles stored as data (T52) --------------------------------------------------
+
+
+def _nesting(where: str) -> int:
+    """How many pickles deep ``where`` is: embedded checkpoints (T35) and pickles stored as data (T52)."""
+    return where.count(EMBEDDED_TAG) + where.count(NESTED_TAG)
+
+
+def _has_pickle_start(value: str | bytes | bytearray) -> bool:
+    """Cheap test, without copying: a first byte that is an opcode, and a STACK_GLOBAL byte or a line break."""
+    if len(value) < MIN_NESTED_BYTES:
+        return False
+    first = value[0]
+    if (ord(first) if isinstance(first, str) else first) not in _OPCODE_BYTES:
+        return False
+    if isinstance(value, str):
+        return "\x93" in value or "\n" in value
+    return b"\x93" in value or b"\n" in value
+
+
+def _first_char(value: str | bytes | bytearray) -> str:
+    first = value[0]
+    return first if isinstance(first, str) else chr(first)
+
+
+def _has_space(value: str | bytes | bytearray) -> bool:
+    return bool(_SPACE.search(value) if isinstance(value, str) else _SPACE_BYTES.search(value))
+
+
+def _text_encodings(value: str | bytes | bytearray) -> list[str]:
+    """The encodings (hex, base64) that all of ``value`` is written in, when it is long enough to hold a pickle
+    and its first character can start one (every first byte of a pickle is an opcode, 0x28 to 0x98)."""
+    if len(value) < MIN_NESTED_BYTES * 4 // 3:
+        return []
+    first = _first_char(value)
+    if first.isspace():
+        stripped = value.lstrip()
+        if not stripped:
+            return []
+        first = _first_char(stripped)
+    names = []
+    for name, (_, _, chars, size) in _TEXT_ENCODINGS.items():
+        if first not in _TEXT_FIRST[name] or (name == "base64url" and "base64" in names):
+            continue  # base64url reads like base64 when it has neither - nor _
+        if len(value) < MIN_NESTED_BYTES * chars // size:
+            continue
+        if len(value) % chars and len(value) <= MAX_NESTED_DECODE_BYTES and not _has_space(value):
+            continue  # a whole number of units, unless whitespace breaks the lines
+        if _written_in(value, name):
+            names.append(name)
+    return names
+
+
+def _written_in(value: str | bytes | bytearray, name: str) -> bool:
+    """True when every character of ``value`` is in the alphabet of ``name`` (at C speed, with no backtracking).
+    The first 64 characters are tested alone first, so tensor bytes fail without a pass over the whole value."""
+    if isinstance(value, str):
+        if not value.isascii():
+            return False
+        value = value.encode("ascii")
+    alphabet = _TEXT_ENCODINGS[name][0] + _WHITESPACE
+    if name != "hex":
+        value = value.rstrip(b"=" + _WHITESPACE)  # padding
+    return not value[:64].translate(None, alphabet) and not value.translate(None, alphabet)
+
+
+def _may_hold_pickle(value: str | bytes | bytearray) -> bool:
+    """The test made on every string and bytes value, so the common case (a key, tensor bytes) costs one call."""
+    if len(value) < MIN_NESTED_BYTES:
+        return False
+    first = value[0]
+    code = ord(first) if isinstance(first, str) else first
+    if code in _OPCODE_BYTES and _has_pickle_start(value):
+        return True
+    return code in _TEXT_FIRST_CODES and bool(_text_encodings(value))
+
+
+def _is_header(data: bytes) -> bool:
+    """Starts with PROTO 2 to 5, as every pickle of protocol 2 or later does."""
+    return len(data) > 1 and data[0] == 0x80 and 2 <= data[1] <= 5
+
+
+def _budget_spent(result: PickleScanResult, where: str) -> None:
+    if not result.nested_spent:
+        result.nested_spent = True
+        result.add(
+            "SUSPICIOUS",
+            f"more than {MAX_NESTED_TOTAL:,} bytes of values that may hold a pickle; the rest were not checked",
+            where,
+            code="nested_pickle",
+        )
+
+
+def _decoded(value: str | bytes | bytearray, name: str, result: PickleScanResult, where: str) -> bytes | None:
+    """``value`` decoded from ``name``; its first MAX_NESTED_DECODE_BYTES when longer. None when it is not valid,
+    does not start like a pickle or more text, or the scan's budget is spent."""
+    _, decoder, chars, size = _TEXT_ENCODINGS[name]
+    text = value[: MAX_NESTED_DECODE_BYTES // size * chars]
+    truncated = len(text) < len(value)
+    if _has_space(text):
+        text = "".join(text.split()) if isinstance(text, str) else b"".join(text.split())
+    if truncated:
+        text = text[: len(text) // chars * chars]
+    try:
+        head = decoder(text[: 2 * chars])
+    except (binascii.Error, ValueError):
+        return None
+    if not head or not (head[0] in _OPCODE_BYTES or head.isascii()):
+        return None
+    if result.nested_bytes + len(text) // chars * size > MAX_NESTED_TOTAL:
+        if _is_header(head):
+            _budget_spent(result, where)
+        return None
+    try:
+        decoded = decoder(text)
+    except (binascii.Error, ValueError):
+        return None
+    result.nested_bytes += len(decoded)
+    return decoded
+
+
+def _as_bytes(value: str | bytes | bytearray) -> bytes | None:
+    """The bytes of a value that starts like a pickle: a string is read as latin-1 text, as Python 2 and protocol 0
+    write bytes. None for other values."""
+    if not _has_pickle_start(value):
+        return None
+    if isinstance(value, str):
+        try:
+            data = value[:MAX_NESTED_DECODE_BYTES].encode("latin-1")
+        except UnicodeEncodeError:
+            return None
+    else:
+        data = bytes(value)
+    return data if b"\x93" in data or _IMPORT_LINES.search(data) else None
+
+
+def _readings(value: str | bytes | bytearray, result: PickleScanResult, where: str) -> Iterator[tuple[str, bytes]]:
+    """(how it was read, bytes) for every reading of ``value`` that may be a pickle that imports something."""
+    todo: list[tuple[str, str | bytes | bytearray, int]] = [("text" if isinstance(value, str) else "raw", value, 0)]
+    while todo:
+        kind, current, layer = todo.pop()
+        data = _as_bytes(current)
+        if data is not None:
+            yield kind, data
+        if layer < MAX_DECODE_LAYERS:
+            for name in _text_encodings(current):
+                decoded = _decoded(current, name, result, where)
+                if decoded is not None:
+                    todo.append((name if layer == 0 else f"{kind}+{name}", decoded, layer + 1))
+
+
+def _note_value(value: object, result: PickleScanResult, where: str) -> None:
+    """Keep a str or bytes value the pickle builds if it may hold a pickle; it is checked when the pickle ends."""
+    if isinstance(value, (str, bytes, bytearray)) and _may_hold_pickle(value):
+        result.nested_pending.append((value, where))
+
+
+@contextmanager
+def _one_pickle(result: PickleScanResult) -> Iterator[None]:
+    """The scope of one pickle. The values that may hold a pickle are checked once it has been read, when it is
+    known which of them it hands to an embedded loader, which scans them as a checkpoint (T35)."""
+    outer = result.nested_pending, result.nested_consumed, result.nested_sources
+    result.nested_pending, result.nested_consumed, result.nested_sources = [], set(), {}
+    stopped: BaseException | None = None
+    try:
+        yield
+    except BaseException as error:
+        stopped = error
+        raise
+    finally:
+        pending, consumed = result.nested_pending, result.nested_consumed
+        result.nested_pending, result.nested_consumed, result.nested_sources = outer
+        # A malformed pickle is still checked up to where it broke; a read that could not be served stops the scan.
+        if stopped is None or isinstance(stopped, Exception):
+            for value, where in pending:
+                if id(value) not in consumed:
+                    for kind, data in _readings(value, result, where):
+                        _scan_nested(data, kind, where, result)
+
+
+def _consume(payload: object, result: PickleScanResult) -> None:
+    """``payload`` goes to an embedded loader, so it and the values it was computed from are not data."""
+    for _ in range(MAX_CHECKED_VALUES):
+        result.nested_consumed.add(id(payload))
+        link = result.nested_sources.get(id(payload))
+        if link is None:
+            return
+        payload = link[1]
+
+
+def _scan_nested_one(data: bytes, start: int, result: PickleScanResult, location: str) -> tuple[int, bool, int, int]:
+    """Scan the pickle at ``start``: (where reading stopped, whether it reached STOP, and the number of findings and
+    of globals once it was read, before the pickles it holds were checked)."""
+    stream = io.BytesIO(data)
+    stream.seek(start)
+    stack: list = []
+    memo: dict = {}
+    completed = False
+    with _one_pickle(result):
+        with suppress(Exception):  # pickle.loads stops at a broken opcode too, after running every call before it
+            for op, arg, position in pickletools.genops(stream):
+                _step(op, arg, 0 if position is None else position, stack, memo, result, location)
+                if op.name == "STOP":
+                    completed = True
+                    break
+        end = stream.tell()
+        counts = len(result.findings), len(result.globals_seen)
+    return end, completed, *counts
+
+
+def _scan_nested(data: bytes, kind: str, where: str, result: PickleScanResult) -> None:
+    """Scan ``data``, a value of the pickle at ``where`` that may be a pickle itself (T52).
+
+    It is reported when it imports a global. Without a PROTO header it must also reach STOP or import something
+    critical, so text that only looks like protocol 0 is not taken for a pickle. Its findings carry the outer
+    location. A legacy torch.save file (five pickles) is scanned whole and gets no finding of its own: that is how
+    torch pickles a storage, so only its contents can be a finding.
+    """
+    seen = result.nested_seen.get(len(data))
+    if seen is not None and data in seen:
+        return  # the same pickle again (raw and encoded copies): reported once
+    if _nesting(where) >= MAX_NESTING:
+        result.add(
+            "SUSPICIOUS",
+            f"a pickle stored as data ({kind}) is nested too deep (more than {MAX_NESTING} pickles); not scanned",
+            where,
+            code="nested_pickle",
+        )
+        return
+    remaining = MAX_NESTED_TOTAL - result.nested_bytes
+    if remaining <= 0:
+        if _is_header(data):
+            _budget_spent(result, where)
+        return
+    view = data if len(data) <= remaining else data[:remaining]
+    location = f"{where}{NESTED_TAG} {kind}]"
+    legacy = _is_legacy_torch(view[:64])
+    ranges, imported, completed, critical, position = [], [], False, False, 0
+    for _ in range(LEGACY_TORCH_PICKLES if legacy else 1):
+        findings, names = len(result.findings), len(result.globals_seen)
+        end, completed, findings_end, names_end = _scan_nested_one(view, position, result, location)
+        ranges.append((findings, findings_end, names, names_end))
+        imported += result.globals_seen[names:names_end]
+        critical = critical or any(f.severity == "CRITICAL" for f in result.findings[findings:findings_end])
+        result.nested_bytes += end - position
+        position = end
+        if not completed or position >= len(view):
+            break
+    if not imported or not (_is_header(view) or completed or critical):
+        for findings, findings_end, names, names_end in reversed(ranges):
+            del result.findings[findings:findings_end]
+            del result.globals_seen[names:names_end]
+        return
+    result.nested_seen.setdefault(len(data), set()).add(data)
+    _keep_stream(result, location, view, 0, position, False)
+    if not legacy:
+        unique = sorted(set(imported))
+        listed = ", ".join(unique[:4]) + (f" and {len(unique) - 4} more" if len(unique) > 4 else "")
+        result.add(
+            "SUSPICIOUS",
+            f"holds a pickle as data ({kind}) that imports {listed}: loading this file does not run it, but code "
+            "that loads that pickle does",
+            where,
+            code="nested_pickle",
+        )
 
 
 def _step(op, arg, offset: int, stack: list, memo: dict, result: PickleScanResult, location: str) -> None:
@@ -796,8 +1119,12 @@ def _step(op, arg, offset: int, stack: list, memo: dict, result: PickleScanResul
     where = f"{location}@{offset}"
     if name in STRING_OPS:
         stack.append(arg if isinstance(arg, str) else _UNKNOWN)
+        if isinstance(arg, str) and _may_hold_pickle(arg):
+            result.nested_pending.append((arg, where))
     elif name in BYTES_OPS:
         stack.append(arg if isinstance(arg, (bytes, bytearray)) else _UNKNOWN)
+        if isinstance(arg, (bytes, bytearray)) and _may_hold_pickle(arg):
+            result.nested_pending.append((arg, where))
     elif name == "EMPTY_TUPLE":
         stack.append(())
     elif name in ("TUPLE1", "TUPLE2", "TUPLE3"):
@@ -822,22 +1149,22 @@ def _step(op, arg, offset: int, stack: list, memo: dict, result: PickleScanResul
         if name == "INST":
             inst_args = tuple(_pop_to_mark(stack))
             _check_call(imported, inst_args, result, where)
-            stack.append(_call_result(imported, inst_args, result))
+            _push_call(imported, inst_args, stack, result, where)
         else:
             stack.append(imported)
     elif name in ("REDUCE", "NEWOBJ"):
         args, func = _pop(stack), _pop(stack)
         _check_call(func, args, result, where)
-        stack.append(_call_result(func, args, result))
+        _push_call(func, args, stack, result, where)
     elif name == "NEWOBJ_EX":
         _kwargs, args, func = _pop(stack), _pop(stack), _pop(stack)
         _check_call(func, args, result, where)
-        stack.append(_call_result(func, args, result))
+        _push_call(func, args, stack, result, where)
     elif name == "OBJ":
         items = _pop_to_mark(stack)
         func = items[0] if items else _UNKNOWN
         _check_call(func, tuple(items[1:]), result, where)
-        stack.append(_call_result(func, tuple(items[1:]), result))
+        _push_call(func, tuple(items[1:]), stack, result, where)
     elif name == "BUILD":
         state = _pop(stack)  # the object being built stays on the stack
         if stack and (built := _receiver(stack[-1])) is not None:
@@ -922,17 +1249,18 @@ def _scan_pickle_stream(
         last_offset = pos - 1
         try:
             finished = False
-            for op, arg, position in pickletools.genops(stream):
-                # genops reports None only for streams without tell(); both stream types have it.
-                offset = last_offset + 1 if position is None else position
-                last_offset = offset
-                _step(op, arg, offset, stack, memo, result, location)
-                if op.name == "STOP":
-                    finished = True
-                    break
+            with _one_pickle(result):
+                for op, arg, position in pickletools.genops(stream):
+                    # genops reports None only for streams without tell(); both stream types have it.
+                    offset = last_offset + 1 if position is None else position
+                    last_offset = offset
+                    _step(op, arg, offset, stack, memo, result, location)
+                    if op.name == "STOP":
+                        finished = True
+                        break
+                end = stream.tell()
             if not finished:
                 break
-            end = stream.tell()
             _keep_stream(result, f"{location}@{pos}", data, pos, end, best_effort)
             pos = end
             complete += 1
@@ -1157,13 +1485,14 @@ def _scan_one_pickle(data: bytes, start: int, result: PickleScanResult, location
     memo: dict = {}
     offset = start
     try:
-        for op, arg, position in pickletools.genops(stream):
-            offset = offset if position is None else position
-            _step(op, arg, offset, stack, memo, result, location)
-            if op.name == "STOP":
-                end = stream.tell()
-                _keep_stream(result, f"{location}@{start}", data, start, end, False)
-                return end
+        with _one_pickle(result):
+            for op, arg, position in pickletools.genops(stream):
+                offset = offset if position is None else position
+                _step(op, arg, offset, stack, memo, result, location)
+                if op.name == "STOP":
+                    end = stream.tell()
+                    _keep_stream(result, f"{location}@{start}", data, start, end, False)
+                    return end
     except Exception:
         return None
     return None

@@ -91,7 +91,7 @@ probed and confirmed.
 | T24 | Object-dtype numpy array (`.npy`/`.npz`) carrying a pickle | Pickle smuggling | Header parsed; object payload scanned | Array and offset | `refuse` | tested |
 | T25 | Unrecognised container format | Scanner evasion | Unknown format is a finding; leading bytes still opcode-scanned | File | inspect | tested |
 | T51 | Python source or a shell command handed as data to an allowed callable (`collections.OrderedDict("import os\nos.system(...)")`, `collections.OrderedDict("ls -la")`), as an argument, BUILD state or added item, plain or encoded (rot13, base64, hex, zlib, `# coding: utf-7`), raw or inside a PyTorch checkpoint | ShadowPickle "Overwritten Module" attack (arXiv 2607.17503): a separate package replaces `OrderedDict` with `exec` or `os.system`; also passes `torch.load(weights_only=True)` | Every value handed to an allowed global is checked: a gate reads every string (NFKC, about 10 ms per MiB) and clears those that name nothing the check acts on; the rest, up to 1 MiB, are parsed: an import or a call to a global the scan reports as critical is AEGIS-P015. Bytes are decoded as `exec` decodes them; allowed codec and conversion calls are computed by the scan with bounded output. A non-empty string or bytes as the first argument of `OrderedDict`, `defaultdict` or `dict` is AEGIS-P016. A value the scan cannot compute, or longer text that names a trigger, is AEGIS-P017 (unverified) (C38, `test_t51_python_source_passed_to_an_allowlisted_callable_is_flagged`, tests/test_pickle_shadowed_callable.py) | Callable, byte offset and the start of the string | `refuse` | tested |
-| T52 | A pickle stored as plain data inside a pickle: a bytes value, or a base64 or hex string | ModelAudit regression corpus (`nested_pickle_*.pkl`, `decode_exec_chain.pkl`) | Not detected: only pickles in torch storages are scanned as nested (T35) (L06, `test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged`, strict xfail; #91) | — | `refuse` | gap |
+| T52 | A pickle stored as plain data inside a pickle: a bytes value, or a string that holds it as latin-1 text, base64 (standard, URL-safe or line-wrapped) or hex, encoded up to three times, or computed by an allowed codec call; pickles nested in such pickles (multistage) | ModelAudit regression corpus (`nested_pickle_*.pkl`, `decode_exec_chain.pkl`, `malicious_model_realistic.pkl`) | Every string and bytes value the pickle builds is read; one that is, or decodes to, a pickle that imports a global is scanned as a pickle. Its findings are reported at the outer location (a dangerous import is critical) and the nested pickle itself is AEGIS-P018 (medium). A nested pickle that imports nothing is not reported, and one without a PROTO header must also reach STOP or import something critical. A legacy torch.save file stored as data is scanned whole without a finding of its own, and a value handed to `torch.storage._load_from_bytes` is left to T35. Nesting shares T35's cap of 3 pickles; at most 64 MiB is decoded from one string and 256 MiB decoded or read per file, and a value past the budget that starts with a PROTO header is reported, not skipped (C41, `test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged`, tests/test_pickle_nested_data.py) | Byte offset of the value, then of the opcode in the nested pickle | `refuse` | tested |
 
 ## D. Behavioural backdoors (sleeper and trigger)
 
@@ -167,6 +167,8 @@ Every known bypass and limit, with its evidence, is listed in [KNOWN_BYPASSES.md
 2. **Trojan detection and treatment.** The T15 detector raises false alarms on trained CNNs (L05), and
    there's no fine-prune or retrain step.
 3. **Random low-bit payloads** (T02) are not detectable statically. Only the removal treatment works.
+   [UNDETECTABLE_PAYLOADS.md](UNDETECTABLE_PAYLOADS.md) covers the other defences against payloads no
+   statistic can detect.
 
 ## Precedents
 
@@ -187,3 +189,14 @@ and is no longer cited. BadNets is Gu, Dolan-Gavitt and Garg, arXiv:1708.06733 (
 
 Coverage here is mapped to the public threat categories in MITRE ATLAS and the OWASP LLM
 Top 10. Those frameworks list the full threat landscape, including out-of-scope items.
+
+Every finding carries these references (`aegis/findings.py`). ATLAS IDs come from the pinned
+release in `aegis/atlas.py`, currently atlas-data v2026.11, and OWASP LLM entries are given in
+both the 2025 and the 2026 numbering:
+
+| Findings | MITRE ATLAS | OWASP |
+|---|---|---|
+| Payload in tensor values or the header (AEGIS-T, H001 to H003) | AML.T0148 Embed Malicious Code in AI Artifacts; AML.T0010.003 Model Repository | ML06:2023; LLM03:2025, LLM04:2026 Supply Chain |
+| File that runs code when loaded (AEGIS-P, G, K, X, F, E) | AML.T0011.000 Unsafe AI Artifacts; AML.T0010.003 | ML06:2023; LLM03:2025, LLM04:2026 |
+| Repository checks before download (AEGIS-H004 to H008) | AML.T0010.003 | ML06:2023; LLM03:2025, LLM04:2026 |
+| Trojaned model found by fuzzing (AEGIS-B001) | AML.T0147 Poison AI Model; AML.T0115.001 Publish Poisoned AI Artifacts: Models | ML10:2023; LLM04:2025, LLM05:2026 Data and Model Poisoning |

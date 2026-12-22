@@ -1,5 +1,5 @@
 {
- "fingerprint": "edaf60ed75f25848",
+ "fingerprint": "642c94db8e6c4815",
  "versions": {
   "aegis": "0.2.0",
   "picklescan": "1.0.5",
@@ -3415,7 +3415,7 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
+     "flagged": true,
      "critical": false,
      "error": null
     },
@@ -3469,7 +3469,7 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
+     "flagged": true,
      "critical": false,
      "error": null
     },
@@ -3523,7 +3523,7 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
+     "flagged": true,
      "critical": false,
      "error": null
     },
@@ -3550,7 +3550,7 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
+     "flagged": true,
      "critical": false,
      "error": null
     },
@@ -3577,7 +3577,7 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
+     "flagged": true,
      "critical": false,
      "error": null
     },
@@ -3604,7 +3604,7 @@
    "format": "pickle",
    "results": {
     "aegis": {
-     "flagged": false,
+     "flagged": true,
      "critical": false,
      "error": null
     },
@@ -3847,7 +3847,7 @@
    "format": "safetensors",
    "results": {
     "aegis": {
-     "flagged": true,
+     "flagged": false,
      "critical": false,
      "error": null
     },

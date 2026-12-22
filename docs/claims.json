@@ -204,7 +204,7 @@
       "values": {
         "samples": "250",
         "rebuilds": "16",
-        "aegis": "224 of 230",
+        "aegis": "229 of 230",
         "picklescan": "114 of 228",
         "modelscan": "50 of 230",
         "fickling": "193 of 228",
@@ -221,6 +221,10 @@
       "benchmark": "docs/safetensors_metadata.md"
     },
     {
+      "id": "C41",
+      "text": "Flags a pickle stored as data inside a pickle, as in ModelAudit's nested-pickle samples: a bytes value, or a string that holds it as text, base64 or hex (also encoded more than once), is scanned as a pickle when it imports a global. Its findings carry the outer location, so a hidden `os.system` call is critical, and the nested pickle itself is reported (AEGIS-P018). Nesting is capped at three pickles, and decoding at 64 MiB per string and 256 MiB per file; a value past the budget that starts with a PROTO header is reported, not skipped. A nested pickle that imports nothing, ordinary strings, random bytes and pickled tensors are not flagged."
+    },
+    {
       "id": "L01",
       "kind": "limit",
       "text": "Random bits hidden in the low mantissa bits cannot be detected by any static statistic. Only `aegis disarm` removes them."
@@ -234,11 +238,6 @@
       "id": "L05",
       "kind": "limit",
       "text": "An `aegis fuzz` flag does not separate backdoored models from clean ones in the CIFAR-10 benchmark ([backdoor_eval.md](docs/backdoor_eval.md)): at the default threshold of 4.0 it flagged 4 of 4 clean models (spike ratios 7.0 to 13.3) and 5 of 6 implanted backdoors (spike ratios 2.4 to 8.2)."
-    },
-    {
-      "id": "L06",
-      "kind": "limit",
-      "text": "**Known gap:** found by the public-corpus benchmark. Aegis does not flag a pickle stored as plain data inside another pickle, raw, base64 or hex (T52)."
     }
   ]
 }
