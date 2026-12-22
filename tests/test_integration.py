@@ -255,3 +255,62 @@ def test_fail_on_critical_passes_a_suspicious_file_and_still_fails_a_critical_on
 def test_a_missing_file_is_an_error_not_a_pass(tmp_path):
     result = aegis("scan", tmp_path / "does-not-exist.safetensors")
     assert result.returncode == 2
+
+
+def test_keras_archive_with_dangerous_config_is_critical_end_to_end(tmp_path, marker):
+    import zipfile
+
+    path = tmp_path / "evil.keras"
+    config = {
+        "class_name": "Sequential",
+        "config": {
+            "name": "seq",
+            "layers": [
+                {
+                    "module": "subprocess",
+                    "class_name": "run",
+                    "config": {"name": "cmd", "args": ["touch", str(marker)]},
+                },
+                {
+                    "module": "keras.layers",
+                    "class_name": "Lambda",
+                    "config": {
+                        "name": "dl",
+                        "function": {"module": "keras.utils", "class_name": "function", "config": "get_file"},
+                    },
+                },
+                {
+                    "module": "keras.layers",
+                    "class_name": "StringLookup",
+                    "config": {"name": "lookup", "vocabulary": "/etc/passwd"},
+                },
+            ],
+        },
+    }
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("config.json", json.dumps(config))
+        archive.writestr("metadata.json", json.dumps({"keras_version": "3.8.0"}))
+    code, report = scan_json(path)
+    assert code == 1
+    assert report["verdict"]["level"] == "critical"
+    assert {("AEGIS-K003", "critical"), ("AEGIS-K004", "high")} <= rules(report)
+    messages = [f["message"] for file in report["files"] for f in file["findings"]]
+    assert all("stores Python bytecode" not in m for m in messages)
+    check_sarif(path)
+
+    clean = tmp_path / "clean.keras"
+    clean_cfg = {
+        "class_name": "Sequential",
+        "config": {
+            "name": "seq",
+            "layers": [
+                {"module": "keras.layers", "class_name": "Dense", "config": {"name": "dense", "units": 4}},
+            ],
+        },
+    }
+    with zipfile.ZipFile(clean, "w") as archive:
+        archive.writestr("config.json", json.dumps(clean_cfg))
+        archive.writestr("metadata.json", json.dumps({"keras_version": "3.8.0"}))
+    clean_code, clean_report = scan_json(clean)
+    assert (clean_code, clean_report["verdict"]["level"]) == (0, "no_known_findings")
+    check_sarif(clean)
