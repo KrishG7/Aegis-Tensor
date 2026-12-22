@@ -133,24 +133,7 @@ MODELAUDIT_BENIGN = [
 
 # Malicious samples Aegis does not flag, by the strict xfail test (`tests/<file>::<name>`) that rebuilds
 # the technique benignly. Each technique also has a row in docs/THREAT_MATRIX.md and an issue.
-# T52 (#91): a pickle stored as data inside a pickle.
-_T52_MISSES = [
-    "modelaudit:tests/assets/samples/pickles/decode_exec_chain.pkl",
-    "modelaudit:tests/assets/samples/pickles/malicious_model_realistic.pkl",
-    "modelaudit:tests/assets/samples/pickles/nested_pickle_base64.pkl",
-    "modelaudit:tests/assets/samples/pickles/nested_pickle_hex.pkl",
-    "modelaudit:tests/assets/samples/pickles/nested_pickle_multistage.pkl",
-    "modelaudit:tests/assets/samples/pickles/nested_pickle_raw.pkl",
-]
-# T53 (#92): Python source in a short safetensors metadata value.
-_T53_MISSES = [
-    "modelaudit:tests/assets/samples/safetensors/malicious_import.safetensors",
-]
-_GAP_TESTS = "tests/test_threat_matrix.py::test_"
-KNOWN_MISSES: dict[str, str] = {
-    **dict.fromkeys(_T52_MISSES, _GAP_TESTS + "t52_pickle_stored_as_data_inside_a_pickle_is_flagged"),
-    **dict.fromkeys(_T53_MISSES, _GAP_TESTS + "t53_python_source_in_safetensors_metadata_is_flagged"),
-}
+KNOWN_MISSES: dict[str, str] = {}
 # Benign files Aegis flags, with the reason. These are counted as false positives in the results.
 _OBJECT_ARRAY = (
     "an object-dtype numpy array: loading it needs `allow_pickle=True`, so Aegis reports it (AEGIS-P008, "
@@ -435,7 +418,7 @@ def aegis_benign_flags(results: dict) -> list[dict]:
 
 
 def _threat(sample_id: str) -> str:
-    """`T52` from the gap test a miss is tracked by, or a note that it is not tracked yet."""
+    """`T53` from the gap test a miss is tracked by, or a note that it is not tracked yet."""
     test = KNOWN_MISSES.get(sample_id, "")
     name = test.rsplit("::test_", 1)[-1]
     return name.split("_", 1)[0].upper() if test else "not tracked yet"

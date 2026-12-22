@@ -1372,7 +1372,8 @@ def disarm_command(
     strip_metadata: bool = typer.Option(
         False,
         "--strip-metadata",
-        help="Also remove the __metadata__ block, where a payload can hide outside the tensors.",
+        help="Also remove the __metadata__ values the scan flags (oversized values, Python source that does "
+        "something dangerous, credentials), where a payload can hide outside the tensors. Every other key is kept.",
     ),
     allow_unsafe: bool = typer.Option(
         False,
@@ -1415,6 +1416,14 @@ def disarm_command(
 
     for warning in report.warnings:
         console.print(f"[yellow]Warning:[/yellow] {warning}")
+    if strip_metadata:
+        removed = report.metadata_removed
+        console.print(
+            f"Removed {len(removed)} metadata value(s) the scan flags: {', '.join(removed)}. Every other key was kept."
+            if removed
+            else "No metadata value is flagged: the metadata was kept whole.",
+            markup=False,
+        )
     applied = ", ".join(f"{dtype} {bits}" for dtype, bits in report.effective_low_bits.items()) or "none"
     console.print(
         Panel(

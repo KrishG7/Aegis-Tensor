@@ -160,10 +160,7 @@ def test_t05_payload_in_metadata_is_flagged_and_stripped(tmp_path):
     assert not scan_safetensors_header(cleaned).is_suspicious
 
 
-@pytest.mark.claim("L06")
-@pytest.mark.xfail(
-    strict=True, reason="known gap L06/T53 (#92): Python source in a short metadata value is not flagged"
-)
+@pytest.mark.claim("C39")
 def test_t53_python_source_in_safetensors_metadata_is_flagged(tmp_path):
     """Loading never runs metadata, but code that evals it would. As in ModelAudit's
     malicious_import.safetensors; the value is under the 1 KiB metadata limit (T05)."""
@@ -172,7 +169,15 @@ def test_t53_python_source_in_safetensors_metadata_is_flagged(tmp_path):
     path = _write(tmp_path / "m.safetensors", {"w": _weights(5)}, metadata={"model_info": code})
     header = scan_safetensors_header(path)
     assert not marker.exists()
-    assert header.findings
+    assert [(f.channel, f.where, f.treatment) for f in header.findings] == [
+        ("metadata_source", "__metadata__['model_info']", "sanitize")
+    ]
+    assert "imports os" in header.findings[0].message
+
+    cleaned = tmp_path / "stripped.safetensors"
+    disarm_file(path, cleaned, low_bits=8, strip_metadata=True)
+    assert not scan_safetensors_header(cleaned).is_suspicious
+    assert not marker.exists()
 
 
 @pytest.mark.claim("C07")
@@ -285,10 +290,7 @@ def _nested(marker: Path, encoding: str) -> bytes:
     return pickle.dumps({"weights": [1, 2, 3], "hidden_payload": value})
 
 
-@pytest.mark.claim("L06")
-@pytest.mark.xfail(
-    strict=True, reason="known gap L06/T52 (#91): a pickle stored as data inside a pickle is not scanned"
-)
+@pytest.mark.claim("C41")
 @pytest.mark.parametrize("encoding", ["raw", "base64", "hex"])
 def test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged(tmp_path, encoding):
     marker = tmp_path / "pwned"
@@ -296,12 +298,16 @@ def test_t52_pickle_stored_as_data_inside_a_pickle_is_flagged(tmp_path, encoding
     path.write_bytes(_nested(marker, encoding))
     findings = scan_pickle_file(path).findings
     assert not marker.exists()
-    assert findings
+    assert sorted((f.code, f.severity) for f in findings) == [
+        ("dangerous_import", "CRITICAL"),
+        ("nested_pickle", "SUSPICIOUS"),
+    ]
+    assert all(f.location.startswith("model.pkl@") for f in findings)
 
 
 def test_t51_t52_outer_pickles_import_nothing_dangerous(tmp_path):
     """The outer pickles import nothing the allowlist reports: T51 is found only from the argument of the
-    call, and the T52 gap test fails only for the hidden payload."""
+    call, and T52 only from the hidden payload."""
     path = tmp_path / "model.pkl"
     path.write_bytes(_overwritten_module_pickle(tmp_path / "pwned"))
     result = scan_pickle_file(path)

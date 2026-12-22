@@ -34,7 +34,7 @@ The scanner is chosen from a file's leading bytes, never its extension:
 
 - **safetensors** (including MLX): tensor rules on float tensors, the packed-value rule on GPTQ,
   AWQ, bitsandbytes 4-bit and FP8 tensors (format from the repo's quantization config or the FP8
-  dtype), small float tensors pooled by dtype, header checks, credentials.
+  dtype), small float tensors pooled by dtype, header checks (including Python source in metadata values), credentials.
 - **GGUF:** chat templates parsed (never rendered) with every attribute and item lookup traced;
   F32/F16/BF16 tensor rules; metadata credentials.
 - **PyTorch and other pickles** (raw, zip, legacy tar, numpy, 7z): the pickle stack and memo are
@@ -72,7 +72,8 @@ The scanner is chosen from a file's leading bytes, never its extension:
   that would reach the exponent is always refused. `--allow-unsafe` goes past the maximum with a
   warning.
 - Disarm writes a new file and never modifies its input. Safetensors headers are rewritten
-  compactly; `--strip-metadata` drops `__metadata__`. Quantized GGUF tensors are left unchanged
+  compactly; `--strip-metadata` removes the `__metadata__` values the scan flags and keeps every
+  other key (over the total limit, the largest values first, never `format`). Quantized GGUF tensors are left unchanged
   and reported, because their low-order bits are the weights.
 - The quality cost is measured, not assumed (docs/disarm_impact.md).
 
