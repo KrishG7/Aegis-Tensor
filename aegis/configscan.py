@@ -8,7 +8,9 @@ loaded (CVE-2025-23304, CVE-2026-22584). The config is read with the safe YAML r
 - AEGIS-I001 `instantiate_dangerous_target` (critical): the target is what the pickle scan treats
   as dangerous (its tables decide), reaches such a name as an attribute of another module
   (`nemo.core.classes.common.os.system`, `enum.bltns.eval`: Hydra's blocklist misses both), or is a
-  Hydra helper that builds or calls a further target.
+  Hydra helper that builds or calls a further target. A real class in a submodule that shares a
+  dangerous module's name (Lightning's `strategies.launchers.multiprocessing`) is cleared only by
+  its exact name, from a reviewed inventory of the published wheels (REAL_TARGETS).
 - AEGIS-I002 `instantiate_unlisted_target` (medium): outside the prefixes NeMo's own
   `safe_instantiate` allows, plus Uni2TS.
 - AEGIS-I003 `instantiate_unresolved` (medium): a target the scan cannot judge: built by `${}`
@@ -49,6 +51,27 @@ ALLOWED_TARGET_PREFIXES = (
     "uni2ts.",
     "nemo_aligner.",
 )
+# Real classes and functions in a submodule under an allowed prefix whose name is a dangerous module's,
+# such as Lightning's `strategies.launchers.multiprocessing` (F2). benchmarks/module_inventory.py lists
+# them from the published wheels without importing anything, and each was reviewed
+# (docs/module_inventory.md). Only these exact names are cleared of the rule on such a part: an
+# attribute reached through the module, such as `...multiprocessing.os.system`, stays critical.
+REAL_TARGETS = frozenset(
+    {
+        "lightning.pytorch.strategies.launchers.multiprocessing._FakeQueue",
+        "lightning.pytorch.strategies.launchers.multiprocessing._GlobalStateSnapshot",
+        "lightning.pytorch.strategies.launchers.multiprocessing._MultiProcessingLauncher",
+        "lightning.pytorch.strategies.launchers.multiprocessing._WorkerOutput",
+        "megatron.core.inference.engines.dynamic.requests.RequestEntry",
+        "megatron.core.inference.engines.dynamic.requests.RequestIntakeMixin",
+        "megatron.core.inference.engines.dynamic.requests._weight_scoped_salt",
+    }
+)
+# Real targets in such a submodule that do what its name says, reported with what they do.
+REAL_DANGEROUS_TARGETS = {
+    "lightning.pytorch.__setup__._load_py_module": "imports a Python file named by its path (runs code)",
+    "nemo.lightning.io.artifact.pickle.PickleArtifact": "loads its file with cloudpickle (runs code)",
+}
 # Hydra's own entry points build or call whatever target their arguments name.
 HYDRA_HELPER_PREFIXES = ("hydra.utils.", "hydra._internal.")
 TARGET_KEY = "_target_"
@@ -57,6 +80,11 @@ WATCHED_KEYS = (TARGET_KEY, "target")
 MAX_JSON_BYTES = 64 << 20
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _PYTHON_TAG = re.compile(r"python/(?:object/apply|object/new|object|name|module):([^\s:]+)")
+
+
+def strict_part(part: str) -> bool:
+    """A later part of a target that the strict rule flags: a dangerous or builtins module, or a dunder."""
+    return part in DANGEROUS_MODULES or part in BUILTIN_MODULES or (part.startswith("__") and part.endswith("__"))
 
 
 def judge_target(target: str) -> tuple[str, str]:
@@ -71,9 +99,12 @@ def judge_target(target: str) -> tuple[str, str]:
     severity, message = _classify(module or "builtins", attribute)
     if severity == "CRITICAL":
         return "dangerous", message
-    for part in parts[1:]:
-        if part in DANGEROUS_MODULES or part in BUILTIN_MODULES or (part.startswith("__") and part.endswith("__")):
-            return "dangerous", f"reaches {part} as an attribute of {parts[0]} (code execution or system access)"
+    if name in REAL_DANGEROUS_TARGETS:
+        return "dangerous", f"is {name}, which {REAL_DANGEROUS_TARGETS[name]}"
+    if name not in REAL_TARGETS:
+        for part in parts[1:]:
+            if strict_part(part):
+                return "dangerous", f"reaches {part} as an attribute of {parts[0]} (code execution or system access)"
     if len(parts) > 1 and parts[-1] in DANGEROUS_BUILTINS:
         return "dangerous", f"names {parts[-1]} through {module} (runs code)"
     if name.startswith(HYDRA_HELPER_PREFIXES):
