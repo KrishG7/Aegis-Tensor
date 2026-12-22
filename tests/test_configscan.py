@@ -360,3 +360,118 @@ def test_the_cli_verdict_on_a_crafted_nemo_is_critical(tmp_path, marker):
     assert cli.exit_code == 1
     assert entry["verdict"]["level"] == "critical"
     assert entry["verdict"]["disclosure"] == "platform"
+
+
+# --- Real submodules named like a dangerous module (F2, T75) --------------------------------------
+# A few real modules under the allowed prefixes share a dangerous module's name. Their classes, read
+# from the published wheels by benchmarks/module_inventory.py and reviewed one by one, are cleared;
+# anything else that reaches through such a name stays critical.
+
+REAL_CLEARED = [
+    "lightning.pytorch.strategies.launchers.multiprocessing._MultiProcessingLauncher",
+    "lightning.pytorch.strategies.launchers.multiprocessing._WorkerOutput",
+    "megatron.core.inference.engines.dynamic.requests.RequestEntry",
+]
+
+
+@pytest.mark.parametrize("target", REAL_CLEARED)
+def test_a_real_class_in_a_submodule_named_like_a_dangerous_module_is_not_flagged(tmp_path, target):
+    assert judge_target(target) == ("", "")
+    findings, _ = _findings(_nemo(tmp_path / "model.nemo", f"model:\n  launcher:\n    _target_: {target}\n"))
+    assert findings == []
+
+
+@pytest.mark.parametrize(
+    ("target", "why"),
+    [
+        ("nemo.lightning.io.artifact.pickle.PickleArtifact", "cloudpickle"),
+        ("lightning.pytorch.__setup__._load_py_module", "imports a Python file"),
+    ],
+)
+def test_a_real_target_that_runs_code_is_critical_with_what_it_does(tmp_path, marker, target, why):
+    verdict, message = judge_target(target)
+    assert verdict == "dangerous" and why in message
+    findings, _ = _findings(_nemo(tmp_path / "model.nemo", f"model:\n  _target_: {target}\n  path: {marker}\n"))
+    assert [(f.code, f.severity) for f in findings] == [("instantiate_dangerous_target", "CRITICAL")]
+    assert why in findings[0].message
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        # what a real module with such a name imports is the dangerous module's own
+        "lightning.pytorch.strategies.launchers.multiprocessing.mp.Process",
+        "lightning.pytorch.strategies.launchers.multiprocessing.Process",
+        "lightning.pytorch.strategies.launchers.multiprocessing.os.system",
+        "lightning.pytorch.strategies.launchers.multiprocessing.tempfile.mkstemp",
+        "megatron.core.inference.engines.dynamic.requests.asyncio.create_subprocess_shell",
+        "megatron.core.inference.engines.dynamic.requests.get",
+        # a method or attribute of a cleared class is a different target
+        "lightning.pytorch.strategies.launchers.multiprocessing._GlobalStateSnapshot.restore",
+        "lightning.pytorch.strategies.launchers.multiprocessing._MultiProcessingLauncher.__init__.__globals__",
+        "lightning.pytorch.strategies.launchers.multiprocessing._MultiProcessingLauncher.launch",
+        # a module path that no release has
+        "nemo.collections.asr.code.Encoder",
+        "nemo.collections.http.Client",
+        "megatron.core.requests.Session",
+        "nemo.core.classes.common.os.system",
+        # a cleared class reached through another prefix, or with a lookalike part
+        "nemo.collections.strategies.launchers.multiprocessing._MultiProcessingLauncher",
+        "lightning.fabric.strategies.launchers.multiprocessing._MultiProcessingLauncher",
+    ],
+)
+def test_a_target_through_a_dangerous_name_outside_the_inventory_stays_critical(tmp_path, marker, target):
+    assert judge_target(target)[0] == "dangerous", target
+    findings, _ = _findings(_nemo(tmp_path / "model.nemo", f"model:\n  _target_: {target}\n  _args_: ['{marker}']\n"))
+    assert [(f.code, f.severity) for f in findings] == [("instantiate_dangerous_target", "CRITICAL")]
+
+
+def test_only_exact_inventory_names_are_cleared_of_the_strict_rule():
+    """Property: across random dotted names, one with a flagged later part is cleared only if it is in the inventory."""
+    import random
+
+    from aegis.configscan import REAL_DANGEROUS_TARGETS, REAL_TARGETS, strict_part
+
+    rng = random.Random(20261222)  # noqa: S311 - a fixed seed, not a secret
+    known = sorted(REAL_TARGETS | set(REAL_DANGEROUS_TARGETS))
+    words = [
+        *sorted({p for name in known for p in name.split(".")}),
+        "os", "sys", "code", "http", "requests", "pickle", "builtins", "__globals__", "Process", "system", "Net",
+    ]  # fmt: skip
+    for _ in range(4000):
+        base = rng.choice(known).split(".")
+        mutation = rng.randrange(4)
+        if mutation == 0:
+            base.append(rng.choice(words))
+        elif mutation == 1:
+            base.insert(rng.randrange(1, len(base) + 1), rng.choice(words))
+        elif mutation == 2:
+            base[rng.randrange(len(base))] = rng.choice(words)
+        else:
+            base = [rng.choice(words) for _ in range(rng.randrange(2, 8))]
+        name = ".".join(base)
+        verdict, _ = judge_target(name)
+        if name in REAL_TARGETS:
+            assert verdict == "", name
+        elif name in REAL_DANGEROUS_TARGETS or any(strict_part(p) for p in base[1:]):
+            assert verdict == "dangerous", name
+
+
+def test_the_cleared_targets_match_the_reviewed_inventory():
+    """aegis.configscan's lists are what benchmarks/module_inventory.py found and the review decided."""
+    from aegis.configscan import REAL_DANGEROUS_TARGETS, REAL_TARGETS
+    from benchmarks import module_inventory
+
+    results = json.loads(module_inventory.RESULTS_PATH.read_text())
+    assert module_inventory.cleared(results) == REAL_TARGETS
+    assert module_inventory.dangerous(results) == REAL_DANGEROUS_TARGETS
+    assert [r["target"] for r in results["targets"] if r["verdict"] == "unreviewed"] == []
+    assert results["reviewed_not_found"] == []
+    assert {r["target"] for r in results["targets"]} == set(module_inventory.REVIEWED)
+    for target in REAL_TARGETS:
+        assert target.startswith(ALLOWED_TARGET_PREFIXES), target
+    covered = {p for prefixes in module_inventory.DISTRIBUTIONS.values() for p in prefixes}
+    assert covered == set(ALLOWED_TARGET_PREFIXES)
+    for distribution, releases in results["packages"].items():
+        assert releases, f"no release of {distribution} was read"
+        assert all(len(r["sha256"]) == 64 for r in releases)

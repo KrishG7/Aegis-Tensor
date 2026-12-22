@@ -1091,3 +1091,13 @@ def test_t64_config_target_outside_the_allowlist_is_reported(tmp_path):
 def test_t65_config_target_the_scan_cannot_resolve_is_reported(tmp_path):
     path = _nemo_archive(tmp_path / "m.nemo", "model:\n  _target_: ${model.cls}\n")
     assert _config_codes(path) == [("instantiate_unresolved", "SUSPICIOUS")]
+
+
+def test_t75_real_submodule_named_like_a_dangerous_module_is_not_an_attack(tmp_path):
+    """Lightning's real `...launchers.multiprocessing` launcher passes; the same path reaching `os` does not."""
+    real = "lightning.pytorch.strategies.launchers.multiprocessing._MultiProcessingLauncher"
+    assert _config_codes(_nemo_archive(tmp_path / "a.nemo", f"model:\n  _target_: {real}\n")) == []
+    marker = tmp_path / "MARKER"
+    attack = f"model:\n  _target_: {real.rsplit('.', 1)[0]}.os.system\n  _args_: ['touch {marker}']\n"
+    assert _config_codes(_nemo_archive(tmp_path / "b.nemo", attack)) == [("instantiate_dangerous_target", "CRITICAL")]
+    assert not marker.exists()
