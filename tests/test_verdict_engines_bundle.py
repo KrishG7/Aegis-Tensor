@@ -218,6 +218,31 @@ def test_report_bundle_packages_hashes_source_and_findings_without_the_model(tmp
     assert evil.read_bytes() not in b"".join(p.read_bytes() for p in out.iterdir())
 
 
+def test_report_bundle_of_a_file_with_no_findings_records_its_hash_for_comparison(tmp_path):
+    """docs/UNDETECTABLE_PAYLOADS.md: the bundle gives the hash to compare with the publisher's, findings or not."""
+    import hashlib
+
+    snapshot = tmp_path / "hub" / "models--acme--chat" / "snapshots" / ("cd" * 20)
+    snapshot.mkdir(parents=True)
+    model = snapshot / "model.safetensors"
+    save_file({"w": np.random.default_rng(0).normal(0, 0.02, 4096).astype(np.float32)}, str(model))
+    out = tmp_path / "bundle"
+    result = runner.invoke(app, ["report-bundle", str(model), "-o", str(out), "--engines", "none"])
+    assert result.exit_code == 0, result.output
+
+    manifest = json.loads((out / "manifest.json").read_text())
+    entry = manifest["files"][0]
+    assert entry["findings"] == [] and entry["verdict"]["label"] == "NO KNOWN FINDINGS"
+    assert manifest["disclosure_route"] == "none"
+    assert entry["sha256"] == hashlib.sha256(model.read_bytes()).hexdigest()
+    assert entry["source"] == {
+        "repo_url": "https://huggingface.co/acme/chat",
+        "revision": "cd" * 20,
+        "path_in_repo": "model.safetensors",
+    }
+    assert entry["sha256"] in (out / "REPORT.md").read_text()
+
+
 def test_available_lists_only_installed_engines(monkeypatch):
     from aegis import engines
 

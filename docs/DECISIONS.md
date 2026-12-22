@@ -34,19 +34,24 @@ The scanner is chosen from a file's leading bytes, never its extension:
 
 - **safetensors** (including MLX): tensor rules on float tensors, the packed-value rule on GPTQ,
   AWQ, bitsandbytes 4-bit and FP8 tensors (format from the repo's quantization config or the FP8
-  dtype), small float tensors pooled by dtype, header checks, credentials.
+  dtype), small float tensors pooled by dtype, header checks (including Python source in metadata values), credentials.
 - **GGUF:** chat templates parsed (never rendered) with every attribute and item lookup traced;
   F32/F16/BF16 tensor rules; metadata credentials.
 - **PyTorch and other pickles** (raw, zip, legacy tar, numpy, 7z, and pickles compressed with zlib,
   gzip, bz2, xz or lzma, decompressed with a budget of 2 GiB per file): the pickle stack and memo are
-  simulated statically and imports checked against an allowlist. Nothing is unpickled.
+  simulated statically and imports checked against an allowlist. Nothing is unpickled. Functions
+  that dill and cloudpickle pickle as bytecode are reported with the names the code uses.
 - **Keras** (`.keras`, HDF5) and **ONNX:** `Lambda` layers, custom objects, external-data paths and
   custom operators; unquantized tensors get the tensor rules.
 - **Before download** (`aegis scan hf://org/repo[@revision]`, `aegis/hub.py`): safetensors and GGUF
   headers are read with HTTP range requests, the revision is pinned to a commit, pickles get the
   local pickle scan reading the file in place through range requests (tensor storages are never
   fetched; past 64 MiB the file is reported as needing a download), and `trust_remote_code`
-  repositories are flagged.
+  repositories are flagged. With `--weights full` (opt-in), every tensor byte of each safetensors
+  file is read over range requests and judged as a local scan judges it, staged in a temporary file
+  deleted after each batch; with `--weights sample` the float tensors get the tensor rules on sampled
+  slices, and a partial sample with no findings is labelled NO KNOWN FINDINGS IN SAMPLE, never a full
+  scan. Neither has a byte or request cap.
 
 ## D5. Verdicts and exit codes
 
@@ -69,7 +74,8 @@ The scanner is chosen from a file's leading bytes, never its extension:
   that would reach the exponent is always refused. `--allow-unsafe` goes past the maximum with a
   warning.
 - Disarm writes a new file and never modifies its input. Safetensors headers are rewritten
-  compactly; `--strip-metadata` drops `__metadata__`. Quantized GGUF tensors are left unchanged
+  compactly; `--strip-metadata` removes the `__metadata__` values the scan flags and keeps every
+  other key (over the total limit, the largest values first, never `format`). Quantized GGUF tensors are left unchanged
   and reported, because their low-order bits are the weights.
 - The quality cost is measured, not assumed (docs/disarm_impact.md).
 
@@ -94,3 +100,18 @@ The scanner is chosen from a file's leading bytes, never its extension:
 - In CI (`AEGIS_REQUIRE_CLAIMS=1`), a skipped claim test is a failure.
 - Known gaps and limits are stated as strict `xfail` tests and threat-matrix rows (README "Claims",
   docs/THREAT_MATRIX.md "Known gaps").
+
+## D9. Runtime dependencies
+
+Every runtime dependency is a check users get without asking for it, so a parser that a check
+needs is required, not optional: an optional extra would turn the check off, without a word, for
+everyone who installs Aegis plainly.
+
+- **jinja2** parses GGUF chat templates. Templates are parsed, never rendered.
+- **PyYAML** (`pyyaml>=6.0`, K11) reads configs inside model files, such as NeMo's
+  `model_config.yaml` and MLflow's `MLmodel`, which name code a framework runs when it loads the
+  model. Only the safe loader is used (the C loader when libyaml is present), never a loader that
+  builds Python objects. `aegis/yamlread.py` reports duplicate keys, Python and other unknown
+  tags, and YAML it does not read whole (unparseable, over 16 MiB, nested over 128 levels or over
+  1,000,000 nodes once merge keys are expanded); such YAML is searched as text for the keys a
+  check watches, never passed.
