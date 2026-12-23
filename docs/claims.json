@@ -257,6 +257,10 @@
       "text": "Reports a config target outside the prefixes NeMo's own `safe_instantiate` allows, plus Uni2TS and NVIDIA's NeMo-Aligner (AEGIS-I002, medium), and a target the scan cannot judge (AEGIS-I003, medium): built by interpolation, not a string or not a dotted name, a duplicate key, a `!!python/` tag, or a config not read whole, whose text is then searched for target keys. A NeMo ASR config whose targets are all `nemo.collections`, `torch.optim`, `lightning.pytorch`, `torchmetrics` or `omegaconf` classes is not flagged, nor are ordinary keys such as `alsd_max_target_len`."
     },
     {
+      "id": "C59",
+      "text": "Runs in GitHub Actions and pre-commit, failing the check on a finding or an unreadable file, with results in code scanning."
+    },
+    {
       "id": "L01",
       "kind": "limit",
       "text": "Random bits hidden in the low mantissa bits cannot be detected by any static statistic. Only `aegis disarm` removes them."

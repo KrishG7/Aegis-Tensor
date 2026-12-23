@@ -1,0 +1,8 @@
+- id: aegis-scan
+  name: Aegis-Tensor model scan
+  description: Scan AI model files for code execution, template injection, Keras safe_mode bypasses, and weight tampering.
+  entry: aegis scan --fail-on medium
+  language: python
+  types: [file]
+  files: \.(safetensors|gguf|pt|pth|bin|pkl|ckpt|keras|h5|onnx|nemo|joblib)$
+  require_serial: true
