@@ -15,13 +15,14 @@ Nothing is executed and no model is loaded through its framework:
 import io
 import json
 import struct
+import unicodedata
 import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
-from aegis.picklescan import PickleScanResult
+from aegis.picklescan import PickleScanResult, _classify
 
 GGUF_MAGIC = b"GGUF"
 HDF5_MAGIC = b"\x89HDF\r\n\x1a\n"
@@ -257,41 +258,432 @@ def _scan_gguf(path: Path, result: ModelFormatResult, thresholds: dict[str, Any]
 
 # --- Keras -------------------------------------------------------------------------
 
+# Most bytes of a Keras JSON config (config.json or HDF5 model_config/training_config) parsed.
+MAX_KERAS_CONFIG_BYTES = 64 << 20
+# Most bytes read from an embedded .h5 file inside a .keras zip (matches pickle zip bomb limit).
+MAX_KERAS_H5_BYTES = 2 << 30
+
+# Mirrored verbatim from keras-team/keras @ 4c2a1da8547edf707fcd71bd641fbf5c3b7b2e15
+# keras/src/saving/serialization_lib.py lines 35-71.
+KERAS_NON_MODELING_APIS = frozenset(
+    {
+        "keras.backend.clear_session",
+        "keras.config.enable_unsafe_deserialization",
+        "keras.models.load_model",
+        "keras.models.model_from_json",
+        "keras.models.save_model",
+        "keras.preprocessing.image_dataset_from_directory",
+        "keras.preprocessing.image.load_img",
+        "keras.preprocessing.image.save_img",
+        "keras.preprocessing.text_dataset_from_directory",
+        "keras.saving.deserialize_keras_object",
+        "keras.saving.load_model",
+        "keras.saving.load_weights",
+        "keras.saving.register_keras_serializable",
+        "keras.saving.save_model",
+        "keras.saving.save_weights",
+        "keras.saving.serialize_keras_object",
+        "keras.utils.audio_dataset_from_directory",
+        "keras.utils.clear_session",
+        "keras.utils.deserialize_keras_object",
+        "keras.utils.get_file",
+        "keras.utils.image_dataset_from_directory",
+        "keras.utils.load_img",
+        "keras.utils.model_to_dot",
+        "keras.utils.plot_model",
+        "keras.utils.register_keras_serializable",
+        "keras.utils.save_img",
+        "keras.utils.serialize_keras_object",
+        "keras.utils.text_dataset_from_directory",
+        "keras.visualization.plot_bounding_box_gallery",
+        "keras.visualization.plot_image_gallery",
+        "keras.visualization.plot_segmentation_mask_gallery",
+    }
+)
+# Leaf names from KERAS_NON_MODELING_APIS, used to catch internal keras.src.* spellings too.
+_NON_MODELING_LEAF_NAMES = frozenset(api.rsplit(".", 1)[1] for api in KERAS_NON_MODELING_APIS)
+_KERAS_MODULE_PREFIXES = ("keras", "tf_keras", "tensorflow")
+_KERAS_ALIAS_PREFIXES = ("tensorflow.python.keras.", "tensorflow.keras.", "tf_keras.")
+_KERAS_CLASS_MODULE_PREFIXES = (
+    "keras.layers",
+    "keras.models",
+    "keras.saving",
+    "keras.src.layers",
+    "keras.src.models",
+    "keras.src.saving",
+)
+_KERAS_LOOKUP_LAYERS = frozenset({"StringLookup", "IntegerLookup", "TextVectorization"})
+_UNSAFE_DESER_API = "keras.config.enable_unsafe_deserialization"
+
+
+def _load_keras_json(raw: bytes | str) -> tuple[Any, list[str]]:
+    """Parse Keras JSON while recording any duplicate object keys (parser-differential guard)."""
+    duplicates: list[str] = []
+
+    def pairs_hook(items: list[tuple[str, Any]]) -> dict[str, Any]:
+        seen: set[str] = set()
+        for key, _ in items:
+            if key in seen and key not in duplicates:
+                duplicates.append(key)
+            seen.add(key)
+        return dict(items)
+
+    return json.loads(raw, object_pairs_hook=pairs_hook), duplicates
+
 
 def _walk_layers(node: Any) -> Iterator[dict[str, Any]]:
-    if isinstance(node, dict):
-        if "class_name" in node:
-            yield node
-        for value in node.values():
-            yield from _walk_layers(value)
-    elif isinstance(node, list):
-        for value in node:
-            yield from _walk_layers(value)
+    """Iteratively yield every dict containing ``class_name`` (cycle- and depth-safe)."""
+    stack: list[Any] = [node]
+    seen: set[int] = set()
+    while stack:
+        current = stack.pop()
+        if isinstance(current, dict):
+            obj_id = id(current)
+            if obj_id in seen:
+                continue
+            seen.add(obj_id)
+            if "class_name" in current:
+                yield current
+            # Push values in reverse so traversal order matches recursive order.
+            stack.extend(reversed(list(current.values())))
+        elif isinstance(current, list):
+            obj_id = id(current)
+            if obj_id in seen:
+                continue
+            seen.add(obj_id)
+            stack.extend(reversed(current))
 
 
-def _check_keras_config(config: Any, result: ModelFormatResult, where: str) -> None:
-    for layer in _walk_layers(config):
-        cls = layer.get("class_name")
-        layer_config = layer.get("config")
-        layer_cfg = layer_config if isinstance(layer_config, dict) else {}
-        name = layer_cfg.get("name", cls)
+def _norm(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    normalized = unicodedata.normalize("NFKC", value).strip()
+    return normalized or None
+
+
+def _canonical_keras_target(dotted: str) -> str:
+    for alias in _KERAS_ALIAS_PREFIXES:
+        if dotted.startswith(alias):
+            return "keras." + dotted[len(alias) :]
+    return dotted
+
+
+def _split_target(module: str | None, name: str | None) -> tuple[str | None, str | None, str | None]:
+    """Return ``(mod, attr, full)`` from possibly dotted module/name fields."""
+    if module and name:
+        full = f"{module}.{name}"
+        mod, _, attr = full.rpartition(".")
+        return mod, attr, full
+    target = name or module
+    if not target:
+        return None, None, None
+    if "." in target:
+        mod, _, attr = target.rpartition(".")
+        return mod, attr, target
+    return None, target, target
+
+
+def _target_candidates(module: str | None, name: str | None, registered: str | None) -> list[tuple[str | None, str]]:
+    candidates: list[tuple[str | None, str]] = []
+    if module or name:
+        candidates.append((module, name or ""))
+    if registered and ">" in registered:
+        reg_mod, _, reg_name = registered.partition(">")
+        candidates.append((_norm(reg_mod), _norm(reg_name) or ""))
+    return candidates
+
+
+def _match_non_modeling_api(module: str | None, name: str | None, registered: str | None) -> str | None:
+    for mod, attr_name in _target_candidates(module, name, registered):
+        resolved_mod, resolved_attr, full = _split_target(mod, attr_name or None)
+        if not full:
+            continue
+        canonical = _canonical_keras_target(full)
+        if canonical in KERAS_NON_MODELING_APIS:
+            return canonical
+        if resolved_mod and resolved_attr in _NON_MODELING_LEAF_NAMES and canonical.startswith("keras."):
+            return canonical
+    return None
+
+
+def _match_dangerous_callable(module: str | None, name: str | None, registered: str | None) -> tuple[str, str] | None:
+    for mod, attr_name in _target_candidates(module, name, registered):
+        resolved_mod, resolved_attr, full = _split_target(mod, attr_name or None)
+        if not full or not resolved_attr:
+            continue
+        severity, message = _classify(resolved_mod or "builtins", resolved_attr)
+        if severity == "CRITICAL":
+            return full, message
+    return None
+
+
+def _is_keras_module(module: str | None) -> bool:
+    if not module:
+        return False
+    return module.split(".", 1)[0] in _KERAS_MODULE_PREFIXES
+
+
+def _is_class_like_callable(module: str | None, name: str | None) -> bool:
+    resolved_mod, attr, _ = _split_target(module, name)
+    if not attr:
+        return False
+    if attr == "TFSMLayer":
+        return True
+    mod = _canonical_keras_target(resolved_mod or module or "")
+    return bool(mod and mod.startswith(_KERAS_CLASS_MODULE_PREFIXES) and attr[:1].isupper())
+
+
+def _is_enable_unsafe_deserialization(layer: dict[str, Any]) -> bool:
+    mod = _norm(layer.get("module"))
+    cls = _norm(layer.get("class_name"))
+    reg = _norm(layer.get("registered_name"))
+    api = _match_non_modeling_api(mod, cls, reg)
+    if api and api.endswith("enable_unsafe_deserialization"):
+        return True
+    if cls == "Lambda":
+        layer_cfg = layer.get("config")
+        if isinstance(layer_cfg, dict):
+            kind, fn_mod, fn_name, _ = _inspect_lambda_function(layer_cfg.get("function"))
+            if kind in ("named", "class"):
+                fn_api = _match_non_modeling_api(fn_mod, fn_name, None)
+                if fn_api and fn_api.endswith("enable_unsafe_deserialization"):
+                    return True
+    return False
+
+
+def _inspect_lambda_function(fn: Any) -> tuple[str, str | None, str | None, str | None]:
+    """Classify ``Lambda.config['function']`` into ``(kind, module, name, display)``."""
+    if fn is None:
+        return "none", None, None, None
+    if isinstance(fn, list):
+        # Legacy Keras 2 HDF5 stores Lambda bytecode as [base64_code, defaults, closure].
+        return "bytecode", None, None, None
+    if isinstance(fn, str):
+        text = _norm(fn)
+        if not text:
+            return "none", None, None, None
+        mod, attr, full = _split_target(None, text)
+        return "named", mod, attr, full
+    if isinstance(fn, dict):
+        fn_cls = _norm(fn.get("class_name"))
+        fn_mod = _norm(fn.get("module"))
+        if fn_cls == "__lambda__":
+            return "bytecode", None, None, None
+        if fn_cls == "function":
+            raw_cfg = fn.get("config")
+            if isinstance(raw_cfg, dict) and "class_name" in raw_cfg:
+                return _inspect_lambda_function(raw_cfg)
+            fn_cfg = _norm(raw_cfg)
+            if fn_cfg:
+                mod, attr, full = _split_target(fn_mod, fn_cfg)
+                return "named", mod, attr, full
+            return "unknown", fn_mod, None, fn_mod or "function"
+        if fn_cls:
+            mod, attr, full = _split_target(fn_mod, fn_cls)
+            return "class", mod, attr, full
+        return "unknown", fn_mod, None, fn_mod or "dict"
+    return "unknown", None, None, type(fn).__name__
+
+
+def _format_non_modeling_message(name: str, api: str, layer_cfg: dict[str, Any], *, from_lambda: bool) -> str:
+    prefix = f"Lambda layer '{name}' calls denied Keras API '{api}'" if from_lambda else f"denied Keras API '{api}'"
+    args = layer_cfg.get("arguments")
+    extract = bool(layer_cfg.get("extract")) or (isinstance(args, dict) and bool(args.get("extract")))
+    if api.endswith("get_file") and extract:
+        return (
+            f"{prefix} with extract=True (downloads and unpacks an archive; "
+            "archive path traversal risk, CVE-2025-12060)"
+        )
+    if api.endswith("enable_unsafe_deserialization"):
+        return f"{prefix}, disabling Keras safe_mode deserialization checks (CVE-2025-9906)"
+    return f"{prefix} (on Keras NON_MODELING_APIS; bypasses safe_mode, CVE-2025-8747)"
+
+
+def _check_keras_config(config: Any, result: ModelFormatResult, where: str, *, in_hdf5: bool = False) -> None:
+    layers = list(_walk_layers(config))
+    unsafe_deser = any(_is_enable_unsafe_deserialization(layer) for layer in layers)
+    escalate_lambda = in_hdf5 or unsafe_deser
+    handled_fn_ids: set[int] = set()
+
+    for layer in layers:
+        if id(layer) in handled_fn_ids:
+            continue
+        cls = _norm(layer.get("class_name"))
+        raw_cfg = layer.get("config")
+        layer_cfg = raw_cfg if isinstance(raw_cfg, dict) else {}
+        name = str(layer_cfg.get("name", cls or "unknown"))
+        module = _norm(layer.get("module"))
+        registered = _norm(layer.get("registered_name"))
+        location = f"{where}:{name}"
+
+        # 1. Dangerous non-Keras module/builtin/global (CVE-2025-1550) — judged by pickle tables.
+        danger = _match_dangerous_callable(module, cls, registered)
+        if danger is not None:
+            full, why = danger
+            result.add(
+                "CRITICAL",
+                f"Keras config references '{full}' ({why}); bypasses safe_mode (CVE-2025-1550)",
+                location,
+                code="keras_dangerous_callable",
+            )
+            continue
+
+        # 2. Keras NON_MODELING_APIS (CVE-2025-8747, CVE-2025-9906, CVE-2025-12060).
+        denied_api = _match_non_modeling_api(module, cls, registered)
+        if denied_api is not None:
+            result.add(
+                "CRITICAL",
+                _format_non_modeling_message(name, denied_api, layer_cfg, from_lambda=False),
+                location,
+                code="keras_dangerous_callable",
+            )
+            continue
+
+        # 3. Lambda layers: distinguish bytecode from named functions and classes.
         if cls == "Lambda":
+            fn_obj = layer_cfg.get("function")
+            if isinstance(fn_obj, dict):
+                handled_fn_ids.add(id(fn_obj))
+                inner_cfg = fn_obj.get("config")
+                if fn_obj.get("class_name") == "function" and isinstance(inner_cfg, dict) and "class_name" in inner_cfg:
+                    handled_fn_ids.add(id(inner_cfg))
+            kind, fn_mod, fn_name, fn_display = _inspect_lambda_function(fn_obj)
+            fn_reg = _norm(fn_obj.get("registered_name")) if isinstance(fn_obj, dict) else None
+            if kind in ("named", "class"):
+                fn_danger = _match_dangerous_callable(fn_mod, fn_name, fn_reg)
+                if fn_danger is not None:
+                    full, why = fn_danger
+                    result.add(
+                        "CRITICAL",
+                        f"Lambda layer '{name}' calls '{full}' ({why}); bypasses safe_mode",
+                        location,
+                        code="keras_dangerous_callable",
+                    )
+                    continue
+                fn_denied = _match_non_modeling_api(fn_mod, fn_name, fn_reg)
+                if fn_denied is not None:
+                    result.add(
+                        "CRITICAL",
+                        _format_non_modeling_message(name, fn_denied, layer_cfg, from_lambda=True),
+                        location,
+                        code="keras_dangerous_callable",
+                    )
+                    continue
+                if kind == "class" or _is_class_like_callable(fn_mod, fn_name):
+                    result.add(
+                        "CRITICAL",
+                        f"Lambda layer '{name}' names class '{fn_display}' as its function "
+                        "(bypasses safe_mode, GHSA-h9wx-xjg7-vr2f)",
+                        location,
+                        code="keras_dangerous_callable",
+                    )
+                    continue
+
+            severity = "CRITICAL" if escalate_lambda else "SUSPICIOUS"
+            context_note = ""
+            if in_hdf5:
+                context_note = " (in HDF5, Lambda runs even with safe_mode=True, CVE-2025-9905)"
+            elif unsafe_deser:
+                context_note = f" (config calls {_UNSAFE_DESER_API}, CVE-2025-9906)"
+            elif layer.get("safe_mode") is None and "safe_mode" in layer:
+                context_note = " (safe_mode is None, CVE-2026-12481)"
+
+            if kind == "bytecode":
+                msg = (
+                    f"Lambda layer '{name}' stores Python bytecode that runs when the model is loaded "
+                    f"without safe_mode{context_note}"
+                )
+            elif kind == "named" and fn_display:
+                msg = f"Lambda layer '{name}' calls function '{fn_display}' when the model is loaded{context_note}"
+            else:
+                msg = f"Lambda layer '{name}' executes an unrecognised callable when loaded{context_note}"
+            result.add(severity, msg, location, code="keras_lambda")
+            continue
+
+        # 4. External model / vocabulary loading layers (CVE-2026-1462, CVE-2025-12058).
+        cls_leaf = cls.rsplit(".", 1)[-1] if cls else None
+        reg_leaf = registered.rsplit(">", 1)[-1].rsplit(".", 1)[-1] if registered and ">" in registered else None
+        if cls_leaf == "TFSMLayer" or reg_leaf == "TFSMLayer":
+            filepath = layer_cfg.get("filepath")
+            detail = f" from '{filepath}'" if isinstance(filepath, str) and filepath else ""
             result.add(
                 "SUSPICIOUS",
-                f"Lambda layer '{name}' stores Python bytecode that runs when the model is loaded without safe_mode",
-                f"{where}:{name}",
-                code="keras_lambda",
+                f"TFSMLayer '{name}' loads an external SavedModel{detail} (CVE-2026-1462)",
+                location,
+                code="keras_external_load",
             )
-        module, registered = layer.get("module"), layer.get("registered_name")
-        custom_module = isinstance(module, str) and not module.startswith(("keras", "tf_keras", "tensorflow"))
-        custom_registration = isinstance(registered, str) and ">" in registered
+            continue
+
+        lookup_name = (
+            cls_leaf if cls_leaf in _KERAS_LOOKUP_LAYERS else (reg_leaf if reg_leaf in _KERAS_LOOKUP_LAYERS else None)
+        )
+        if lookup_name is not None:
+            for vocab_key in ("vocabulary", "vocabulary_file"):
+                vocab = layer_cfg.get(vocab_key)
+                if isinstance(vocab, str) and vocab.strip():
+                    result.add(
+                        "SUSPICIOUS",
+                        f"{lookup_name} layer '{name}' reads {vocab_key} from external path or URL '{vocab}' "
+                        "(CVE-2025-12058)",
+                        location,
+                        code="keras_external_load",
+                    )
+
+        # 5. Ordinary third-party custom objects (kept as AEGIS-K002 medium).
+        custom_module = module is not None and not _is_keras_module(module)
+        custom_registration = registered is not None and ">" in registered
         if custom_module or custom_registration:
             result.add(
                 "SUSPICIOUS",
                 f"custom object '{cls}' from {module or registered} must be imported to load the model",
-                f"{where}:{name}",
+                location,
                 code="keras_custom_object",
             )
+
+
+def _check_h5_json_attr(handle: Any, attr_name: str, result: ModelFormatResult, label: str) -> None:
+    raw = handle.attrs.get(attr_name)
+    if raw is None:
+        return
+    try:
+        text = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
+        if len(text.encode("utf-8")) > MAX_KERAS_CONFIG_BYTES:
+            result.add(
+                "SUSPICIOUS",
+                f"HDF5 attribute '{attr_name}' exceeds {MAX_KERAS_CONFIG_BYTES:,} bytes (not parsed)",
+                label,
+                code="container_unreadable",
+            )
+            return
+        config, dup_keys = _load_keras_json(text)
+    except (ValueError, TypeError, RecursionError) as error:
+        result.add(
+            "SUSPICIOUS",
+            f"unreadable Keras '{attr_name}' in HDF5 ({error})",
+            label,
+            code="container_unreadable",
+        )
+        return
+    if dup_keys:
+        result.add(
+            "SUSPICIOUS",
+            f"Keras '{attr_name}' in HDF5 has duplicate key(s) {dup_keys}: loaders disagree on which wins",
+            label,
+            code="container_unreadable",
+        )
+    _check_keras_config(config, result, label, in_hdf5=True)
+
+
+def _h5_group_id(h5py: Any, obj: Any) -> Any:
+    """Object identity for cycle detection across HDF5 hard links."""
+    h5o = getattr(h5py, "h5o", None)
+    obj_id = getattr(obj, "id", None)
+    if h5o is not None and obj_id is not None:
+        try:
+            return h5o.get_info(obj_id).addr
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+    return id(obj)
 
 
 def _scan_h5_weights(blob: bytes | Path, result: ModelFormatResult, label: str, thresholds) -> None:
@@ -302,32 +694,151 @@ def _scan_h5_weights(blob: bytes | Path, result: ModelFormatResult, label: str, 
         result.add("SUSPICIOUS", "HDF5 weights not inspected: install h5py", label, code="format_unavailable")
         return
     dtypes = {np.dtype("float32"): "F32", np.dtype("float16"): "F16", np.dtype("float64"): "F64"}
-    handle = h5py.File(io.BytesIO(blob) if isinstance(blob, bytes) else blob, "r")
+    source = io.BytesIO(blob) if isinstance(blob, bytes) else blob
+    try:
+        handle = h5py.File(source, "r")
+    except (OSError, ValueError, TypeError) as error:
+        result.add("SUSPICIOUS", f"unreadable HDF5 file ({error})", label, code="container_unreadable")
+        return
     with handle:
-        model_config = handle.attrs.get("model_config")
-        if model_config is not None:
-            text = model_config.decode() if isinstance(model_config, bytes) else str(model_config)
-            _check_keras_config(json.loads(text), result, label)
+        _check_h5_json_attr(handle, "model_config", result, label)
+        _check_h5_json_attr(handle, "training_config", result, label)
 
-        def visit(name, obj):
-            if isinstance(obj, h5py.Dataset) and obj.dtype in dtypes and obj.size:
-                array = np.ascontiguousarray(obj[()], dtype=obj.dtype.newbyteorder("<"))
-                _tensor_stats(result, name, dtypes[obj.dtype], list(array.shape), array.tobytes(), thresholds)
+        # Iterative link-aware walk: detect ExternalLink without following it, guard hard-link
+        # cycles by object address, and check dataset external storage / is_virtual strictly
+        # BEFORE reading any dataset bytes.
+        stack: list[tuple[str, Any]] = [("", handle)]
+        visited_groups: set[Any] = {_h5_group_id(h5py, handle)}
+        while stack:
+            prefix, group = stack.pop()
+            try:
+                keys = list(group.keys())
+            except (OSError, ValueError, KeyError):
+                continue
+            for key in keys:
+                name = f"{prefix}/{key}" if prefix else key
+                where = f"{label}:{name}"
+                try:
+                    link = group.get(key, getlink=True)
+                except (OSError, ValueError, KeyError):
+                    continue
+                if isinstance(link, h5py.ExternalLink):
+                    result.add(
+                        "SUSPICIOUS",
+                        f"HDF5 external link '{name}' references '{link.filename}:{link.path}' "
+                        "(not followed; potential arbitrary file read, CVE-2026-1669)",
+                        where,
+                        code="keras_hdf5_external",
+                    )
+                    continue
+                if isinstance(link, h5py.SoftLink):
+                    continue
+                try:
+                    obj = group.get(key)
+                except (OSError, ValueError, KeyError):
+                    continue
+                if isinstance(obj, h5py.Group):
+                    gid = _h5_group_id(h5py, obj)
+                    if gid not in visited_groups:
+                        visited_groups.add(gid)
+                        stack.append((name, obj))
+                elif isinstance(obj, h5py.Dataset):
+                    external = getattr(obj, "external", None)
+                    if external:
+                        files = ", ".join(str(entry[0]) for entry in external)
+                        result.add(
+                            "SUSPICIOUS",
+                            f"HDF5 dataset '{name}' uses external storage ({files}) "
+                            "(not read; arbitrary local file read risk, CVE-2026-1669)",
+                            where,
+                            code="keras_hdf5_external",
+                        )
+                        continue
+                    if getattr(obj, "is_virtual", False):
+                        result.add(
+                            "SUSPICIOUS",
+                            f"HDF5 dataset '{name}' is a virtual dataset referencing external storage "
+                            "(not read; arbitrary local file read risk, CVE-2026-1669)",
+                            where,
+                            code="keras_hdf5_external",
+                        )
+                        continue
+                    if obj.dtype in dtypes and obj.size:
+                        array = np.ascontiguousarray(obj[()], dtype=obj.dtype.newbyteorder("<"))
+                        _tensor_stats(result, name, dtypes[obj.dtype], list(array.shape), array.tobytes(), thresholds)
 
-        handle.visititems(visit)
+
+def _read_zip_member_bounded(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> bytes | None:
+    with archive.open(info) as member:
+        raw = member.read(limit + 1)
+    return None if len(raw) > limit else raw
 
 
 def _scan_keras(path: Path, result: ModelFormatResult, thresholds: dict[str, Any]) -> None:
-    with zipfile.ZipFile(path) as archive:
-        try:
-            config = json.loads(archive.read("config.json"))
-        except (KeyError, ValueError) as error:
-            result.add("SUSPICIOUS", f"unreadable Keras config ({error})", path.name, code="container_unreadable")
+    try:
+        archive = zipfile.ZipFile(path)
+    except (zipfile.BadZipFile, OSError, RuntimeError) as error:
+        result.add("SUSPICIOUS", f"unreadable Keras archive ({error})", path.name, code="container_unreadable")
+        return
+    with archive:
+        config_infos = [info for info in archive.infolist() if info.filename == "config.json"]
+        if not config_infos:
+            result.add(
+                "SUSPICIOUS", "unreadable Keras config (missing config.json)", path.name, code="container_unreadable"
+            )
             return
-        _check_keras_config(config, result, path.name)
-        for name in archive.namelist():
-            if name.endswith(".h5"):
-                _scan_h5_weights(archive.read(name), result, f"{path.name}:{name}", thresholds)
+        if len(config_infos) > 1:
+            result.add(
+                "SUSPICIOUS",
+                f"Keras archive has {len(config_infos)} duplicate 'config.json' entries: "
+                "loaders disagree on which wins",
+                path.name,
+                code="container_unreadable",
+            )
+        for info in config_infos:
+            try:
+                raw = _read_zip_member_bounded(archive, info, MAX_KERAS_CONFIG_BYTES)
+                if raw is None:
+                    result.add(
+                        "SUSPICIOUS",
+                        f"Keras config.json exceeds {MAX_KERAS_CONFIG_BYTES:,} bytes (not parsed)",
+                        path.name,
+                        code="container_unreadable",
+                    )
+                    continue
+                config, dup_keys = _load_keras_json(raw)
+            except (ValueError, TypeError, RecursionError, zipfile.BadZipFile, OSError, RuntimeError) as error:
+                result.add("SUSPICIOUS", f"unreadable Keras config ({error})", path.name, code="container_unreadable")
+                continue
+            if dup_keys:
+                result.add(
+                    "SUSPICIOUS",
+                    f"Keras config.json has duplicate key(s) {dup_keys}: loaders disagree on which wins",
+                    path.name,
+                    code="container_unreadable",
+                )
+            _check_keras_config(config, result, path.name)
+        for info in archive.infolist():
+            if info.filename.endswith(".h5"):
+                try:
+                    data = _read_zip_member_bounded(archive, info, MAX_KERAS_H5_BYTES)
+                except (zipfile.BadZipFile, OSError, RuntimeError) as error:
+                    result.add(
+                        "SUSPICIOUS",
+                        f"unreadable embedded HDF5 '{info.filename}' ({error})",
+                        f"{path.name}:{info.filename}",
+                        code="container_unreadable",
+                    )
+                    continue
+                if data is None:
+                    result.add(
+                        "SUSPICIOUS",
+                        f"embedded HDF5 '{info.filename}' exceeds {MAX_KERAS_H5_BYTES:,} bytes (not read)",
+                        f"{path.name}:{info.filename}",
+                        code="container_unreadable",
+                    )
+                    continue
+                _scan_h5_weights(data, result, f"{path.name}:{info.filename}", thresholds)
 
 
 def _scan_hdf5(path: Path, result: ModelFormatResult, thresholds: dict[str, Any]) -> None:

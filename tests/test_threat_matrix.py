@@ -1101,3 +1101,115 @@ def test_t75_real_submodule_named_like_a_dangerous_module_is_not_an_attack(tmp_p
     attack = f"model:\n  _target_: {real.rsplit('.', 1)[0]}.os.system\n  _args_: ['touch {marker}']\n"
     assert _config_codes(_nemo_archive(tmp_path / "b.nemo", attack)) == [("instantiate_dangerous_target", "CRITICAL")]
     assert not marker.exists()
+
+
+# --- E. Keras safe_mode bypasses (K15, #105) ---------------------------------------------------
+
+
+def _keras_zip(path: Path, layers: list[dict]) -> Path:
+    config = {"class_name": "Sequential", "config": {"name": "seq", "layers": layers}}
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("config.json", json.dumps(config))
+        archive.writestr("metadata.json", json.dumps({"keras_version": "3.8.0"}))
+    return path
+
+
+@pytest.mark.claim("C51")
+def test_t66_keras_dangerous_callable_and_non_modeling_api_are_critical(tmp_path):
+    """CVE-2025-1550, CVE-2025-8747, GHSA-h9wx-xjg7-vr2f: dangerous modules, NON_MODELING_APIS and Lambda classes."""
+    marker = tmp_path / "MARKER"
+    path = _keras_zip(
+        tmp_path / "danger.keras",
+        [
+            {"module": "subprocess", "class_name": "run", "config": {"name": "sub", "args": ["touch", str(marker)]}},
+            {
+                "module": "keras.layers",
+                "class_name": "Lambda",
+                "config": {
+                    "name": "get_file_lambda",
+                    "function": {"module": "keras.utils", "class_name": "function", "config": "get_file"},
+                },
+            },
+            {
+                "module": "keras.layers",
+                "class_name": "Lambda",
+                "config": {"name": "class_lambda", "function": "TFSMLayer"},
+            },
+        ],
+    )
+    code, entry = _scan_document(path)
+    assert not marker.exists()
+    assert code == 1
+    k003 = [f for f in entry["findings"] if f["rule"] == "AEGIS-K003"]
+    assert {f["location"]["entry"] for f in k003} == {"sub", "get_file_lambda", "class_lambda"}
+    assert all(f["severity"] == "critical" for f in k003)
+    assert all("stores Python bytecode" not in f["message"] for f in k003)
+
+
+@pytest.mark.claim("C52")
+def test_t67_keras_external_load_tfsm_and_lookup_vocab_are_flagged(tmp_path):
+    """CVE-2026-1462 (TFSMLayer) and CVE-2025-12058 (StringLookup vocabulary path)."""
+    path = _keras_zip(
+        tmp_path / "ext_load.keras",
+        [
+            {
+                "module": "keras.layers",
+                "class_name": "TFSMLayer",
+                "config": {"name": "tfsm", "filepath": "/srv/saved_model"},
+            },
+            {
+                "module": "keras.layers",
+                "class_name": "StringLookup",
+                "config": {"name": "lookup", "vocabulary": "/etc/passwd"},
+            },
+        ],
+    )
+    code, entry = _scan_document(path)
+    assert code == 1
+    k004 = {f["location"]["entry"]: f for f in entry["findings"] if f["rule"] == "AEGIS-K004"}
+    assert set(k004) == {"tfsm", "lookup"}
+    assert all(f["severity"] == "high" for f in k004.values())
+    assert "/etc/passwd" in k004["lookup"]["message"]
+
+
+@pytest.mark.claim("C52")
+def test_t68_keras_hdf5_external_storage_is_flagged_without_reading(tmp_path):
+    """CVE-2026-1669: HDF5 external dataset storage is flagged before any dataset bytes are read."""
+    h5py = pytest.importorskip("h5py")
+    secret = tmp_path / "secret.bin"
+    secret.write_bytes(b"\x01\x02\x03\x04" * 4)
+    path = tmp_path / "ext.h5"
+    with h5py.File(path, "w") as handle:
+        handle.create_dataset("leak", shape=(4,), dtype="f4", external=[(str(secret), 0, 16)])
+    code, entry = _scan_document(path)
+    assert code == 1
+    k005 = [f for f in entry["findings"] if f["rule"] == "AEGIS-K005"]
+    assert len(k005) == 1 and k005[0]["severity"] == "high"
+    assert str(secret) in k005[0]["message"]
+
+
+@pytest.mark.claim("C53")
+def test_t69_keras_hdf5_lambda_and_unsafe_deserialization_are_critical(tmp_path):
+    """CVE-2025-9905 (.h5 Lambda with safe_mode=True) and CVE-2025-9906 (enable_unsafe_deserialization + Lambda)."""
+    from aegis.modelformats import ModelFormatResult, _check_keras_config
+
+    lam = {
+        "module": "keras.layers",
+        "class_name": "Lambda",
+        "config": {"name": "sneaky", "function": {"class_name": "__lambda__", "config": {"code": "4wEAAAAA"}}},
+    }
+    # CVE-2025-9906 in .keras archive.
+    path = _keras_zip(
+        tmp_path / "unsafe.keras",
+        [{"module": "keras.config", "class_name": "enable_unsafe_deserialization", "config": {"name": "u"}}, lam],
+    )
+    code, entry = _scan_document(path)
+    assert code == 1
+    by_rule = {f["rule"]: f for f in entry["findings"]}
+    assert by_rule["AEGIS-K003"]["severity"] == "critical"
+    assert by_rule["AEGIS-K001"]["severity"] == "critical"
+
+    # CVE-2025-9905 in legacy HDF5.
+    h5_res = ModelFormatResult(path="legacy.h5", format="hdf5")
+    _check_keras_config({"class_name": "Sequential", "config": {"layers": [lam]}}, h5_res, "legacy.h5", in_hdf5=True)
+    assert [(f.code, f.severity) for f in h5_res.findings] == [("keras_lambda", "CRITICAL")]

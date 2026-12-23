@@ -57,6 +57,13 @@ float weights yourself removes a third party from the chain.
 | Other ways a framework names code | Only `_target_` in any mapping, `cls` or `target` with `params`, and a top-level `target` are read, as NeMo reads them. A loader with its own keys, or code that evals a config string, is not visible to a static scan. String values elsewhere in the config are not judged | C49; tests/test_configscan.py | Limit |
 | Configs not reached yet | YAML and JSON members of uncompressed and gzipped tars and standalone JSON files are checked. A standalone YAML file, an MLflow `MLmodel` (K21) and `hf://` repos (K16) are not | tests/test_configscan.py | K16, K21 |
 
+## Keras and HDF5
+
+| Class | What Aegis does | Evidence | Tracked in |
+|---|---|---|---|
+| HDF5 external data without `h5py` installed | Reported as `format_unavailable` (`AEGIS-F001`, medium); dataset storage and `model_config` are not inspected until `h5py` is installed | `aegis/modelformats.py` (`_scan_h5_weights`) | Limit: optional dependency |
+| `NON_MODELING_APIS` list pinned to one Keras commit | Mirrored from `keras-team/keras@4c2a1da` (`serialization_lib.py` L35-71). APIs added to Keras later are not on the list until updated | C51; `tests/test_model_formats.py` | Maintenance |
+
 ## Chat templates
 
 | Class | What Aegis does | Evidence | Tracked in |

@@ -51,7 +51,8 @@
         "gguf_models": 14,
         "template_flagged": 1,
         "template_files": 34
-      }
+      },
+      "status": "pending"
     },
     {
       "id": "C11",
@@ -176,7 +177,8 @@
         "speedup": "5.8",
         "cores": "8",
         "startup": "0.27"
-      }
+      },
+      "status": "pending"
     },
     {
       "id": "C35",
@@ -255,6 +257,18 @@
     {
       "id": "C50",
       "text": "Reports a config target outside the prefixes NeMo's own `safe_instantiate` allows, plus Uni2TS and NVIDIA's NeMo-Aligner (AEGIS-I002, medium), and a target the scan cannot judge (AEGIS-I003, medium): built by interpolation, not a string or not a dotted name, a duplicate key, a `!!python/` tag, or a config not read whole, whose text is then searched for target keys. A NeMo ASR config whose targets are all `nemo.collections`, `torch.optim`, `lightning.pytorch`, `torchmetrics` or `omegaconf` classes is not flagged, nor are ordinary keys such as `alsd_max_target_len`."
+    },
+    {
+      "id": "C51",
+      "text": "Flags Keras configs that bypass `safe_mode` through a dangerous non-Keras callable (judged by the pickle scan's tables, CVE-2025-1550), an entry on Keras's `NON_MODELING_APIS` list mirrored from commit `4c2a1da` including `tf_keras.`, `tensorflow.keras.` and `keras.src.*` aliases (`keras.utils.get_file`, `enable_unsafe_deserialization`, `extract=True` archive traversal, CVE-2025-8747, CVE-2025-9906, CVE-2025-12060), or a `Lambda` layer naming a class such as `TFSMLayer` (GHSA-h9wx-xjg7-vr2f) as `AEGIS-K003` (critical, refuse)."
+    },
+    {
+      "id": "C52",
+      "text": "Flags Keras `TFSMLayer` (CVE-2026-1462) and lookup/vectorization layers (`StringLookup`, `IntegerLookup`, `TextVectorization`) with a string `vocabulary` or `vocabulary_file` path/URL (CVE-2025-12058) as `AEGIS-K004` (high, refuse), and flags HDF5 `ExternalLink`, external dataset storage and virtual datasets (CVE-2026-1669) as `AEGIS-K005` (high, refuse) before reading any dataset bytes."
+    },
+    {
+      "id": "C53",
+      "text": "Escalates Keras `Lambda` layers (`AEGIS-K001`) to critical in legacy HDF5 files (CVE-2025-9905) and whenever `keras.config.enable_unsafe_deserialization` appears anywhere in the same config (CVE-2025-9906), and separates bytecode `Lambda` messages from named-function calls."
     },
     {
       "id": "L01",

@@ -1,0 +1,1518 @@
+{
+  "generated_at": "2026-12-22T17:40:39Z",
+  "fingerprint": "adc5ad63d47ab69e",
+  "repos_queried": 60,
+  "files_checked": 101,
+  "files_flagged": 40,
+  "entries": [
+    {
+      "repo": "dquin/mhcaf-net-v2",
+      "sha": "750ed69170476965700a03aa07e8d8ed9cc44c99",
+      "file": "outputs_paper_matched_s42/optuna_backbone_40x/active/best.keras",
+      "size": 289755823,
+      "findings": []
+    },
+    {
+      "repo": "dquin/mhcaf-net-v2",
+      "sha": "750ed69170476965700a03aa07e8d8ed9cc44c99",
+      "file": "outputs_paper_matched_s42/optuna_backbone_40x/active/resume.keras",
+      "size": 289755823,
+      "findings": []
+    },
+    {
+      "repo": "CaxtonEmeraldS/CholesterolConcentrationPredictor",
+      "sha": "029d259a3b142a4374bdbae5f5b645bbea9fadee",
+      "file": "celu/seed_1/model_1.keras",
+      "size": 21088,
+      "findings": []
+    },
+    {
+      "repo": "CaxtonEmeraldS/CholesterolConcentrationPredictor",
+      "sha": "029d259a3b142a4374bdbae5f5b645bbea9fadee",
+      "file": "celu/seed_1/model_10.keras",
+      "size": 21630,
+      "findings": []
+    },
+    {
+      "repo": "Aryant050/Stock_Market",
+      "sha": "70143d86e6226470e28098a9bd35a056cb01396e",
+      "file": "branch-a/360ONE/360ONE_15m.best.keras",
+      "size": 4826318,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ChannelAttention' from Custom>ChannelAttention must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:channel_attention"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PositionalBias' from Custom>PositionalBias must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:positional_bias"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'SpatialAttentionPool' from Custom>SpatialAttentionPool must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:spatial_attention"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:symbol_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:exchange_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:sector_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:industry_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:subindustry_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:asset_type_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:market_cap_bucket_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:pattern_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:index_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'TemporalAttention' from Custom>TemporalAttention must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:temporal_attention"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'SafeIndexPool' from Custom>SafeIndexPool must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:safe_index_pool"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'FocalLoss' from Custom>FocalLoss must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:focal_loss"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'BalancedAccuracy' from Custom>BalancedAccuracy must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:balanced_accuracy"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'MacroF1' from Custom>MacroF1 must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_15m.best.keras:macro_f1"
+        }
+      ]
+    },
+    {
+      "repo": "Aryant050/Stock_Market",
+      "sha": "70143d86e6226470e28098a9bd35a056cb01396e",
+      "file": "branch-a/360ONE/360ONE_3m.best.keras",
+      "size": 4826318,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ChannelAttention' from Custom>ChannelAttention must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:channel_attention"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PositionalBias' from Custom>PositionalBias must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:positional_bias"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'SpatialAttentionPool' from Custom>SpatialAttentionPool must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:spatial_attention"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:symbol_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:exchange_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:sector_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:industry_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:subindustry_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:asset_type_id_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:market_cap_bucket_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:pattern_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'HashedEmbedding' from Custom>HashedEmbedding must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:index_embedding"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'TemporalAttention' from Custom>TemporalAttention must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:temporal_attention"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'SafeIndexPool' from Custom>SafeIndexPool must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:safe_index_pool"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'FocalLoss' from Custom>FocalLoss must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:focal_loss"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'BalancedAccuracy' from Custom>BalancedAccuracy must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:balanced_accuracy"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'MacroF1' from Custom>MacroF1 must be imported to load the model",
+          "location": "Aryant050/Stock_Market/branch-a/360ONE/360ONE_3m.best.keras:macro_f1"
+        }
+      ]
+    },
+    {
+      "repo": "Steenslid/ecg-ptbxl-classification",
+      "sha": "ce86c40244a8f9df95b2274ccc1ed1ccfc2c13a6",
+      "file": "ecg_cnn_final.keras",
+      "size": 7271200,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "Steenslid/ecg-ptbxl-classification/ecg_cnn_final.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "Steenslid/ecg-ptbxl-classification",
+      "sha": "ce86c40244a8f9df95b2274ccc1ed1ccfc2c13a6",
+      "file": "ecg_model.keras",
+      "size": 8432243,
+      "findings": []
+    },
+    {
+      "repo": "ScanMe/test-models",
+      "sha": "be40ce5be8dc061ad9b199b04e16f6f4e23f6ba0",
+      "file": "eval_lambda.keras",
+      "size": 8208,
+      "findings": [
+        {
+          "code": "keras_lambda",
+          "severity": "SUSPICIOUS",
+          "message": "Lambda layer 'lambda' stores Python bytecode that runs when the model is loaded without safe_mode",
+          "location": "ScanMe/test-models/eval_lambda.keras:lambda"
+        }
+      ]
+    },
+    {
+      "repo": "joshuandwilliams/AutoCDAScorer_Models",
+      "sha": "9e662303c3234d6b5005f301519c440c82c4579b",
+      "file": "models/01_Base_CNN_RandomSearch/01_Categorical_Loss/results/0.611193_1317/model.keras",
+      "size": 152494,
+      "findings": []
+    },
+    {
+      "repo": "joshuandwilliams/AutoCDAScorer_Models",
+      "sha": "9e662303c3234d6b5005f301519c440c82c4579b",
+      "file": "models/01_Base_CNN_RandomSearch/01_Categorical_Loss/results/0.611196_1443/model.keras",
+      "size": 1423267,
+      "findings": []
+    },
+    {
+      "repo": "StockCast/seperate",
+      "sha": "3270e06415d8fa6492ade6ad6502fe524d16b5f6",
+      "file": "models/00DS30/lstm_00DS30_seq60_nahead1.keras",
+      "size": 388754,
+      "findings": []
+    },
+    {
+      "repo": "StockCast/seperate",
+      "sha": "3270e06415d8fa6492ade6ad6502fe524d16b5f6",
+      "file": "models/00DS30/lstm_00DS30_seq60_nahead15.keras",
+      "size": 394309,
+      "findings": []
+    },
+    {
+      "repo": "tanjina284/puma_model",
+      "sha": "38fe67c6a3e24af8d6bb73c660196fe198ac318c",
+      "file": "attention_nuclei_epoch100_datasetsize65616_fullmodel.keras",
+      "size": 656277272,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "tanjina284/puma_model/attention_nuclei_epoch100_datasetsize65616_fullmodel.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "tanjina284/puma_model",
+      "sha": "38fe67c6a3e24af8d6bb73c660196fe198ac318c",
+      "file": "attention_nuclei_epoch105_datasetsize65616_fullmodel.keras",
+      "size": 656277272,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "tanjina284/puma_model/attention_nuclei_epoch105_datasetsize65616_fullmodel.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "DaneshSelwal/Classification-Uncertainty-Quantification",
+      "sha": "b867e87afa2c645af76cd524ef7ce7fc67c59712",
+      "file": "examples/372_band_uncertainty_quantification/results/models/AlexNet_CNN_MultiHead_best.keras",
+      "size": 274721025,
+      "findings": []
+    },
+    {
+      "repo": "DaneshSelwal/Classification-Uncertainty-Quantification",
+      "sha": "b867e87afa2c645af76cd524ef7ce7fc67c59712",
+      "file": "examples/372_band_uncertainty_quantification/results/models/AlexNet_CNN_MultiHead_final.keras",
+      "size": 274721025,
+      "findings": []
+    },
+    {
+      "repo": "klcn-phishing-lab/klcn16-phishing-lstm",
+      "sha": "e9246f36950fa46a577ba4834db89999823ed442",
+      "file": "checkpoints/baseline_lstm_word2vec_best.keras",
+      "size": 20573272,
+      "findings": []
+    },
+    {
+      "repo": "klcn-phishing-lab/klcn16-phishing-lstm",
+      "sha": "e9246f36950fa46a577ba4834db89999823ed442",
+      "file": "checkpoints/baseline_lstm_word2vec_last.keras",
+      "size": 20573272,
+      "findings": []
+    },
+    {
+      "repo": "AaraSR/pfz-research",
+      "sha": "5d937255abc5cbe11486ea12f75584b60a9827f6",
+      "file": "convlstm_refiner/convlstm_refiner.keras",
+      "size": 853447,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "AaraSR/pfz-research/convlstm_refiner/convlstm_refiner.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "AaraSR/pfz-research",
+      "sha": "5d937255abc5cbe11486ea12f75584b60a9827f6",
+      "file": "convlstm_refiner_v2/convlstm_refiner_v2.keras",
+      "size": 1727434,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "AaraSR/pfz-research/convlstm_refiner_v2/convlstm_refiner_v2.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "tawsif18/puma_model_checkpoints",
+      "sha": "22926ba7f25918a1f735dfd5f588860f4cff0285",
+      "file": "attention_tissue_epoch10_datasetsize16000_fullmodel.keras",
+      "size": 656274497,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "tawsif18/puma_model_checkpoints/attention_tissue_epoch10_datasetsize16000_fullmodel.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "tawsif18/puma_model_checkpoints",
+      "sha": "22926ba7f25918a1f735dfd5f588860f4cff0285",
+      "file": "attention_tissue_epoch15_datasetsize16000_fullmodel.keras",
+      "size": 656274497,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "tawsif18/puma_model_checkpoints/attention_tissue_epoch15_datasetsize16000_fullmodel.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "giorgettino/Specialist-ai",
+      "sha": "6df107cbbb02896ed7bc01f0677bd55b3adbcc69",
+      "file": "modello_ep_01.keras",
+      "size": 288213930,
+      "findings": []
+    },
+    {
+      "repo": "giorgettino/Specialist-ai",
+      "sha": "6df107cbbb02896ed7bc01f0677bd55b3adbcc69",
+      "file": "modello_ep_02.keras",
+      "size": 288213930,
+      "findings": []
+    },
+    {
+      "repo": "StockCast/gru",
+      "sha": "877f88712b01797093454aca270a74fb88d0e3f2",
+      "file": "models/00DS30/gru_00DS30_seq60_nahead1.keras",
+      "size": 318108,
+      "findings": []
+    },
+    {
+      "repo": "StockCast/gru",
+      "sha": "877f88712b01797093454aca270a74fb88d0e3f2",
+      "file": "models/00DS30/gru_00DS30_seq60_nahead15.keras",
+      "size": 323653,
+      "findings": []
+    },
+    {
+      "repo": "Ananthusajeev190/Venomoussaversai",
+      "sha": "5ffb37953f82720060efe68c8d75b51b9ec4256d",
+      "file": "keraool.keras",
+      "size": 473157074,
+      "findings": []
+    },
+    {
+      "repo": "Ananthusajeev190/Venomoussaversai",
+      "sha": "5ffb37953f82720060efe68c8d75b51b9ec4256d",
+      "file": "model.keras",
+      "size": 473157074,
+      "findings": []
+    },
+    {
+      "repo": "Jdbbd/Universal-Model-V29-Full",
+      "sha": "91bcfd8f585a7087e0ed3eb4df2f7c77324c9c66",
+      "file": "xd_universal.keras",
+      "size": 62744,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'CyrahGPT' from shared must be imported to load the model",
+          "location": "Jdbbd/Universal-Model-V29-Full/xd_universal.keras:CyrahGPT"
+        }
+      ]
+    },
+    {
+      "repo": "Jeremy341/MIRA-AI",
+      "sha": "77320d9f5f0b2bfe42ad8ef9b469052c023fd175",
+      "file": "models/classifier/mira_classifier_baseline.keras",
+      "size": 47930417,
+      "findings": []
+    },
+    {
+      "repo": "Jeremy341/MIRA-AI",
+      "sha": "77320d9f5f0b2bfe42ad8ef9b469052c023fd175",
+      "file": "models/classifier/mira_classifier_transfer.keras",
+      "size": 9697590,
+      "findings": []
+    },
+    {
+      "repo": "Genereux-akotenou/genomics-tf-prediction",
+      "sha": "75920ac756b138f638afd9c2ae973a32d9a9e1b7",
+      "file": "Binary-Classifier/AP2/FEEDFORWARD_k2.keras",
+      "size": 2156299,
+      "findings": []
+    },
+    {
+      "repo": "Genereux-akotenou/genomics-tf-prediction",
+      "sha": "75920ac756b138f638afd9c2ae973a32d9a9e1b7",
+      "file": "Binary-Classifier/AP2/FEEDFORWARD_k3.keras",
+      "size": 7071503,
+      "findings": []
+    },
+    {
+      "repo": "Datadragon110/freshwater-salmon-analysis-step7",
+      "sha": "2e0ee2eed5084b5e8afde3147c0c47fdec0e786a",
+      "file": "models/p3_mnv2_a0.5_160_g0.keras",
+      "size": 3523471,
+      "findings": []
+    },
+    {
+      "repo": "Datadragon110/freshwater-salmon-analysis-step7",
+      "sha": "2e0ee2eed5084b5e8afde3147c0c47fdec0e786a",
+      "file": "models/p3_mnv2_a0.5_160_g1.keras",
+      "size": 3523471,
+      "findings": []
+    },
+    {
+      "repo": "Neural-Network-Project/ECG-Disease-Classifier",
+      "sha": "a15b957f39b111832c2559485b77f72ace8fecb7",
+      "file": "archive/final_model.keras",
+      "size": 49516918,
+      "findings": [
+        {
+          "code": "keras_lambda",
+          "severity": "SUSPICIOUS",
+          "message": "Lambda layer 'lambda' stores Python bytecode that runs when the model is loaded without safe_mode",
+          "location": "Neural-Network-Project/ECG-Disease-Classifier/archive/final_model.keras:lambda"
+        }
+      ]
+    },
+    {
+      "repo": "Neural-Network-Project/ECG-Disease-Classifier",
+      "sha": "a15b957f39b111832c2559485b77f72ace8fecb7",
+      "file": "checkpoints/checkpoint_epoch_1.keras",
+      "size": 4652170,
+      "findings": []
+    },
+    {
+      "repo": "joshuandwilliams/AutoCDAScorer",
+      "sha": "10784cf81be6778596c120e538e76966dfb7dcb6",
+      "file": "geom_cnn_2473.keras",
+      "size": 161320,
+      "findings": []
+    },
+    {
+      "repo": "joshuandwilliams/AutoCDAScorer",
+      "sha": "10784cf81be6778596c120e538e76966dfb7dcb6",
+      "file": "geom_cnn_3549.keras",
+      "size": 161963,
+      "findings": []
+    },
+    {
+      "repo": "inviolus/VoxHOD",
+      "sha": "3988189496ae7129df08cee41efc3c00c699cd74",
+      "file": "voxhod.keras",
+      "size": 1924924,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "inviolus/VoxHOD/voxhod.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "inviolus/VoxHOD",
+      "sha": "3988189496ae7129df08cee41efc3c00c699cd74",
+      "file": "voxhod_nano.keras",
+      "size": 748008,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "inviolus/VoxHOD/voxhod_nano.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "mhdank/puma_model_checkpoints",
+      "sha": "2991f8b00f892ff936fe89609dabbf4280a1fb80",
+      "file": "attention_tissue_epoch10_datasetsize16000_fullmodel.keras",
+      "size": 656274497,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "mhdank/puma_model_checkpoints/attention_tissue_epoch10_datasetsize16000_fullmodel.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "mhdank/puma_model_checkpoints",
+      "sha": "2991f8b00f892ff936fe89609dabbf4280a1fb80",
+      "file": "attention_tissue_epoch15_datasetsize16000_fullmodel.keras",
+      "size": 656274497,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "mhdank/puma_model_checkpoints/attention_tissue_epoch15_datasetsize16000_fullmodel.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "hugocornellier/cat-face-landmarks",
+      "sha": "8404a7a9a98ba7752a48f55dfba0f957381ee775",
+      "file": "keras/landmarks_mobilenetv3l_384.keras",
+      "size": 61644797,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'SoftArgmax2D' from CatFLW>SoftArgmax2D must be imported to load the model",
+          "location": "hugocornellier/cat-face-landmarks/keras/landmarks_mobilenetv3l_384.keras:soft_argmax"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'WarmupSchedule' from CatFLW>WarmupSchedule must be imported to load the model",
+          "location": "hugocornellier/cat-face-landmarks/keras/landmarks_mobilenetv3l_384.keras:WarmupSchedule"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "hugocornellier/cat-face-landmarks/keras/landmarks_mobilenetv3l_384.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "hugocornellier/cat-face-landmarks",
+      "sha": "8404a7a9a98ba7752a48f55dfba0f957381ee775",
+      "file": "keras/localizer_224.keras",
+      "size": 35693087,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "hugocornellier/cat-face-landmarks/keras/localizer_224.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "DhruvKatharotiya/smart-agriculture-models",
+      "sha": "a2d8583c6abcef4b28baf6861146d0cdeae0c7ab",
+      "file": "disease/apple_resnet50_finetuned.keras",
+      "size": 210776831,
+      "findings": [
+        {
+          "code": "keras_lambda",
+          "severity": "SUSPICIOUS",
+          "message": "Lambda layer 'resnet_preprocess' calls function 'builtins.preprocess_input' when the model is loaded",
+          "location": "DhruvKatharotiya/smart-agriculture-models/disease/apple_resnet50_finetuned.keras:resnet_preprocess"
+        }
+      ]
+    },
+    {
+      "repo": "DhruvKatharotiya/smart-agriculture-models",
+      "sha": "a2d8583c6abcef4b28baf6861146d0cdeae0c7ab",
+      "file": "disease/black_gram_leaf_resnet50_finetuned.keras",
+      "size": 210776832,
+      "findings": [
+        {
+          "code": "keras_lambda",
+          "severity": "SUSPICIOUS",
+          "message": "Lambda layer 'resnet_preprocess' calls function 'builtins.preprocess_input' when the model is loaded",
+          "location": "DhruvKatharotiya/smart-agriculture-models/disease/black_gram_leaf_resnet50_finetuned.keras:resnet_preprocess"
+        }
+      ]
+    },
+    {
+      "repo": "alejandroramirezucb/glycine-vision-models",
+      "sha": "369bd3665f0adf9bed7d40b4b5813e5d3bd9205f",
+      "file": "model1_binary.keras",
+      "size": 63337591,
+      "findings": []
+    },
+    {
+      "repo": "alejandroramirezucb/glycine-vision-models",
+      "sha": "369bd3665f0adf9bed7d40b4b5813e5d3bd9205f",
+      "file": "model2_pathogen.keras",
+      "size": 50699534,
+      "findings": []
+    },
+    {
+      "repo": "hellothisisaswin/ecg-ptbxl-classification",
+      "sha": "1e1abc04f067d288f6537aaa4b439a7df2b963d3",
+      "file": "ecg_cnn_final.keras",
+      "size": 7271200,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "hellothisisaswin/ecg-ptbxl-classification/ecg_cnn_final.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "hellothisisaswin/ecg-ptbxl-classification",
+      "sha": "1e1abc04f067d288f6537aaa4b439a7df2b963d3",
+      "file": "ecg_model.keras",
+      "size": 8432243,
+      "findings": []
+    },
+    {
+      "repo": "Blagoja/ecg-ptbxl-classification",
+      "sha": "5e190a41a3b259cc85f0f313e28fef67b1a45363",
+      "file": "ecg_cnn_final.keras",
+      "size": 7271200,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "Blagoja/ecg-ptbxl-classification/ecg_cnn_final.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "Blagoja/ecg-ptbxl-classification",
+      "sha": "5e190a41a3b259cc85f0f313e28fef67b1a45363",
+      "file": "ecg_model.keras",
+      "size": 8432243,
+      "findings": []
+    },
+    {
+      "repo": "sdmlai/plantdoc-predictor",
+      "sha": "179e426ce730ccd35e7f8c6f7f036dd9408c5825",
+      "file": "models/convnext_base_v1_plant_disease/convnext_base_v1_plant_disease_model.keras",
+      "size": 1052514688,
+      "findings": []
+    },
+    {
+      "repo": "sdmlai/plantdoc-predictor",
+      "sha": "179e426ce730ccd35e7f8c6f7f036dd9408c5825",
+      "file": "models/convnext_small_v1_plant_disease/convnext_small_v1_plant_disease_model.keras",
+      "size": 595053098,
+      "findings": []
+    },
+    {
+      "repo": "hugocornellier/dog-face-landmarks",
+      "sha": "ffe69649279e0c226e7061f917550ca8608abbfe",
+      "file": "keras/landmarks_mobilenetv3l_384.keras",
+      "size": 61641701,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'SoftArgmax2D' from DogFLW>SoftArgmax2D must be imported to load the model",
+          "location": "hugocornellier/dog-face-landmarks/keras/landmarks_mobilenetv3l_384.keras:soft_argmax"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'WarmupSchedule' from DogFLW>WarmupSchedule must be imported to load the model",
+          "location": "hugocornellier/dog-face-landmarks/keras/landmarks_mobilenetv3l_384.keras:WarmupSchedule"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "hugocornellier/dog-face-landmarks/keras/landmarks_mobilenetv3l_384.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "hugocornellier/dog-face-landmarks",
+      "sha": "ffe69649279e0c226e7061f917550ca8608abbfe",
+      "file": "keras/localizer_224.keras",
+      "size": 35693119,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "hugocornellier/dog-face-landmarks/keras/localizer_224.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "Datadragon110/freshwater-salmon-analysis-step3",
+      "sha": "5f72a018cee2d2f982aae62632b84d4b9f5c85a2",
+      "file": "models/effnetb0_g0.keras",
+      "size": 17152101,
+      "findings": []
+    },
+    {
+      "repo": "Datadragon110/freshwater-salmon-analysis-step3",
+      "sha": "5f72a018cee2d2f982aae62632b84d4b9f5c85a2",
+      "file": "models/mnv3small_g0.keras",
+      "size": 2212837,
+      "findings": []
+    },
+    {
+      "repo": "Podtyazhki1337/3d-neurons-segmentation",
+      "sha": "0a4977128d8c56c963c1b4be53edd073ba2c0637",
+      "file": "unet3d/unet3d_human_neurons_dodt_light_aug/final.keras",
+      "size": 69343549,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "Podtyazhki1337/3d-neurons-segmentation/unet3d/unet3d_human_neurons_dodt_light_aug/final.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "Podtyazhki1337/3d-neurons-segmentation",
+      "sha": "0a4977128d8c56c963c1b4be53edd073ba2c0637",
+      "file": "unet3d/unet3d_human_neurons_dodt_no_aug/final.keras",
+      "size": 69343546,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "Podtyazhki1337/3d-neurons-segmentation/unet3d/unet3d_human_neurons_dodt_no_aug/final.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "eschatialabs/xdfdet",
+      "sha": "8122c8a7994284c4faa89e1f0cfa050936e040d7",
+      "file": "aug-cutout-black.keras",
+      "size": 72364819,
+      "findings": []
+    },
+    {
+      "repo": "eschatialabs/xdfdet",
+      "sha": "8122c8a7994284c4faa89e1f0cfa050936e040d7",
+      "file": "aug-cutout-random.keras",
+      "size": 72364819,
+      "findings": []
+    },
+    {
+      "repo": "inviolus/DictarisASR",
+      "sha": "46b4306f017a810956df2d73e3f2ef97fe9af700",
+      "file": "erdem_asr.keras",
+      "size": 287450,
+      "findings": []
+    },
+    {
+      "repo": "inviolus/DictarisASR",
+      "sha": "46b4306f017a810956df2d73e3f2ef97fe9af700",
+      "file": "erdem_asr_conv1d_c96.keras",
+      "size": 707727,
+      "findings": []
+    },
+    {
+      "repo": "JabaleNurAdnan/CS_Checkpoints_Dataset",
+      "sha": "82ada711f864dff6471b5fbb344238b11f4c0e3d",
+      "file": "CICIDS2017__BiLSTM__FedAvg__iid/model.keras",
+      "size": 373937,
+      "findings": []
+    },
+    {
+      "repo": "JabaleNurAdnan/CS_Checkpoints_Dataset",
+      "sha": "82ada711f864dff6471b5fbb344238b11f4c0e3d",
+      "file": "CICIDS2017__BiLSTM__FedAvg__non_iid/model.keras",
+      "size": 373947,
+      "findings": []
+    },
+    {
+      "repo": "pollen-robotics/wake-word-detector",
+      "sha": "1892f028805a508f4a294b5b7bfc2642749e70a6",
+      "file": "wake_word_detector.keras",
+      "size": 1251095,
+      "findings": []
+    },
+    {
+      "repo": "pollen-robotics/wake-word-detector",
+      "sha": "1892f028805a508f4a294b5b7bfc2642749e70a6",
+      "file": "wake_word_touch_detector.keras",
+      "size": 94544,
+      "findings": []
+    },
+    {
+      "repo": "Datadragon110/freshwater-quantization-models",
+      "sha": "ea050317bae937a05576407e0da745dff7c84fdd",
+      "file": "models/effnetb0_g0.keras",
+      "size": 17152101,
+      "findings": []
+    },
+    {
+      "repo": "Datadragon110/freshwater-quantization-models",
+      "sha": "ea050317bae937a05576407e0da745dff7c84fdd",
+      "file": "models/effnetb0_g1.keras",
+      "size": 17152101,
+      "findings": []
+    },
+    {
+      "repo": "Datadragon110/freshwater-salmon-analysis-step5",
+      "sha": "602f2baca2e30613ee647c14758f78d8259f13fd",
+      "file": "models/p3_effb0_a1_224_ft_g0.keras",
+      "size": 41831444,
+      "findings": []
+    },
+    {
+      "repo": "Datadragon110/freshwater-salmon-analysis-step5",
+      "sha": "602f2baca2e30613ee647c14758f78d8259f13fd",
+      "file": "models/p3_effb0_a1_224_ft_g1.keras",
+      "size": 41831444,
+      "findings": []
+    },
+    {
+      "repo": "adineo/cumulonimbus-cloud-classifier",
+      "sha": "d4654e64664091fa2d828d5e9147fd801b477353",
+      "file": "models/cloud_model.keras",
+      "size": 57678898,
+      "findings": []
+    },
+    {
+      "repo": "adineo/cumulonimbus-cloud-classifier",
+      "sha": "d4654e64664091fa2d828d5e9147fd801b477353",
+      "file": "models/ensemble/member_0.keras",
+      "size": 57678858,
+      "findings": []
+    },
+    {
+      "repo": "hzhongresearch/yamnetp_ahead_ds",
+      "sha": "76b314f865ea87dcdc0dd7e828f301fb48052399",
+      "file": "yamnetp_ahead_ds_24dB.keras",
+      "size": 45330089,
+      "findings": [
+        {
+          "code": "keras_external_load",
+          "severity": "SUSPICIOUS",
+          "message": "TFSMLayer 'tfsm_layer' loads an external SavedModel from 'yamnet_model' (CVE-2026-1462)",
+          "location": "hzhongresearch/yamnetp_ahead_ds/yamnetp_ahead_ds_24dB.keras:tfsm_layer"
+        }
+      ]
+    },
+    {
+      "repo": "hzhongresearch/yamnetp_ahead_ds",
+      "sha": "76b314f865ea87dcdc0dd7e828f301fb48052399",
+      "file": "yamnetp_ahead_ds_agc.keras",
+      "size": 45330089,
+      "findings": [
+        {
+          "code": "keras_external_load",
+          "severity": "SUSPICIOUS",
+          "message": "TFSMLayer 'tfsm_layer' loads an external SavedModel from 'yamnet_model' (CVE-2026-1462)",
+          "location": "hzhongresearch/yamnetp_ahead_ds/yamnetp_ahead_ds_agc.keras:tfsm_layer"
+        }
+      ]
+    },
+    {
+      "repo": "milatham/SPINDLE",
+      "sha": "3498b298d25f1701f304231d602613b4fb5f538f",
+      "file": "models/1000/model_0.keras",
+      "size": 13630282,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "milatham/SPINDLE/models/1000/model_0.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "milatham/SPINDLE",
+      "sha": "3498b298d25f1701f304231d602613b4fb5f538f",
+      "file": "models/1000/model_1.keras",
+      "size": 13630283,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "milatham/SPINDLE/models/1000/model_1.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "shkelqim2026/EfficientNet",
+      "sha": "ff6554db222dafdd0a8c52a2073b18c1ac94f824",
+      "file": "EfficientNet-B2/Models/best_efficientnet_stage1.keras",
+      "size": 42570193,
+      "findings": [
+        {
+          "code": "keras_lambda",
+          "severity": "SUSPICIOUS",
+          "message": "Lambda layer 'lambda' stores Python bytecode that runs when the model is loaded without safe_mode",
+          "location": "shkelqim2026/EfficientNet/EfficientNet-B2/Models/best_efficientnet_stage1.keras:lambda"
+        }
+      ]
+    },
+    {
+      "repo": "shkelqim2026/EfficientNet",
+      "sha": "ff6554db222dafdd0a8c52a2073b18c1ac94f824",
+      "file": "EfficientNet-B2/Models/best_efficientnet_stage2.keras",
+      "size": 100412610,
+      "findings": []
+    },
+    {
+      "repo": "Chizzsam/vton-checkpoints",
+      "sha": "dc84066f75664598f61ae3b97cf8744cec9a222c",
+      "file": "chizzsam_vton_5star_colorfix_final.keras",
+      "size": 35093223,
+      "findings": []
+    },
+    {
+      "repo": "Chizzsam/vton-checkpoints",
+      "sha": "dc84066f75664598f61ae3b97cf8744cec9a222c",
+      "file": "model_epoch_10.keras",
+      "size": 35093223,
+      "findings": []
+    },
+    {
+      "repo": "TEiXDD/VSL_translator_models",
+      "sha": "5a8ada88e077189f12800418be87fa6981737008",
+      "file": "v3_bilstm/best.keras",
+      "size": 4793255,
+      "findings": [
+        {
+          "code": "keras_lambda",
+          "severity": "SUSPICIOUS",
+          "message": "Lambda layer 'add_deltas' stores Python bytecode that runs when the model is loaded without safe_mode",
+          "location": "TEiXDD/VSL_translator_models/v3_bilstm/best.keras:add_deltas"
+        },
+        {
+          "code": "keras_lambda",
+          "severity": "SUSPICIOUS",
+          "message": "Lambda layer 'attn_context' stores Python bytecode that runs when the model is loaded without safe_mode",
+          "location": "TEiXDD/VSL_translator_models/v3_bilstm/best.keras:attn_context"
+        }
+      ]
+    },
+    {
+      "repo": "TEiXDD/VSL_translator_models",
+      "sha": "5a8ada88e077189f12800418be87fa6981737008",
+      "file": "v3_bilstm/vsl_model.keras",
+      "size": 4793255,
+      "findings": [
+        {
+          "code": "keras_lambda",
+          "severity": "SUSPICIOUS",
+          "message": "Lambda layer 'add_deltas' stores Python bytecode that runs when the model is loaded without safe_mode",
+          "location": "TEiXDD/VSL_translator_models/v3_bilstm/vsl_model.keras:add_deltas"
+        },
+        {
+          "code": "keras_lambda",
+          "severity": "SUSPICIOUS",
+          "message": "Lambda layer 'attn_context' stores Python bytecode that runs when the model is loaded without safe_mode",
+          "location": "TEiXDD/VSL_translator_models/v3_bilstm/vsl_model.keras:attn_context"
+        }
+      ]
+    },
+    {
+      "repo": "gaurangdave/mnist_cnn",
+      "sha": "df16e7b4ffd0413b07ccf9c4146230d48f711310",
+      "file": "exp_functional_model.keras",
+      "size": 754344,
+      "findings": []
+    },
+    {
+      "repo": "gaurangdave/mnist_cnn",
+      "sha": "df16e7b4ffd0413b07ccf9c4146230d48f711310",
+      "file": "exp_model_version_2.keras",
+      "size": 746193,
+      "findings": []
+    },
+    {
+      "repo": "Sag1012/machine-translation",
+      "sha": "41d852333eda1edfebf01eabb24067d4382fbffd",
+      "file": "BiLSTM/my_model (1).keras",
+      "size": 189668737,
+      "findings": []
+    },
+    {
+      "repo": "Sag1012/machine-translation",
+      "sha": "41d852333eda1edfebf01eabb24067d4382fbffd",
+      "file": "BiLSTM_2/my_model_1.keras",
+      "size": 189672239,
+      "findings": []
+    },
+    {
+      "repo": "0xgr3y/Arch-Building-Image-Classification",
+      "sha": "2e411336247df51105211fb45b7a7211e3d152d1",
+      "file": "fine_tuning_swa.keras",
+      "size": 237762155,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'GeMPooling' from ArchClassifier>GeMPooling must be imported to load the model",
+          "location": "0xgr3y/Arch-Building-Image-Classification/fine_tuning_swa.keras:gem_pooling"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'FocalLoss' from ArchClassifier>FocalLoss must be imported to load the model",
+          "location": "0xgr3y/Arch-Building-Image-Classification/fine_tuning_swa.keras:focal_loss_3"
+        }
+      ]
+    },
+    {
+      "repo": "0xgr3y/Arch-Building-Image-Classification",
+      "sha": "2e411336247df51105211fb45b7a7211e3d152d1",
+      "file": "models_keras/fine_tuning.keras",
+      "size": 237762116,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'GeMPooling' from ArchClassifier>GeMPooling must be imported to load the model",
+          "location": "0xgr3y/Arch-Building-Image-Classification/models_keras/fine_tuning.keras:gem_pooling"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'DiscriminativeAdamW' from ArchClassifier>DiscriminativeAdamW must be imported to load the model",
+          "location": "0xgr3y/Arch-Building-Image-Classification/models_keras/fine_tuning.keras:adamw"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'FocalLoss' from ArchClassifier>FocalLoss must be imported to load the model",
+          "location": "0xgr3y/Arch-Building-Image-Classification/models_keras/fine_tuning.keras:focal_loss_2"
+        }
+      ]
+    },
+    {
+      "repo": "tanganke/clip-vit-base-patch32_emnist_letters",
+      "sha": "10912f0366771096edd02b4c67010c70d4999b87",
+      "file": "emnist_model.keras",
+      "size": 2820450,
+      "findings": []
+    },
+    {
+      "repo": "GilangF/fundus-stego-models",
+      "sha": "fb2fdadab348dbd70d8ffd3ffba3995751543fc7",
+      "file": "best_lsb01.keras",
+      "size": 82180498,
+      "findings": []
+    },
+    {
+      "repo": "GilangF/fundus-stego-models",
+      "sha": "fb2fdadab348dbd70d8ffd3ffba3995751543fc7",
+      "file": "best_lsb02.keras",
+      "size": 82180498,
+      "findings": []
+    },
+    {
+      "repo": "nopesadly/Audio-to-Midi",
+      "sha": "ef1e3b18ed9b70322b60304079d289d381fcd7f7",
+      "file": "best_multi_instrument (best).keras",
+      "size": 177622401,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "nopesadly/Audio-to-Midi/best_multi_instrument (best).keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "brainglobe/cellfinder_single_channel_default",
+      "sha": "aa326ad87a43f5db6754897d9a8f491f98d862d7",
+      "file": "resnet50_single_channel.keras",
+      "size": 553927942,
+      "findings": []
+    },
+    {
+      "repo": "niobures/YAMNet",
+      "sha": "080fce0c9e69a9a6da1c1c141c6fcb0b33d0c465",
+      "file": "yamnetp_ahead_ds/yamnetp_ahead_ds_24dB.keras",
+      "size": 45330089,
+      "findings": [
+        {
+          "code": "keras_external_load",
+          "severity": "SUSPICIOUS",
+          "message": "TFSMLayer 'tfsm_layer' loads an external SavedModel from 'yamnet_model' (CVE-2026-1462)",
+          "location": "niobures/YAMNet/yamnetp_ahead_ds/yamnetp_ahead_ds_24dB.keras:tfsm_layer"
+        }
+      ]
+    },
+    {
+      "repo": "niobures/YAMNet",
+      "sha": "080fce0c9e69a9a6da1c1c141c6fcb0b33d0c465",
+      "file": "yamnetp_ahead_ds/yamnetp_ahead_ds_agc.keras",
+      "size": 45330089,
+      "findings": [
+        {
+          "code": "keras_external_load",
+          "severity": "SUSPICIOUS",
+          "message": "TFSMLayer 'tfsm_layer' loads an external SavedModel from 'yamnet_model' (CVE-2026-1462)",
+          "location": "niobures/YAMNet/yamnetp_ahead_ds/yamnetp_ahead_ds_agc.keras:tfsm_layer"
+        }
+      ]
+    },
+    {
+      "repo": "manpreet28111995/eca-ldnet",
+      "sha": "188605c230b1e3c8006c119252c8075d20b3dd12",
+      "file": "Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras",
+      "size": 18588666,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:eca_block"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:pixel_attention"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:eca_block_1"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:pixel_attention_1"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:eca_block_2"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:pixel_attention_2"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:eca_block_3"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:pixel_attention_3"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:eca_block_4"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:pixel_attention_4"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:eca_block_5"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:pixel_attention_5"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:eca_block_6"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:pixel_attention_6"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:eca_block_7"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:pixel_attention_7"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:eca_block_8"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:pixel_attention_8"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PhysicsCorrectionLayer' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:physics_output"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'WarmupCosineDecay' from eca_ldnet.callbacks must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:WarmupCosineDecay"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/eca_ldnet_final.keras:function"
+        }
+      ]
+    },
+    {
+      "repo": "manpreet28111995/eca-ldnet",
+      "sha": "188605c230b1e3c8006c119252c8075d20b3dd12",
+      "file": "Results/Full Model Training/seed17/stage1/models/stage1_best.keras",
+      "size": 18588666,
+      "findings": [
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:eca_block"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:pixel_attention"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:eca_block_1"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:pixel_attention_1"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:eca_block_2"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:pixel_attention_2"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:eca_block_3"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:pixel_attention_3"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:eca_block_4"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:pixel_attention_4"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:eca_block_5"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:pixel_attention_5"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:eca_block_6"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:pixel_attention_6"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:eca_block_7"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:pixel_attention_7"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'ECABlock' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:eca_block_8"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PixelAttention' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:pixel_attention_8"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'PhysicsCorrectionLayer' from eca_ldnet.layers must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:physics_output"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'WarmupCosineDecay' from eca_ldnet.callbacks must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:WarmupCosineDecay"
+        },
+        {
+          "code": "keras_custom_object",
+          "severity": "SUSPICIOUS",
+          "message": "custom object 'function' from builtins must be imported to load the model",
+          "location": "manpreet28111995/eca-ldnet/Results/Full Model Training/seed17/stage1/models/stage1_best.keras:function"
+        }
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "repo": "Synaptics/MobileNetV2",
+      "reason": "no .keras file"
+    },
+    {
+      "repo": "erukude/cornvit",
+      "reason": "no .keras file"
+    },
+    {
+      "repo": "erukude/galaxy-simplifier",
+      "reason": "no .keras file"
+    },
+    {
+      "repo": "wiki-virus/hyperspectral-image-classification-using-modern-architectures-and-frameworks",
+      "file": "best_cnn_alone.keras",
+      "reason": "zip EOCD signature not found"
+    },
+    {
+      "repo": "wiki-virus/hyperspectral-image-classification-using-modern-architectures-and-frameworks",
+      "file": "best_cnn_attention.keras",
+      "reason": "zip EOCD signature not found"
+    },
+    {
+      "repo": "Danswer/intent-model",
+      "reason": "no .keras file"
+    },
+    {
+      "repo": "zeahub/ultrapips-tusa",
+      "reason": "no .keras file"
+    },
+    {
+      "repo": "inviolus/InviolusOCR",
+      "reason": "no .keras file"
+    }
+  ]
+}
