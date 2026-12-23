@@ -1,0 +1,118 @@
+name: Action fixture test
+
+on:
+  pull_request:
+    paths:
+      - action.yml
+      - .pre-commit-hooks.yaml
+      - .github/workflows/action-test.yml
+      - tests/data/**
+  push:
+    branches: [main]
+    paths:
+      - action.yml
+      - .pre-commit-hooks.yaml
+      - .github/workflows/action-test.yml
+      - tests/data/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-action:
+    name: action-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - name: Prepare benign attack and clean fixtures
+        run: |
+          python3 - <<'PY'
+          import pickle
+          from pathlib import Path
+          fixture = Path("fixture-attack.pkl")
+          marker = Path("MARKER").resolve()
+          fixture.write_bytes(f"cposix\nsystem\n(Vtouch {marker}\ntR.".encode())
+          Path("fixture-clean.pkl").write_bytes(pickle.dumps({"weights": [1.0, 2.0, 3.0], "meta": "clean"}, protocol=4))
+          PY
+
+      - name: Scan benign attack fixture (expected exit 1)
+        id: attack
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: fixture-attack.pkl
+          fail-on: medium
+          format: sarif
+          upload-sarif: "false"
+          sarif-file: attack.sarif
+          changed-only: "false"
+
+      - name: Assert attack fixture failed with exit 1, valid SARIF, and no marker
+        run: |
+          test "${{ steps.attack.outcome }}" = "failure"
+          test "${{ steps.attack.outputs.exit-code }}" = "1"
+          test ! -e MARKER
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import jsonschema
+          schema = json.loads(Path("tests/data/sarif-schema-2.1.0.json").read_text(encoding="utf-8"))
+          sarif = json.loads(Path("attack.sarif").read_text(encoding="utf-8"))
+          jsonschema.validate(sarif, schema)
+          assert len(sarif["runs"][0]["results"]) >= 1
+          PY
+
+      - name: Scan unreadable fixture (expected exit 2)
+        id: unreadable
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: missing-model.safetensors
+          fail-on: medium
+          format: sarif
+          upload-sarif: "false"
+          sarif-file: unreadable.sarif
+          changed-only: "false"
+
+      - name: Assert unreadable fixture failed with exit 2
+        run: |
+          test "${{ steps.unreadable.outcome }}" = "failure"
+          test "${{ steps.unreadable.outputs.exit-code }}" = "2"
+
+      - name: Scan clean fixture (expected exit 0)
+        id: clean
+        uses: ./
+        with:
+          paths: fixture-clean.pkl
+          fail-on: medium
+          format: sarif
+          upload-sarif: "false"
+          sarif-file: clean.sarif
+          changed-only: "false"
+
+      - name: Validate clean SARIF output and assert exit 0
+        run: |
+          test "${{ steps.clean.outputs.exit-code }}" = "0"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import jsonschema
+          schema = json.loads(Path("tests/data/sarif-schema-2.1.0.json").read_text(encoding="utf-8"))
+          sarif = json.loads(Path("clean.sarif").read_text(encoding="utf-8"))
+          jsonschema.validate(sarif, schema)
+          assert sarif["runs"][0]["results"] == []
+          PY
+
+      - name: Measure action run time on clean fixture
+        run: |
+          START=$(date +%s%N)
+          aegis scan fixture-clean.pkl --format sarif > /dev/null
+          END=$(date +%s%N)
+          MS=$(( (END - START) / 1000000 ))
+          echo "clean fixture scan time: ${MS} ms" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up temporary fixture files
+        if: always()
+        run: rm -f fixture-attack.pkl fixture-clean.pkl attack.sarif unreadable.sarif clean.sarif MARKER

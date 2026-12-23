@@ -1,0 +1,302 @@
+name: Aegis-Tensor model scan
+description: Scan AI model files for code execution, template injection, Keras safe_mode bypasses, and weight tampering.
+author: Aegis-Tensor
+
+branding:
+  icon: shield
+  color: red
+
+inputs:
+  paths:
+    description: Glob pattern of model files to scan (supports brace expansion and **/).
+    required: false
+    default: "**/*.{safetensors,gguf,pt,pth,bin,pkl,ckpt,keras,h5,onnx,nemo,joblib}"
+  fail-on:
+    description: Minimum severity that fails the check (low, medium, high, critical).
+    required: false
+    default: medium
+  format:
+    description: Output format (sarif, json, text).
+    required: false
+    default: sarif
+  version:
+    description: Pinned Aegis-Tensor release tag to install from GitHub Releases.
+    required: false
+    default: v0.2.0
+  sha256:
+    description: Expected SHA-256 digest (required when overriding version to an unpinned release).
+    required: false
+    default: ""
+  upload-sarif:
+    description: Upload SARIF results to GitHub code scanning when format is sarif.
+    required: false
+    default: "true"
+  sarif-file:
+    description: Path where the SARIF log is written when format is sarif.
+    required: false
+    default: aegis.sarif
+  category:
+    description: Code-scanning category for SARIF upload.
+    required: false
+    default: aegis-tensor
+  changed-only:
+    description: On pull_request events, scan only added/modified/renamed files matching paths.
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: Exit code returned by aegis scan (0 clean, 1 findings, 2 scan error).
+    value: ${{ steps.scan.outputs.exit_code }}
+  sarif-file:
+    description: Path to the written SARIF file (empty when not written).
+    value: ${{ steps.scan.outputs.sarif_file }}
+  files-scanned:
+    description: Number of matched model files passed to aegis scan.
+    value: ${{ steps.find.outputs.count }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+      with:
+        python-version: "3.12"
+
+    - name: Install Aegis-Tensor (pinned version and SHA-256)
+      id: install
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_SHA256: ${{ inputs.sha256 }}
+      run: |
+        set -euo pipefail
+        OS="$(uname -s)"
+        ARCH="$(uname -m)"
+        ASSET=""
+        EXPECTED_SHA=""
+
+        if [ "$INPUT_VERSION" = "v0.2.0" ]; then
+          case "${OS}-${ARCH}" in
+            Linux-x86_64)
+              ASSET="aegis_tensor-0.2.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+              EXPECTED_SHA="b06a0f9534c81b9b9a19ee425037378ca4db4614b879b1d776452c9500ff6968"
+              ;;
+            Darwin-arm64)
+              ASSET="aegis_tensor-0.2.0-cp310-abi3-macosx_11_0_arm64.whl"
+              EXPECTED_SHA="063c88abc5a0e210a510e3c1272d218b578b01c39db8f2f2f22f6c7ef82a7032"
+              ;;
+            Darwin-x86_64)
+              ASSET="aegis_tensor-0.2.0-cp310-abi3-macosx_10_12_x86_64.whl"
+              EXPECTED_SHA="164b9712b262a79c8e3e25e9412273e97a41a5b86f8e95934ffe740e29d2178e"
+              ;;
+            *)
+              ASSET="aegis_tensor-0.2.0.tar.gz"
+              EXPECTED_SHA="e284accc0afd9ddef3f597f6c49f9ef3d3f9b90f18deb5029704b7b60c791933"
+              ;;
+          esac
+        else
+          if [ -z "$INPUT_SHA256" ]; then
+            echo "::error::Unpinned version '$INPUT_VERSION' requires an explicit sha256 input."
+            exit 2
+          fi
+          VER="${INPUT_VERSION#v}"
+          case "${OS}-${ARCH}" in
+            Linux-x86_64) ASSET="aegis_tensor-${VER}-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl" ;;
+            Darwin-arm64) ASSET="aegis_tensor-${VER}-cp310-abi3-macosx_11_0_arm64.whl" ;;
+            Darwin-x86_64) ASSET="aegis_tensor-${VER}-cp310-abi3-macosx_10_12_x86_64.whl" ;;
+            *) ASSET="aegis_tensor-${VER}.tar.gz" ;;
+          esac
+        fi
+
+        if [ -n "$INPUT_SHA256" ]; then
+          EXPECTED_SHA="$INPUT_SHA256"
+        fi
+
+        if ! [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+          echo "::error::Invalid SHA-256 digest: expected 64 lowercase hex characters."
+          exit 2
+        fi
+
+        DEST_DIR="$(mktemp -d)"
+        DEST_FILE="${DEST_DIR}/${ASSET}"
+        URL="https://github.com/KrishG7/Aegis-Tensor/releases/download/${INPUT_VERSION}/${ASSET}"
+        echo "Downloading ${URL}"
+        curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 -o "$DEST_FILE" "$URL"
+
+        ACTUAL_SHA="$(python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$DEST_FILE")"
+        if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+          echo "::error::SHA-256 mismatch for ${ASSET}: expected ${EXPECTED_SHA}, got ${ACTUAL_SHA}"
+          exit 2
+        fi
+
+        python -m pip install --quiet "$DEST_FILE"
+        rm -rf "$DEST_DIR"
+        aegis --version
+
+    - name: Find model files to scan
+      id: find
+      shell: bash
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_CHANGED_ONLY: ${{ inputs.changed-only }}
+        EVENT_NAME: ${{ github.event_name }}
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        set -euo pipefail
+        LIST_FILE="$(mktemp)"
+        export LIST_FILE
+        python - <<'PY'
+        import os
+        import re
+        import subprocess
+        from pathlib import Path
+
+        def expand_braces(pattern: str) -> list[str]:
+            match = re.search(r"\{([^{}]+)\}", pattern)
+            if not match:
+                return [pattern]
+            prefix, body, suffix = pattern[: match.start()], match.group(1), pattern[match.end() :]
+            out: list[str] = []
+            for item in body.split(","):
+                out.extend(expand_braces(prefix + item + suffix))
+            return out
+
+        def glob_to_regex(pattern: str) -> re.Pattern[str]:
+            parts = []
+            i, n = 0, len(pattern)
+            while i < n:
+                ch = pattern[i]
+                if pattern.startswith("**/", i):
+                    parts.append("(?:.+/)?")
+                    i += 3
+                elif pattern.startswith("**", i):
+                    parts.append(".*")
+                    i += 2
+                elif ch == "*":
+                    parts.append("[^/]*")
+                    i += 1
+                elif ch == "?":
+                    parts.append("[^/]")
+                    i += 1
+                else:
+                    parts.append(re.escape(ch))
+                    i += 1
+            return re.compile("^" + "".join(parts) + "$")
+
+        raw_pattern = os.environ["INPUT_PATHS"].strip()
+        if raw_pattern.startswith("./"):
+            raw_pattern = raw_pattern[2:]
+        regexes = [glob_to_regex(p.strip().removeprefix("./")) for p in expand_braces(raw_pattern)]
+        has_glob = any(c in raw_pattern for c in "*?[{")
+        changed_only = os.environ.get("INPUT_CHANGED_ONLY", "true").lower() == "true"
+        event_name = os.environ.get("EVENT_NAME", "")
+        base_ref = os.environ.get("BASE_REF", "")
+
+        candidates: list[str] = []
+        if changed_only and event_name == "pull_request" and base_ref:
+            proc = subprocess.run(
+                ["git", "diff", "--name-only", "-z", "--diff-filter=AMR", f"origin/{base_ref}...HEAD"],
+                capture_output=True,
+                check=False,
+            )
+            if proc.returncode != 0:
+                raise SystemExit(f"git diff failed: {proc.stderr.decode('utf-8', 'replace')}")
+            candidates = [p for p in proc.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
+        else:
+            for root, dirs, files in os.walk("."):
+                dirs[:] = [d for d in dirs if d != ".git"]
+                for name in files:
+                    rel = os.path.normpath(os.path.join(root, name)).replace(os.sep, "/")
+                    candidates.append(rel)
+
+        matched = sorted({c for c in candidates if any(r.match(c) for r in regexes)})
+        if not matched and not has_glob and raw_pattern:
+            # Explicit literal path: pass through so aegis scan exits 2 instead of silently skipping.
+            matched = [raw_pattern]
+
+        list_file = Path(os.environ["LIST_FILE"])
+        list_file.write_bytes(("\0".join(matched) + ("\0" if matched else "")).encode("utf-8", "surrogateescape"))
+        print(f"Matched {len(matched)} file(s).")
+        for item in matched:
+            print(f"  {item}")
+        PY
+
+        COUNT="$(python -c 'import pathlib,sys; raw=pathlib.Path(sys.argv[1]).read_bytes(); print(sum(1 for x in raw.split(b"\0") if x))' "$LIST_FILE")"
+        echo "list_file=${LIST_FILE}" >> "$GITHUB_OUTPUT"
+        echo "count=${COUNT}" >> "$GITHUB_OUTPUT"
+
+    - name: Run aegis scan
+      id: scan
+      shell: bash
+      env:
+        LIST_FILE: ${{ steps.find.outputs.list_file }}
+        FILE_COUNT: ${{ steps.find.outputs.count }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+      run: |
+        set -euo pipefail
+        case "$INPUT_FAIL_ON" in
+          low|medium|high|critical) ;;
+          *)
+            echo "::error::Invalid fail-on '$INPUT_FAIL_ON' (expected low, medium, high, or critical)."
+            echo "exit_code=2" >> "$GITHUB_OUTPUT"
+            echo "sarif_file=" >> "$GITHUB_OUTPUT"
+            exit 0
+            ;;
+        esac
+        case "$INPUT_FORMAT" in
+          sarif|json|text) ;;
+          *)
+            echo "::error::Invalid format '$INPUT_FORMAT' (expected sarif, json, or text)."
+            echo "exit_code=2" >> "$GITHUB_OUTPUT"
+            echo "sarif_file=" >> "$GITHUB_OUTPUT"
+            exit 0
+            ;;
+        esac
+
+        if [ "$FILE_COUNT" = "0" ]; then
+          echo "No model files matched; skipping scan."
+          echo "exit_code=0" >> "$GITHUB_OUTPUT"
+          echo "sarif_file=" >> "$GITHUB_OUTPUT"
+          rm -f "$LIST_FILE"
+          exit 0
+        fi
+
+        # Keep the exit code so SARIF is uploaded before the job fails.
+        set +e
+        if [ "$INPUT_FORMAT" = "sarif" ]; then
+          xargs -0 aegis scan --format sarif --fail-on "$INPUT_FAIL_ON" < "$LIST_FILE" > "$INPUT_SARIF_FILE"
+          EXIT_CODE=$?
+          if [ -s "$INPUT_SARIF_FILE" ]; then
+            echo "sarif_file=${INPUT_SARIF_FILE}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sarif_file=" >> "$GITHUB_OUTPUT"
+          fi
+        else
+          xargs -0 aegis scan --format "$INPUT_FORMAT" --fail-on "$INPUT_FAIL_ON" < "$LIST_FILE"
+          EXIT_CODE=$?
+          echo "sarif_file=" >> "$GITHUB_OUTPUT"
+        fi
+        set -e
+        rm -f "$LIST_FILE"
+        echo "exit_code=${EXIT_CODE}" >> "$GITHUB_OUTPUT"
+
+    - name: Upload SARIF to GitHub code scanning
+      if: inputs.upload-sarif == 'true' && inputs.format == 'sarif' && steps.scan.outputs.sarif_file != ''
+      uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6  # v3.39.5
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif_file }}
+        category: ${{ inputs.category }}
+
+    - name: Fail on findings or scan error
+      shell: bash
+      env:
+        EXIT_CODE: ${{ steps.scan.outputs.exit_code }}
+      run: |
+        set -euo pipefail
+        if [ "${EXIT_CODE:-2}" -ne 0 ]; then
+          echo "::error::aegis scan exited ${EXIT_CODE} (1 = findings at or above fail-on, 2 = could not scan)."
+          exit "$EXIT_CODE"
+        fi
