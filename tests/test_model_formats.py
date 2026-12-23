@@ -924,3 +924,127 @@ def test_keras_lambda_nested_dangerous_dict_emits_only_k003(tmp_path):
     code, entry = _scan_json(keras_file(tmp_path / "nested_fn.keras", [layer]))
     assert code == 1
     assert [(f["rule"], f["severity"]) for f in entry["findings"]] == [("AEGIS-K003", "critical")]
+
+
+def test_keras_unreadable_and_oversized_configs_are_reported(tmp_path, monkeypatch):
+    import aegis.modelformats as modelformats
+
+    # Missing config.json inside archive.
+    missing = tmp_path / "missing.keras"
+    with zipfile.ZipFile(missing, "w") as archive:
+        archive.writestr("metadata.json", "{}")
+    res = modelformats.ModelFormatResult(path=str(missing), format="keras")
+    modelformats._scan_keras(missing, res, {})
+    assert any(f.code == "container_unreadable" and "missing config.json" in f.message for f in res.findings)
+
+    # Invalid JSON in config.json.
+    bad_json = tmp_path / "bad_json.keras"
+    with zipfile.ZipFile(bad_json, "w") as archive:
+        archive.writestr("config.json", "{not-json")
+        archive.writestr("metadata.json", "{}")
+    res = modelformats.ModelFormatResult(path=str(bad_json), format="keras")
+    modelformats._scan_keras(bad_json, res, {})
+    assert any(f.code == "container_unreadable" for f in res.findings)
+
+    # Oversized config.json.
+    monkeypatch.setattr(modelformats, "MAX_KERAS_CONFIG_BYTES", 32)
+    big_cfg = tmp_path / "big_cfg.keras"
+    with zipfile.ZipFile(big_cfg, "w") as archive:
+        archive.writestr("config.json", json.dumps({"class_name": "Sequential", "config": {"pad": "x" * 64}}))
+        archive.writestr("metadata.json", "{}")
+    res = modelformats.ModelFormatResult(path=str(big_cfg), format="keras")
+    modelformats._scan_keras(big_cfg, res, {})
+    assert any(f.code == "container_unreadable" and "exceeds" in f.message for f in res.findings)
+
+    # Corrupt HDF5 file (when h5py is installed).
+    pytest.importorskip("h5py")
+    bad_h5 = tmp_path / "bad.h5"
+    bad_h5.write_bytes(b"\x89HDF\r\n\x1a\n" + b"corrupt")
+    res = modelformats.ModelFormatResult(path=str(bad_h5), format="hdf5")
+    modelformats._scan_h5_weights(bad_h5, res, "bad.h5", {})
+    assert any(f.code == "container_unreadable" for f in res.findings)
+
+
+def test_keras_h5_json_attr_edge_cases(tmp_path, monkeypatch):
+    h5py = pytest.importorskip("h5py")
+    import aegis.modelformats as modelformats
+
+    # Duplicate keys and invalid JSON in HDF5 model_config.
+    dup_h5 = tmp_path / "dup.h5"
+    with h5py.File(dup_h5, "w") as handle:
+        handle.attrs["model_config"] = '{"class_name": "Lambda", "class_name": "Dense"}'
+    res = modelformats.ModelFormatResult(path=str(dup_h5), format="hdf5")
+    modelformats._scan_h5_weights(dup_h5, res, "dup.h5", {})
+    assert any("duplicate key" in f.message for f in res.findings)
+
+    bad_h5 = tmp_path / "bad_attr.h5"
+    with h5py.File(bad_h5, "w") as handle:
+        handle.attrs["model_config"] = "{bad-json"
+    res = modelformats.ModelFormatResult(path=str(bad_h5), format="hdf5")
+    modelformats._scan_h5_weights(bad_h5, res, "bad_attr.h5", {})
+    assert any(f.code == "container_unreadable" for f in res.findings)
+
+    monkeypatch.setattr(modelformats, "MAX_KERAS_CONFIG_BYTES", 16)
+    big_h5 = tmp_path / "big_attr.h5"
+    with h5py.File(big_h5, "w") as handle:
+        handle.attrs["model_config"] = json.dumps({"class_name": "Sequential", "pad": "a" * 64})
+    res = modelformats.ModelFormatResult(path=str(big_h5), format="hdf5")
+    modelformats._scan_h5_weights(big_h5, res, "big_attr.h5", {})
+    assert any("exceeds" in f.message for f in res.findings)
+
+
+def test_keras_lambda_edge_cases_and_unsafe_deser_via_lambda(tmp_path):
+    layers = [
+        {
+            "module": "keras.layers",
+            "class_name": "Lambda",
+            "config": {
+                "name": "unlock_fn",
+                "function": {
+                    "module": "keras.config",
+                    "class_name": "function",
+                    "config": "enable_unsafe_deserialization",
+                },
+            },
+        },
+        {"module": "keras.layers", "class_name": "Lambda", "config": {"name": "l_none", "function": None}},
+        {"module": "keras.layers", "class_name": "Lambda", "config": {"name": "l_empty", "function": ""}},
+        {"module": "keras.layers", "class_name": "Lambda", "config": {"name": "l_int", "function": 123}},
+        {
+            "module": "keras.layers",
+            "class_name": "Lambda",
+            "config": {"name": "l_fn_none", "function": {"class_name": "function", "config": None}},
+        },
+        {"module": "keras.layers", "class_name": "Lambda", "config": {"name": "l_dict", "function": {}}},
+        {
+            "module": "keras.layers",
+            "class_name": "Lambda",
+            "config": {"name": "l_bc", "function": {"class_name": "__lambda__", "config": {"code": "4wEAAAAA"}}},
+        },
+    ]
+    code, entry = _scan_json(keras_file(tmp_path / "lam_edges.keras", layers))
+    assert code == 1
+    by_name = {f["location"]["entry"]: f for f in entry["findings"]}
+    assert by_name["unlock_fn"]["rule"] == "AEGIS-K003"
+    assert by_name["l_bc"]["rule"] == "AEGIS-K001"
+    assert by_name["l_bc"]["severity"] == "critical"
+    for name in ("l_none", "l_empty", "l_int", "l_fn_none", "l_dict"):
+        assert by_name[name]["rule"] == "AEGIS-K001"
+
+
+def test_keras_zip_scans_embedded_h5_external_dataset(tmp_path):
+    h5py = pytest.importorskip("h5py")
+    secret = tmp_path / "secret.bin"
+    secret.write_bytes(b"\x01\x02\x03\x04" * 4)
+    inner_h5 = tmp_path / "model.weights.h5"
+    with h5py.File(inner_h5, "w") as handle:
+        handle.create_dataset("ext_w", shape=(4,), dtype="f4", external=[(str(secret), 0, 16)])
+    path = tmp_path / "nested_ext.keras"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("config.json", json.dumps({"class_name": "Sequential", "config": {"layers": [DENSE]}}))
+        archive.writestr("metadata.json", json.dumps({"keras_version": "3.8.0"}))
+        archive.write(inner_h5, arcname="model.weights.h5")
+    code, entry = _scan_json(path)
+    assert code == 1
+    k005 = [f for f in entry["findings"] if f["rule"] == "AEGIS-K005"]
+    assert len(k005) == 1 and str(secret) in k005[0]["message"]
