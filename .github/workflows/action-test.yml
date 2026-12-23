@@ -54,7 +54,8 @@ jobs:
           test "${{ steps.attack.outcome }}" = "failure"
           test "${{ steps.attack.outputs.exit-code }}" = "1"
           test ! -e MARKER
-          python3 - <<'PY'
+          python -m pip install --quiet "jsonschema[format]>=4.18"
+          python - <<'PY'
           import json
           from pathlib import Path
           import jsonschema
@@ -95,7 +96,7 @@ jobs:
       - name: Validate clean SARIF output and assert exit 0
         run: |
           test "${{ steps.clean.outputs.exit-code }}" = "0"
-          python3 - <<'PY'
+          python - <<'PY'
           import json
           from pathlib import Path
           import jsonschema

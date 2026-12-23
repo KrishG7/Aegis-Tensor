@@ -264,10 +264,17 @@ runs:
           exit 0
         fi
 
+        # Read NUL-separated paths into an array so exact exit codes (0/1/2) are preserved
+        # (xargs collapses child exits 1-125 into 123). Works on bash 3.2+ (macOS and Linux).
+        FILES=()
+        while IFS= read -r -d '' item; do
+          FILES+=("$item")
+        done < "$LIST_FILE"
+
         # Keep the exit code so SARIF is uploaded before the job fails.
         set +e
         if [ "$INPUT_FORMAT" = "sarif" ]; then
-          xargs -0 aegis scan --format sarif --fail-on "$INPUT_FAIL_ON" < "$LIST_FILE" > "$INPUT_SARIF_FILE"
+          aegis scan --format sarif --fail-on "$INPUT_FAIL_ON" "${FILES[@]}" > "$INPUT_SARIF_FILE"
           EXIT_CODE=$?
           if [ -s "$INPUT_SARIF_FILE" ]; then
             echo "sarif_file=${INPUT_SARIF_FILE}" >> "$GITHUB_OUTPUT"
@@ -275,7 +282,7 @@ runs:
             echo "sarif_file=" >> "$GITHUB_OUTPUT"
           fi
         else
-          xargs -0 aegis scan --format "$INPUT_FORMAT" --fail-on "$INPUT_FAIL_ON" < "$LIST_FILE"
+          aegis scan --format "$INPUT_FORMAT" --fail-on "$INPUT_FAIL_ON" "${FILES[@]}"
           EXIT_CODE=$?
           echo "sarif_file=" >> "$GITHUB_OUTPUT"
         fi
