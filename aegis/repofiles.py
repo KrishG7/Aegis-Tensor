@@ -36,10 +36,12 @@ REPO_TEXT_BASENAMES = frozenset(
         "tokenizer_config.json",
         "tokenizer.json",
         "chat_template.jinja",
+        "chat_template.json",
         "MLmodel",
     }
 )
 REPO_TEXT_SUFFIXES = (".yaml", ".yml")
+REPO_TEMPLATE_SUFFIXES = (".jinja",)
 REPO_TEXT_DIRS = ("additional_chat_templates",)
 
 RepoFileCheck = Callable[[bytes, str], list[Finding]]
@@ -92,7 +94,20 @@ def is_repo_text_file(relpath: str) -> bool:
     name = pure.name
     if name in REPO_TEXT_BASENAMES:
         return True
-    if name.lower().endswith(REPO_TEXT_SUFFIXES):
+    if name.lower().endswith(REPO_TEXT_SUFFIXES) or name.lower().endswith(REPO_TEMPLATE_SUFFIXES):
+        return True
+    return any(directory in pure.parts[:-1] for directory in REPO_TEXT_DIRS)
+
+
+def is_repo_template_file(relpath: str) -> bool:
+    """True when ``relpath`` is a standalone Jinja chat-template file (K18)."""
+    normalized = relpath.replace("\\", "/")
+    if not normalized or normalized.startswith("/"):
+        return False
+    pure = PurePosixPath(normalized)
+    if ".." in pure.parts or pure.is_absolute():
+        return False
+    if pure.name.lower().endswith(REPO_TEMPLATE_SUFFIXES):
         return True
     return any(directory in pure.parts[:-1] for directory in REPO_TEXT_DIRS)
 
@@ -103,14 +118,168 @@ def _matching_checks(relpath: str) -> list[RepoFileCheck]:
     name = pure.name
     lower = name.lower()
     matched: list[RepoFileCheck] = []
+    seen: set[int] = set()
     for pattern, callbacks in REPO_FILE_CHECKS.items():
         if (
             pattern in (normalized, name)
             or (pattern.startswith("*.") and lower.endswith(pattern[1:].lower()))
             or (pattern.endswith("/") and pattern[:-1] in pure.parts[:-1])
         ):
-            matched.extend(callbacks)
+            for callback in callbacks:
+                if id(callback) not in seen:
+                    seen.add(id(callback))
+                    matched.append(callback)
     return matched
+
+
+def _decode_template_utf8(data: bytes, result: Any, where: str) -> str | None:
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError as error:
+        result.add(
+            "SUSPICIOUS",
+            f"chat template file is not valid UTF-8 ({error.reason})",
+            where,
+            code="gguf_template_unverifiable",
+        )
+        return None
+
+
+class _JsonObject(list[tuple[str, Any]]):
+    """Distinguishes JSON objects from JSON arrays while preserving duplicate keys."""
+
+
+def _check_template_pairs(pairs: _JsonObject, result: Any, file_name: str, key: str = "chat_template") -> None:
+    values = [value for k, value in pairs if k == key]
+    if not values:
+        return
+    if len(values) > 1:
+        result.add(
+            "SUSPICIOUS",
+            f"chat template: duplicate {key!r} key in JSON; loaders disagree on which wins",
+            f"{file_name}:{key}",
+            code="gguf_template_unverifiable",
+        )
+    from aegis.modelformats import _check_template
+
+    where = f"{file_name}:{key}"
+    for value in values:
+        if value is None:
+            continue
+        if isinstance(value, str):
+            _check_template(value, result, where)
+            continue
+        if isinstance(value, list):
+            for idx, entry in enumerate(value):
+                if not isinstance(entry, _JsonObject):
+                    result.add(
+                        "SUSPICIOUS",
+                        f"chat template entry {idx} is not a JSON object",
+                        f"{file_name}:chat_template[{idx}]",
+                        code="gguf_template_unverifiable",
+                    )
+                    continue
+                name_val = next(
+                    (v for k, v in entry if k == "name" and isinstance(v, str) and v),
+                    str(idx),
+                )
+                entry_where = f"{file_name}:chat_template[{name_val}]"
+                templates = [v for k, v in entry if k == "template"]
+                if not templates:
+                    result.add(
+                        "SUSPICIOUS",
+                        "chat template entry has no 'template' field",
+                        entry_where,
+                        code="gguf_template_unverifiable",
+                    )
+                    continue
+                if len(templates) > 1:
+                    result.add(
+                        "SUSPICIOUS",
+                        "chat template: duplicate 'template' key in JSON entry; loaders disagree on which wins",
+                        entry_where,
+                        code="gguf_template_unverifiable",
+                    )
+                for tpl in templates:
+                    if isinstance(tpl, str):
+                        _check_template(tpl, result, entry_where)
+                    else:
+                        result.add(
+                            "SUSPICIOUS",
+                            f"chat template entry value is not a string ({type(tpl).__name__})",
+                            entry_where,
+                            code="gguf_template_unverifiable",
+                        )
+            continue
+        result.add(
+            "SUSPICIOUS",
+            f"chat template value is not a string or list ({type(value).__name__})",
+            where,
+            code="gguf_template_unverifiable",
+        )
+
+
+def check_chat_template_json(data: bytes, label: str) -> list[Finding]:
+    """Check ``chat_template`` entries in ``tokenizer_config.json`` or ``chat_template.json`` (K18)."""
+    import json
+
+    from aegis.findings import from_container
+    from aegis.modelformats import ModelFormatResult
+
+    file_name = PurePosixPath(label.replace("\\", "/")).name
+    is_legacy = file_name == "chat_template.json"
+    result = ModelFormatResult(path=label, format="json")
+    text = _decode_template_utf8(data, result, file_name)
+    if text is None:
+        return from_container(label, result)
+    try:
+        # Preserve duplicate keys as _JsonObject instances so JSON arrays are never confused with objects.
+        parsed = json.loads(text, object_pairs_hook=_JsonObject)
+    except (ValueError, RecursionError) as error:
+        if is_legacy or "chat_template" in text:
+            result.add(
+                "SUSPICIOUS",
+                f"chat template JSON could not be parsed ({str(error).splitlines()[0]})",
+                file_name,
+                code="gguf_template_unverifiable",
+            )
+        return from_container(label, result)
+    if not isinstance(parsed, _JsonObject):
+        if is_legacy:
+            result.add(
+                "SUSPICIOUS",
+                "chat template JSON root is not an object",
+                file_name,
+                code="gguf_template_unverifiable",
+            )
+        return from_container(label, result)
+    _check_template_pairs(parsed, result, file_name)
+    return from_container(label, result)
+
+
+def check_chat_template_jinja(data: bytes, label: str) -> list[Finding]:
+    """Check a standalone Jinja chat template file (``chat_template.jinja``, ``additional_chat_templates/*``)."""
+    from aegis.findings import from_container
+    from aegis.modelformats import ModelFormatResult, _check_template
+
+    file_name = PurePosixPath(label.replace("\\", "/")).name
+    result = ModelFormatResult(path=label, format="jinja")
+    text = _decode_template_utf8(data, result, file_name)
+    if text is None:
+        return from_container(label, result)
+    _check_template(text, result, file_name)
+    return from_container(label, result)
+
+
+# Default K18 chat-template checks. K19 registers tokenizer.json checks here too.
+REPO_FILE_CHECKS.update(
+    {
+        "tokenizer_config.json": [check_chat_template_json],
+        "chat_template.json": [check_chat_template_json],
+        "*.jinja": [check_chat_template_jinja],
+        "additional_chat_templates/": [check_chat_template_jinja],
+    }
+)
 
 
 def check_repo_text_file(

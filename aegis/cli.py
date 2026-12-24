@@ -274,6 +274,7 @@ def _scan_folder(folder: Path, thresholds: dict, engine_names: list[str]) -> tup
         MAX_REPO_TEXT_BYTES,
         REPO_TEXT_SUFFIXES,
         check_repo_text_file,
+        is_repo_template_file,
         is_repo_text_file,
         run_repo_checks,
         walk_repo_folder,
@@ -295,19 +296,23 @@ def _scan_folder(folder: Path, thresholds: dict, engine_names: list[str]) -> tup
             outcomes.append(_folder_outcome(item_str, None, [finding]))
             continue
 
-        # Route standalone YAML configs directly through check_repo_text_file when their magic bytes
-        # do not match a known binary container (disguised pickles/zips/safetensors still hit _scan_file).
-        if rel.lower().endswith(REPO_TEXT_SUFFIXES):
+        # Route standalone YAML configs and Jinja chat templates directly through check_repo_text_file
+        # when their magic bytes do not match a known binary container (disguised pickles/zips/safetensors
+        # still hit _scan_file).
+        is_plain_yaml_ext = rel.lower().endswith(REPO_TEXT_SUFFIXES)
+        is_template_ext = is_repo_template_file(rel)
+        if is_plain_yaml_ext or is_template_ext:
+            text_fmt = "yaml" if is_plain_yaml_ext else "jinja"
             try:
-                is_plain_yaml = detect_file_format(item) == "unknown" and not sniff_format(item)
-                if is_plain_yaml:
+                is_plain_text = detect_file_format(item) == "unknown" and not sniff_format(item)
+                if is_plain_text:
                     data, too_large = _read_bounded_text(item, MAX_REPO_TEXT_BYTES)
             except OSError as e:
                 errored = True
                 finding = _make("AEGIS-X004", f"could not read '{rel}': {e}", {"file": item_str})
                 outcomes.append(_folder_outcome(item_str, None, [finding], error=str(e)))
                 continue
-            if is_plain_yaml:
+            if is_plain_text:
                 if too_large or data is None:
                     findings = [
                         _make(
@@ -319,7 +324,7 @@ def _scan_folder(folder: Path, thresholds: dict, engine_names: list[str]) -> tup
                 else:
                     text_files[rel] = data
                     findings = check_repo_text_file(rel, data, item_str, include_json_config=False)
-                outcomes.append(_folder_outcome(item_str, "yaml", findings))
+                outcomes.append(_folder_outcome(item_str, text_fmt, findings))
                 continue
 
         try:

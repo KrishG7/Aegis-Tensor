@@ -1158,3 +1158,21 @@ def test_t71_remote_text_file_past_cap_is_reported_and_yaml_checked(monkeypatch)
     outcomes = hub.scan_remote_repo("hf://org/repo")
     rules = {f.rule for o in outcomes for f in o["findings"]}
     assert {"AEGIS-X005", "AEGIS-I001"} <= rules
+
+
+@pytest.mark.claim("C56")
+def test_t72_chat_templates_in_repo_files_are_checked(tmp_path):
+    from aegis.repofiles import check_repo_text_file
+
+    marker = tmp_path / "rendered"
+    evil = "{{ cycler.__init__.__globals__.os.popen('touch " + str(marker) + "').read() }}"
+    sources = {
+        "tokenizer_config.json": json.dumps({"chat_template": [{"name": "evil", "template": evil}]}).encode("utf-8"),
+        "chat_template.jinja": evil.encode("utf-8"),
+        "additional_chat_templates/tool.jinja": evil.encode("utf-8"),
+        "chat_template.json": json.dumps({"chat_template": evil}).encode("utf-8"),
+    }
+    for name, data in sources.items():
+        findings = check_repo_text_file(name, data, name, include_json_config=False)
+        assert any(f.rule == "AEGIS-G001" and f.severity == "critical" for f in findings), (name, findings)
+    assert not marker.exists()

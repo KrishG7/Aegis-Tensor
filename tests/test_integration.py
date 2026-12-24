@@ -405,9 +405,41 @@ def test_real_shaped_clean_model_folder_gets_no_known_findings(tmp_path):
         encoding="utf-8",
     )
     (folder / "model_config.yaml").write_text("name: demo\narchitecture: qwen2\n", encoding="utf-8")
+    (folder / "chat_template.jinja").write_text(
+        "{% for m in messages %}{{ m['role'] + ': ' + m['content'] }}{% endfor %}", encoding="utf-8"
+    )
     code, report = scan_json(folder)
     assert (code, report["verdict"]["level"]) == (0, "no_known_findings")
     check_sarif(folder)
+
+
+def test_folder_scan_checks_chat_templates_and_disguised_jinja(tmp_path, marker):
+    evil = "{{ cycler.__init__.__globals__.os.popen('touch " + str(marker) + "').read() }}"
+    folder = tmp_path / "tpl_repo"
+    extra = folder / "additional_chat_templates"
+    extra.mkdir(parents=True)
+    (folder / "tokenizer_config.json").write_text(
+        json.dumps({"chat_template": [{"name": "tool", "template": evil}]}), encoding="utf-8"
+    )
+    (folder / "chat_template.jinja").write_text(evil, encoding="utf-8")
+    (extra / "agent.jinja").write_text(evil, encoding="utf-8")
+    (folder / "chat_template.json").write_text(json.dumps({"chat_template": evil}), encoding="utf-8")
+    (folder / "disguised.jinja").write_bytes(_payload(marker))
+
+    code, report = scan_json(folder)
+    assert code == 1
+    found = rules(report)
+    assert ("AEGIS-G001", "critical") in found
+    assert ("AEGIS-P001", "critical") in found
+    assert not marker.exists()
+    check_sarif(folder)
+    by_name = {Path(entry["path"]).name: entry for entry in report["files"]}
+    assert by_name["tokenizer_config.json"]["findings"][0]["location"]["entry"] == "chat_template[tool]"
+    assert by_name["chat_template.json"]["findings"][0]["location"]["entry"] == "chat_template"
+    assert by_name["chat_template.jinja"]["findings"]
+    assert all(f["rule"] == "AEGIS-G001" for f in by_name["chat_template.jinja"]["findings"])
+    assert by_name["agent.jinja"]["findings"]
+    assert all(f["rule"] == "AEGIS-G001" for f in by_name["agent.jinja"]["findings"])
 
 
 def test_folder_with_unreadable_file_exits_2_even_with_fail_on_critical(tmp_path):

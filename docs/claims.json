@@ -265,6 +265,10 @@
       "text": "`aegis scan hf://` fetches small repository text files (`config.json`, `tokenizer_config.json`, `tokenizer.json`, `chat_template.jinja`, `additional_chat_templates/*`, `MLmodel`, `*.yaml`) whole up to 16 MiB and routes them through `aegis.repofiles.check_repo_text_file`, reporting any file past the cap as `AEGIS-X005` instead of skipping it."
     },
     {
+      "id": "C56",
+      "text": "Chat templates in `tokenizer_config.json` (string or list of named templates), `chat_template.jinja`, `additional_chat_templates/*.jinja` and legacy `chat_template.json` are checked statically via `aegis.modelformats._check_template` and `aegis.templatescan` (never rendered), reusing `AEGIS-G001` (critical) and `AEGIS-G003` (medium) with the JSON key/entry name or file path as location. Real-shaped SmolLM2, Qwen2.5 and Phi-4 templates produce no findings."
+    },
+    {
       "id": "L01",
       "kind": "limit",
       "text": "Random bits hidden in the low mantissa bits cannot be detected by any static statistic. Only `aegis disarm` removes them."

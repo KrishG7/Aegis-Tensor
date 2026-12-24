@@ -953,3 +953,38 @@ def test_scan_remote_repo_clean_real_shaped_llm_configs_have_no_findings(monkeyp
     outcomes = scan_remote_repo("hf://test-org/real-shaped-llm")
     assert all(o["findings"] == [] for o in outcomes)
     assert all(o["verdict"]["level"] == "no_known_findings" for o in outcomes)
+
+
+def test_scan_remote_repo_flags_hostile_chat_templates_across_all_sources(monkeypatch):
+    st_bytes = struct.pack("<Q", 2) + b"{}"
+    sha = "3" * 40
+    evil = "{{ ''.__class__.__mro__[1].__subclasses__() }}"
+    bodies = {
+        "tokenizer_config.json": json.dumps({"chat_template": [{"name": "bad", "template": evil}]}).encode("utf-8"),
+        "chat_template.jinja": evil.encode("utf-8"),
+        "additional_chat_templates/tool.jinja": evil.encode("utf-8"),
+        "chat_template.json": json.dumps({"chat_template": evil}).encode("utf-8"),
+    }
+    api = {
+        "sha": sha,
+        "siblings": [{"rfilename": "model.safetensors"}, *({"rfilename": name} for name in bodies)],
+    }
+
+    def fake_get(url, headers=None, limit=None):
+        if "api/models" in url:
+            return 200, json.dumps(api).encode("utf-8")
+        if url.endswith(".safetensors"):
+            return _range_response(st_bytes, headers)
+        for name, body in bodies.items():
+            if url.endswith("/" + name):
+                return 200, body[: limit + 1] if limit is not None else body
+        return 404, b""
+
+    monkeypatch.setattr("aegis.hub._http_get", fake_get)
+    outcomes = scan_remote_repo("hf://test-org/evil-templates")
+    by_suffix = {o["path"].split("@" + sha + "/", 1)[1]: o for o in outcomes}
+    for name in bodies:
+        hits = by_suffix[name]["findings"]
+        assert hits and all(f.rule == "AEGIS-G001" for f in hits), (name, hits)
+    assert all(f.location["entry"] == "chat_template[bad]" for f in by_suffix["tokenizer_config.json"]["findings"])
+    assert all(f.location["entry"] == "chat_template" for f in by_suffix["chat_template.json"]["findings"])
