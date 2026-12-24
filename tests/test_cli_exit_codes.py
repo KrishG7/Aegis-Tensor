@@ -204,10 +204,11 @@ def test_json_report_includes_max_severity_and_rules(overwritten_model, tmp_path
 # --- Errors are exit 2, never a traceback ------------------------------------------
 
 
-def test_scanning_a_directory_is_an_error_not_a_traceback(tmp_path):
+def test_scanning_an_empty_directory_returns_no_known_findings_without_traceback(tmp_path):
     result = _scan(tmp_path)
-    assert result.exit_code == EXIT_ERROR
+    assert result.exit_code == 0
     assert result.exception is None or isinstance(result.exception, SystemExit)
+    assert "NO KNOWN FINDINGS" in result.stdout
 
 
 @pytest.mark.claim("C36")
