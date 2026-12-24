@@ -364,6 +364,52 @@ def test_folder_scan_handles_hooks_errors_and_text_output(tmp_path, monkeypatch)
     assert any(f["rule"] == "AEGIS-X004" for entry in json.loads(os_err_res.stdout)["files"] for f in entry["findings"])
 
 
+@pytest.mark.skipif(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0), reason="requires non-root POSIX")
+def test_folder_with_unreadable_regular_file_exits_2_even_with_fail_on_critical(tmp_path):
+    folder = tmp_path / "perm_repo"
+    folder.mkdir()
+    (folder / "config.json").write_text('{"model_type": "qwen2"}', encoding="utf-8")
+    locked = folder / "unreadable.bin"
+    locked.write_bytes(b"secret")
+    locked.chmod(0)
+    try:
+        res = aegis("scan", folder, "--fail-on", "critical", "--format", "json")
+        assert res.returncode == 2
+        report = json.loads(res.stdout)
+        jsonschema.validate(report, FINDINGS_SCHEMA)
+        assert any(entry["path"].endswith("unreadable.bin") and entry.get("error") for entry in report["files"])
+        assert report["verdict"]["level"] != "no_known_findings"
+    finally:
+        locked.chmod(0o644)
+
+
+def test_real_shaped_clean_model_folder_gets_no_known_findings(tmp_path):
+    folder = tmp_path / "smollm2_like"
+    folder.mkdir()
+    _safetensors(folder / "model.safetensors", {"format": "pt"})
+    (folder / "config.json").write_text(
+        json.dumps(
+            {
+                "architectures": ["Qwen2ForCausalLM"],
+                "model_type": "qwen2",
+                "hidden_size": 896,
+                "num_hidden_layers": 24,
+                "vocab_size": 151936,
+                "torch_dtype": "bfloat16",
+            }
+        ),
+        encoding="utf-8",
+    )
+    (folder / "tokenizer_config.json").write_text(
+        json.dumps({"bos_token": "<|im_start|>", "eos_token": "<|im_end|>", "tokenizer_class": "Qwen2Tokenizer"}),
+        encoding="utf-8",
+    )
+    (folder / "model_config.yaml").write_text("name: demo\narchitecture: qwen2\n", encoding="utf-8")
+    code, report = scan_json(folder)
+    assert (code, report["verdict"]["level"]) == (0, "no_known_findings")
+    check_sarif(folder)
+
+
 def test_folder_with_unreadable_file_exits_2_even_with_fail_on_critical(tmp_path):
     from unittest.mock import patch
 

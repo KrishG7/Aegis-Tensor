@@ -126,8 +126,15 @@ def check_repo_text_file(
     from aegis.picklescan import PickleScanResult
 
     findings: list[Finding] = []
-    lower = relpath.lower()
-    if lower.endswith(REPO_TEXT_SUFFIXES) or (include_json_config and lower.endswith(".json")):
+    pure = PurePosixPath(relpath.replace("\\", "/"))
+    lower = pure.name.lower()
+    # tokenizer.json holds a word-to-id vocabulary (`model.vocab`), where English tokens
+    # "target", "cls" and "params" coexist; running Hydra/NeMo configscan on it produces
+    # false AEGIS-I003 findings on real tokenizers (SmolLM2, Qwen2.5, Phi-4). K19 checks it.
+    is_tokenizer_vocab = pure.name == "tokenizer.json"
+    if lower.endswith(REPO_TEXT_SUFFIXES) or (
+        include_json_config and lower.endswith(".json") and not is_tokenizer_vocab
+    ):
         result = PickleScanResult(path=label)
         check_config(data, result, label, relpath)
         findings.extend(from_container(label, result))

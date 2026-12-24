@@ -204,6 +204,10 @@ def test_routing_hook_runs_yaml_config_and_registered_checks(monkeypatch):
             "config.json", b'{"_target_": "os.system"}', "config.json", include_json_config=True
         )
     )
+    # Real tokenizers (SmolLM2, Qwen2.5, Phi-4) hold English tokens "target", "cls" and "params"
+    # in model.vocab; default Hydra/NeMo configscan must not false-positive on tokenizer.json.
+    real_like_tok = b'{"model": {"vocab": {"target": 6999, "cls": 11191, "params": 14021}}}'
+    assert check_repo_text_file("tokenizer.json", real_like_tok, "tokenizer.json", include_json_config=True) == []
 
     seen_calls: list[str] = []
 

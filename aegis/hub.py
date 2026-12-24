@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from aegis.findings import (
@@ -1429,7 +1429,7 @@ def fetch_repo_text_file(
     """
     label = f"hf://{repo}@{sha}/{filename}"
     norm = filename.replace("\\", "/")
-    if not norm or norm.startswith("/") or "\\" in filename or ".." in Path(norm).parts:
+    if not norm or norm.startswith("/") or "\\" in filename or ".." in PurePosixPath(norm).parts:
         return None, [_make("AEGIS-H007", f"refusing unsafe repository path {filename!r}", {"file": label})]
     encoded_repo = urllib.parse.quote(repo, safe="/")
     encoded_sha = urllib.parse.quote(sha, safe="")

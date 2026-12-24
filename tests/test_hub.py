@@ -893,3 +893,63 @@ def test_scan_remote_repo_fetches_small_text_files_and_flags_oversized_and_yaml(
     )
     hook_outcomes = scan_remote_repo("hf://test-org/repo-text")
     assert any(f.message == "remote repo hook hit" for o in hook_outcomes for f in o["findings"])
+
+
+def test_scan_remote_repo_clean_real_shaped_llm_configs_have_no_findings(monkeypatch):
+    """Real-shaped SmolLM2 / Qwen2.5 / Phi-4 configs and tokenizers must not false-positive over hf://."""
+    st_bytes = struct.pack("<Q", 2) + b"{}"
+    sha = "2" * 40
+    api = {
+        "sha": sha,
+        "siblings": [
+            {"rfilename": "model.safetensors"},
+            {"rfilename": "config.json"},
+            {"rfilename": "tokenizer_config.json"},
+            {"rfilename": "tokenizer.json"},
+        ],
+    }
+    bodies = {
+        "config.json": json.dumps(
+            {
+                "architectures": ["LlamaForCausalLM"],
+                "model_type": "llama",
+                "hidden_size": 576,
+                "num_hidden_layers": 30,
+                "vocab_size": 49152,
+                "torch_dtype": "bfloat16",
+            }
+        ).encode("utf-8"),
+        "tokenizer_config.json": json.dumps(
+            {
+                "bos_token": "<|im_start|>",
+                "eos_token": "<|im_end|>",
+                "chat_template": "{% for m in messages %}{{ m.content }}{% endfor %}",
+                "tokenizer_class": "GPT2Tokenizer",
+            }
+        ).encode("utf-8"),
+        "tokenizer.json": json.dumps(
+            {
+                "version": "1.0",
+                "model": {
+                    "type": "BPE",
+                    "vocab": {"<|endoftext|>": 0, "target": 6999, "cls": 11191, "params": 14021},
+                    "merges": [],
+                },
+            }
+        ).encode("utf-8"),
+    }
+
+    def fake_get(url, headers=None, limit=None):
+        if "api/models" in url:
+            return 200, json.dumps(api).encode("utf-8")
+        if url.endswith(".safetensors"):
+            return _range_response(st_bytes, headers)
+        for name, body in bodies.items():
+            if url.endswith("/" + name):
+                return 200, body[: limit + 1] if limit is not None else body
+        return 404, b""
+
+    monkeypatch.setattr("aegis.hub._http_get", fake_get)
+    outcomes = scan_remote_repo("hf://test-org/real-shaped-llm")
+    assert all(o["findings"] == [] for o in outcomes)
+    assert all(o["verdict"]["level"] == "no_known_findings" for o in outcomes)
