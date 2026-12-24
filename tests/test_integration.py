@@ -235,13 +235,207 @@ def test_several_files_are_counted_by_verdict_and_the_scan_fails_on_the_worst(tm
     jsonschema.validate(log, SARIF_SCHEMA)
 
 
-def test_a_directory_is_reported_as_not_scanned_never_as_a_pass(tmp_path, marker):
+def test_folder_scan_counts_verdicts_and_reports_hidden_entries(tmp_path, marker):
     folder = tmp_path / "repo"
     folder.mkdir()
+    _safetensors(folder / "clean.safetensors", {"format": "pt"})
     (folder / "bad.pkl").write_bytes(_payload(marker))
-    result = aegis("scan", folder)
-    assert result.returncode == 2
-    assert "NO KNOWN FINDINGS" not in result.stdout
+    (folder / "config.json").write_text('{"model_type": "gpt2"}', encoding="utf-8")
+    (folder / ".git").mkdir()
+    (folder / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+
+    code, report = scan_json(folder)
+    assert code == 1
+    assert report["verdict"]["level"] == "critical"
+    assert report["verdict"]["files"]["no_known_findings"] == 2
+    assert report["verdict"]["files"]["suspicious"] == 1
+    assert report["verdict"]["files"]["critical"] == 1
+    assert ("AEGIS-P001", "critical") in rules(report)
+    assert ("AEGIS-X004", "medium") in rules(report)
+    check_sarif(folder)
+
+
+def test_clean_and_empty_folder_get_no_known_findings(tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    code, report = scan_json(empty)
+    assert (code, report["verdict"]["level"]) == (0, "no_known_findings")
+    text = aegis("scan", empty)
+    assert text.returncode == 0
+    assert "NO KNOWN FINDINGS" in text.stdout
+    check_sarif(empty)
+
+    clean = tmp_path / "clean_repo"
+    clean.mkdir()
+    _safetensors(clean / "model.safetensors", {"format": "pt"})
+    (clean / "config.json").write_text('{"model_type": "gpt2"}', encoding="utf-8")
+    (clean / "model_config.yaml").write_text("name: demo\nlayers: 2\n", encoding="utf-8")
+    code, report = scan_json(clean)
+    assert (code, report["verdict"]["level"]) == (0, "no_known_findings")
+    check_sarif(clean)
+
+
+def test_folder_yaml_and_disguised_pickle_and_oversized_text(tmp_path, marker, monkeypatch):
+    import aegis.repofiles as repofiles
+
+    folder = tmp_path / "yaml_repo"
+    folder.mkdir()
+    (folder / "bad.yaml").write_text("model:\n  _target_: os.system\n", encoding="utf-8")
+    (folder / "disguised.yaml").write_bytes(_payload(marker))
+    code, report = scan_json(folder)
+    assert code == 1
+    found = rules(report)
+    assert ("AEGIS-I001", "critical") in found
+    assert ("AEGIS-P001", "critical") in found
+    assert not marker.exists()
+
+    big_folder = tmp_path / "big_text"
+    big_folder.mkdir()
+    (big_folder / "big.yaml").write_text("a: 1\n" * 10, encoding="utf-8")
+    (big_folder / "config.json").write_text('{"a": "12345678901234567890"}', encoding="utf-8")
+    monkeypatch.setattr(repofiles, "MAX_REPO_TEXT_BYTES", 16)
+    from typer.testing import CliRunner
+
+    from aegis.cli import app
+
+    res = CliRunner().invoke(app, ["scan", str(big_folder), "--format", "json"])
+    assert res.exit_code == 1
+    big_report = json.loads(res.stdout)
+    jsonschema.validate(big_report, FINDINGS_SCHEMA)
+    assert any(f["rule"] == "AEGIS-X004" for entry in big_report["files"] for f in entry["findings"])
+
+
+def test_folder_scan_handles_hooks_errors_and_text_output(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    import aegis.repofiles as repofiles
+    from aegis.cli import app
+    from aegis.findings import _make
+
+    folder = tmp_path / "hook_repo"
+    folder.mkdir()
+    (folder / "config.json").write_text("{}", encoding="utf-8")
+    (folder / "model_config.yaml").write_text("name: ok\n", encoding="utf-8")
+
+    monkeypatch.setattr(
+        repofiles,
+        "REPO_FILE_CHECKS",
+        {"config.json": [lambda data, label: [_make("AEGIS-X004", "file hook hit", {"file": label})]]},
+    )
+    monkeypatch.setattr(
+        repofiles,
+        "REPO_CHECKS",
+        [lambda root, files, texts, label: [_make("AEGIS-X004", "repo hook hit", {"file": label})]],
+    )
+    res = CliRunner().invoke(app, ["scan", str(folder), "--format", "json"])
+    assert res.exit_code == 1
+    msgs = [f["message"] for entry in json.loads(res.stdout)["files"] for f in entry["findings"]]
+    assert "file hook hit" in msgs
+    assert "repo hook hit" in msgs
+
+    text_res = CliRunner().invoke(app, ["scan", str(folder)])
+    assert text_res.exit_code == 1
+    assert "file hook hit" in text_res.stdout
+
+    # ScanError and OSError inside a folder must produce exit 2 without crashing text output.
+    from aegis.cli import ScanError
+
+    monkeypatch.setattr("aegis.cli._scan_file", lambda *a, **k: (_ for _ in ()).throw(ScanError("boom")))
+    err_res = CliRunner().invoke(app, ["scan", str(folder)])
+    assert err_res.exit_code == 2
+
+    def deny_read(*a, **k):
+        raise OSError("read failed")
+
+    monkeypatch.setattr("aegis.cli._read_bounded_text", deny_read)
+    monkeypatch.setattr(
+        "aegis.cli._scan_file",
+        lambda path, *a, **k: {
+            "path": str(path),
+            "format": "json",
+            "kind": "format",
+            "findings": [],
+            "tensors": [],
+            "verdict": {"level": "no_known_findings", "label": "NO KNOWN FINDINGS"},
+        },
+    )
+    os_err_res = CliRunner().invoke(app, ["scan", str(folder), "--fail-on", "critical", "--format", "json"])
+    assert os_err_res.exit_code == 2
+    assert any(f["rule"] == "AEGIS-X004" for entry in json.loads(os_err_res.stdout)["files"] for f in entry["findings"])
+
+
+@pytest.mark.skipif(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0), reason="requires non-root POSIX")
+def test_folder_with_unreadable_regular_file_exits_2_even_with_fail_on_critical(tmp_path):
+    folder = tmp_path / "perm_repo"
+    folder.mkdir()
+    (folder / "config.json").write_text('{"model_type": "qwen2"}', encoding="utf-8")
+    locked = folder / "unreadable.bin"
+    locked.write_bytes(b"secret")
+    locked.chmod(0)
+    try:
+        res = aegis("scan", folder, "--fail-on", "critical", "--format", "json")
+        assert res.returncode == 2
+        report = json.loads(res.stdout)
+        jsonschema.validate(report, FINDINGS_SCHEMA)
+        assert any(entry["path"].endswith("unreadable.bin") and entry.get("error") for entry in report["files"])
+        assert report["verdict"]["level"] != "no_known_findings"
+    finally:
+        locked.chmod(0o644)
+
+
+def test_real_shaped_clean_model_folder_gets_no_known_findings(tmp_path):
+    folder = tmp_path / "smollm2_like"
+    folder.mkdir()
+    _safetensors(folder / "model.safetensors", {"format": "pt"})
+    (folder / "config.json").write_text(
+        json.dumps(
+            {
+                "architectures": ["Qwen2ForCausalLM"],
+                "model_type": "qwen2",
+                "hidden_size": 896,
+                "num_hidden_layers": 24,
+                "vocab_size": 151936,
+                "torch_dtype": "bfloat16",
+            }
+        ),
+        encoding="utf-8",
+    )
+    (folder / "tokenizer_config.json").write_text(
+        json.dumps({"bos_token": "<|im_start|>", "eos_token": "<|im_end|>", "tokenizer_class": "Qwen2Tokenizer"}),
+        encoding="utf-8",
+    )
+    (folder / "model_config.yaml").write_text("name: demo\narchitecture: qwen2\n", encoding="utf-8")
+    code, report = scan_json(folder)
+    assert (code, report["verdict"]["level"]) == (0, "no_known_findings")
+    check_sarif(folder)
+
+
+def test_folder_with_unreadable_file_exits_2_even_with_fail_on_critical(tmp_path):
+    from unittest.mock import patch
+
+    from typer.testing import CliRunner
+
+    from aegis.cli import app
+
+    folder = tmp_path / "repo"
+    folder.mkdir()
+    (folder / "config.json").write_text("{}", encoding="utf-8")
+    locked = folder / "locked_dir"
+    locked.mkdir()
+
+    real_scandir = os.scandir
+
+    def deny_locked(path):
+        if Path(path) == locked:
+            raise PermissionError("permission denied")
+        return real_scandir(path)
+
+    with patch("os.scandir", side_effect=deny_locked):
+        res = CliRunner().invoke(app, ["scan", str(folder), "--fail-on", "critical", "--format", "json"])
+    assert res.exit_code == 2
+    report = json.loads(res.stdout)
+    jsonschema.validate(report, FINDINGS_SCHEMA)
+    assert any(f["rule"] == "AEGIS-X004" for entry in report["files"] for f in entry["findings"])
 
 
 def test_fail_on_critical_passes_a_suspicious_file_and_still_fails_a_critical_one(tmp_path, marker):
