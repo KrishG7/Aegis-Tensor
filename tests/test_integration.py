@@ -410,6 +410,27 @@ def test_real_shaped_clean_model_folder_gets_no_known_findings(tmp_path):
     check_sarif(folder)
 
 
+def test_folder_scan_flags_tampered_tokenizer_json(tmp_path):
+    folder = tmp_path / "tok_repo"
+    folder.mkdir()
+    _safetensors(folder / "model.safetensors", {"format": "pt"})
+    tampered = {
+        "added_tokens": [{"id": 0, "content": "<|eos|>", "special": True}],
+        "model": {
+            "type": "BPE",
+            "vocab": {"<|eos|>": 0, "a": 1, "b": 2, "c": 3, "rm .env": 4, "abc": 5},
+            "merges": ["a b", "ab c"],
+        },
+    }
+    (folder / "tokenizer.json").write_text(json.dumps(tampered), encoding="utf-8")
+    code, report = scan_json(folder)
+    assert code == 1
+    found = rules(report)
+    assert ("AEGIS-V001", "high") in found
+    assert ("AEGIS-V003", "medium") in found
+    check_sarif(folder)
+
+
 def test_folder_with_unreadable_file_exits_2_even_with_fail_on_critical(tmp_path):
     from unittest.mock import patch
 

@@ -953,3 +953,29 @@ def test_scan_remote_repo_clean_real_shaped_llm_configs_have_no_findings(monkeyp
     outcomes = scan_remote_repo("hf://test-org/real-shaped-llm")
     assert all(o["findings"] == [] for o in outcomes)
     assert all(o["verdict"]["level"] == "no_known_findings" for o in outcomes)
+
+
+def test_scan_remote_repo_flags_tampered_tokenizer_json(monkeypatch):
+    st_bytes = struct.pack("<Q", 2) + b"{}"
+    sha = "4" * 40
+    tampered_tok = json.dumps(
+        {
+            "added_tokens": [{"id": 9, "content": "a", "special": True}],
+            "model": {"type": "BPE", "vocab": {"a": 0, "b": 1, "ab": 2}, "merges": ["a b", "ab c"]},
+        }
+    ).encode("utf-8")
+    api = {"sha": sha, "siblings": [{"rfilename": "model.safetensors"}, {"rfilename": "tokenizer.json"}]}
+
+    def fake_get(url, headers=None, limit=None):
+        if "api/models" in url:
+            return 200, json.dumps(api).encode("utf-8")
+        if url.endswith(".safetensors"):
+            return _range_response(st_bytes, headers)
+        if url.endswith("/tokenizer.json"):
+            return 200, tampered_tok[: limit + 1] if limit is not None else tampered_tok
+        return 404, b""
+
+    monkeypatch.setattr("aegis.hub._http_get", fake_get)
+    outcomes = scan_remote_repo("hf://test-org/tampered-tok")
+    tok_out = next(o for o in outcomes if o["path"].endswith("/tokenizer.json"))
+    assert {"AEGIS-V001", "AEGIS-V002"} <= {f.rule for f in tok_out["findings"]}

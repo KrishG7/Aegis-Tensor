@@ -48,6 +48,15 @@ RepoCheck = Callable[[Path | None, list[str], dict[str, bytes], str], list[Findi
 # Mapping from file name, suffix ("*.yaml"), or dir prefix ("additional_chat_templates/")
 # to registered check callbacks. K18 and K19 plug into this via register_file_check().
 REPO_FILE_CHECKS: dict[str, list[RepoFileCheck]] = {}
+
+
+def _register_default_checks() -> None:
+    from aegis.tokenscan import scan_tokenizer_json
+
+    REPO_FILE_CHECKS.setdefault("tokenizer.json", []).append(scan_tokenizer_json)
+
+
+_register_default_checks()
 # Extension point for repo-level cross-checks (K17 auto_map, K21 MLmodel).
 REPO_CHECKS: list[RepoCheck] = []
 

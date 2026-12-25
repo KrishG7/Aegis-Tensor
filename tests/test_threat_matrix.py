@@ -1158,3 +1158,37 @@ def test_t71_remote_text_file_past_cap_is_reported_and_yaml_checked(monkeypatch)
     outcomes = hub.scan_remote_repo("hf://org/repo")
     rules = {f.rule for o in outcomes for f in o["findings"]}
     assert {"AEGIS-X005", "AEGIS-I001"} <= rules
+
+
+@pytest.mark.claim("C57")
+def test_t73_tampered_tokenizer_breaks_bpe_merges_and_flags_mismatches():
+    from aegis.repofiles import check_repo_text_file
+
+    tampered = {
+        "added_tokens": [{"id": 99, "content": "<|eos|>", "special": True}],
+        "model": {
+            "type": "BPE",
+            "vocab": {"<|eos|>": 0, "a": 1, "b": 2, "c": 3, "rm .env": 4, "abc": 5},
+            "merges": ["a b", "ab c"],
+        },
+    }
+    findings = check_repo_text_file("tokenizer.json", json.dumps(tampered).encode("utf-8"), "tokenizer.json")
+    rules = {f.rule for f in findings}
+    assert {"AEGIS-V001", "AEGIS-V002", "AEGIS-V003"} <= rules
+
+
+@pytest.mark.claim("C58")
+@pytest.mark.xfail(strict=True, reason="known gap C58/T74: consistent rewrite of vocab and merges evades merge check")
+def test_t74_consistent_merge_rewrite_is_a_documented_gap():
+    from aegis.repofiles import check_repo_text_file
+
+    rewritten = {
+        "added_tokens": [],
+        "model": {
+            "type": "BPE",
+            "vocab": {"x": 0, "y": 1, "z": 2, "xy": 3, "xyz": 4},
+            "merges": ["x y", "xy z"],
+        },
+    }
+    findings = check_repo_text_file("tokenizer.json", json.dumps(rewritten).encode("utf-8"), "tokenizer.json")
+    assert any(f.rule == "AEGIS-V001" for f in findings)
