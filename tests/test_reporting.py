@@ -200,6 +200,11 @@ def test_every_scanner_code_maps_to_exactly_one_rule():
         "onnx_external_path",
         "onnx_external_data",
         "onnx_custom_op",
+        "folder_file_not_scanned",
+        "remote_text_too_large",
+        "bpe_merge_inconsistent",
+        "added_token_mismatch",
+        "token_payload_string",
         "format_unavailable",
         # Optional engines (aegis/engines.py)
         "engine_finding",
