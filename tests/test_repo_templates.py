@@ -148,9 +148,13 @@ def test_duplicate_keys_and_malformed_template_inputs_are_flagged():
         res = check_repo_text_file("chat_template.json", payload, "chat_template.json")
         assert any(f.rule == "AEGIS-G003" for f in res), (payload, res)
 
-    # Unparseable tokenizer_config.json that mentions chat_template -> AEGIS-G003.
+    # Unparseable tokenizer_config.json that mentions chat_template (plain or unicode-escaped) -> AEGIS-G003.
     bad_tc = check_repo_text_file("tokenizer_config.json", b'{"chat_template": broken', "tokenizer_config.json")
     assert any(f.rule == "AEGIS-G003" for f in bad_tc)
+    bad_tc_esc = check_repo_text_file(
+        "tokenizer_config.json", b'{"\\u0063hat_template": broken', "tokenizer_config.json"
+    )
+    assert any(f.rule == "AEGIS-G003" for f in bad_tc_esc)
 
     # Unparseable and invalid-UTF-8 standalone .jinja -> AEGIS-G003.
     assert [f.rule for f in check_repo_text_file("chat_template.jinja", b"{% for %}", "chat_template.jinja")] == [

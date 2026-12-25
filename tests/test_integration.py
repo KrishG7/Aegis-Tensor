@@ -442,6 +442,45 @@ def test_folder_scan_checks_chat_templates_and_disguised_jinja(tmp_path, marker)
     assert all(f["rule"] == "AEGIS-G001" for f in by_name["agent.jinja"]["findings"])
 
 
+def test_direct_single_file_scan_checks_chat_templates(tmp_path, marker):
+    evil = "{{ cycler.__init__.__globals__.os.popen('touch " + str(marker) + "').read() }}"
+    clean = "{% for m in messages %}{{ m['role'] + ': ' + m['content'] }}{% endfor %}"
+
+    tc = tmp_path / "tokenizer_config.json"
+    tc.write_text(json.dumps({"chat_template": evil}), encoding="utf-8")
+    code, report = scan_json(tc)
+    assert code == 1
+    assert ("AEGIS-G001", "critical") in rules(report)
+    assert all(f["location"]["entry"] == "chat_template" for f in report["files"][0]["findings"])
+    check_sarif(tc)
+
+    evil_jinja = tmp_path / "chat_template.jinja"
+    evil_jinja.write_text(evil, encoding="utf-8")
+    code, report = scan_json(evil_jinja)
+    assert code == 1
+    assert ("AEGIS-G001", "critical") in rules(report)
+
+    clean_jinja = tmp_path / "clean.jinja"
+    clean_jinja.write_text(clean, encoding="utf-8")
+    code, report = scan_json(clean_jinja)
+    assert (code, report["verdict"]["level"]) == (0, "no_known_findings")
+
+    extra_dir = tmp_path / "additional_chat_templates"
+    extra_dir.mkdir()
+    no_ext = extra_dir / "tool_use"
+    no_ext.write_text(evil, encoding="utf-8")
+    code, report = scan_json(no_ext)
+    assert code == 1
+    assert ("AEGIS-G001", "critical") in rules(report)
+
+    disguised = tmp_path / "fake.jinja"
+    disguised.write_bytes(_payload(marker))
+    code, report = scan_json(disguised)
+    assert code == 1
+    assert ("AEGIS-P001", "critical") in rules(report)
+    assert not marker.exists()
+
+
 def test_folder_with_unreadable_file_exits_2_even_with_fail_on_critical(tmp_path):
     from unittest.mock import patch
 

@@ -236,7 +236,7 @@ def check_chat_template_json(data: bytes, label: str) -> list[Finding]:
         # Preserve duplicate keys as _JsonObject instances so JSON arrays are never confused with objects.
         parsed = json.loads(text, object_pairs_hook=_JsonObject)
     except (ValueError, RecursionError) as error:
-        if is_legacy or "chat_template" in text:
+        if is_legacy or "chat_template" in text or ("\\u" in text and "template" in text):
             result.add(
                 "SUSPICIOUS",
                 f"chat template JSON could not be parsed ({str(error).splitlines()[0]})",

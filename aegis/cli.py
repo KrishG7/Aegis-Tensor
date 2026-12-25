@@ -265,8 +265,14 @@ def _folder_outcome(
     return entry
 
 
-def _scan_folder(folder: Path, thresholds: dict, engine_names: list[str]) -> tuple[list[dict[str, Any]], bool]:
-    """Walk ``folder`` safely and scan every regular file plus repo-level hooks (K16)."""
+def _scan_repo_entry(
+    item: Path, rel: str, thresholds: dict, engine_names: list[str]
+) -> tuple[dict[str, Any], bool, bytes | None]:
+    """Scan one repo file, routing plain YAML/Jinja directly through ``check_repo_text_file``.
+
+    Returns ``(outcome, errored, text_bytes)`` where ``text_bytes`` is populated for repo text
+    files within ``MAX_REPO_TEXT_BYTES`` so folder scans can pass them to ``run_repo_checks``.
+    """
     from aegis.findings import _make
     from aegis.modelformats import sniff_format
     from aegis.picklescan import detect_file_format
@@ -276,10 +282,74 @@ def _scan_folder(folder: Path, thresholds: dict, engine_names: list[str]) -> tup
         check_repo_text_file,
         is_repo_template_file,
         is_repo_text_file,
-        run_repo_checks,
-        walk_repo_folder,
     )
     from aegis.verdict import file_verdict
+
+    item_str = str(item)
+    is_plain_yaml_ext = rel.lower().endswith(REPO_TEXT_SUFFIXES)
+    is_template_ext = is_repo_template_file(rel)
+    if is_plain_yaml_ext or is_template_ext:
+        text_fmt = "yaml" if is_plain_yaml_ext else "jinja"
+        try:
+            is_plain_text = detect_file_format(item) == "unknown" and not sniff_format(item)
+            if is_plain_text:
+                data, too_large = _read_bounded_text(item, MAX_REPO_TEXT_BYTES)
+        except OSError as e:
+            finding = _make("AEGIS-X004", f"could not read '{rel}': {e}", {"file": item_str})
+            return _folder_outcome(item_str, None, [finding], error=str(e)), True, None
+        if is_plain_text:
+            if too_large or data is None:
+                findings = [
+                    _make(
+                        "AEGIS-X004",
+                        f"not scanned: {rel} exceeds {MAX_REPO_TEXT_BYTES:,} byte repo text limit",
+                        {"file": item_str},
+                    )
+                ]
+                return _folder_outcome(item_str, text_fmt, findings), False, None
+            findings = check_repo_text_file(rel, data, item_str, include_json_config=False)
+            return _folder_outcome(item_str, text_fmt, findings), False, data
+
+    try:
+        outcome = _scan_file(item, thresholds, engine_names)
+    except ScanError as e:
+        return _folder_outcome(item_str, None, [], error=str(e)), True, None
+
+    text_bytes: bytes | None = None
+    errored = False
+    if is_repo_text_file(rel):
+        try:
+            data, too_large = _read_bounded_text(item, MAX_REPO_TEXT_BYTES)
+        except OSError as e:
+            errored = True
+            outcome["findings"] = outcome["findings"] + [
+                _make("AEGIS-X004", f"could not read '{rel}': {e}", {"file": item_str})
+            ]
+            outcome["error"] = str(e)
+            outcome["verdict"] = file_verdict(item_str, outcome["format"], outcome["findings"], error=str(e))
+        else:
+            if too_large or data is None:
+                outcome["findings"] = outcome["findings"] + [
+                    _make(
+                        "AEGIS-X004",
+                        f"not scanned: {rel} exceeds {MAX_REPO_TEXT_BYTES:,} byte repo text limit",
+                        {"file": item_str},
+                    )
+                ]
+            else:
+                text_bytes = data
+                extra = check_repo_text_file(rel, data, item_str, include_json_config=False)
+                if extra:
+                    outcome["findings"] = outcome["findings"] + extra
+                    outcome["repo_findings"] = extra
+            outcome["verdict"] = file_verdict(item_str, outcome["format"], outcome["findings"])
+    return outcome, errored, text_bytes
+
+
+def _scan_folder(folder: Path, thresholds: dict, engine_names: list[str]) -> tuple[list[dict[str, Any]], bool]:
+    """Walk ``folder`` safely and scan every regular file plus repo-level hooks (K16)."""
+    from aegis.findings import _make
+    from aegis.repofiles import run_repo_checks, walk_repo_folder
 
     walk = walk_repo_folder(folder)
     outcomes: list[dict[str, Any]] = []
@@ -296,69 +366,11 @@ def _scan_folder(folder: Path, thresholds: dict, engine_names: list[str]) -> tup
             outcomes.append(_folder_outcome(item_str, None, [finding]))
             continue
 
-        # Route standalone YAML configs and Jinja chat templates directly through check_repo_text_file
-        # when their magic bytes do not match a known binary container (disguised pickles/zips/safetensors
-        # still hit _scan_file).
-        is_plain_yaml_ext = rel.lower().endswith(REPO_TEXT_SUFFIXES)
-        is_template_ext = is_repo_template_file(rel)
-        if is_plain_yaml_ext or is_template_ext:
-            text_fmt = "yaml" if is_plain_yaml_ext else "jinja"
-            try:
-                is_plain_text = detect_file_format(item) == "unknown" and not sniff_format(item)
-                if is_plain_text:
-                    data, too_large = _read_bounded_text(item, MAX_REPO_TEXT_BYTES)
-            except OSError as e:
-                errored = True
-                finding = _make("AEGIS-X004", f"could not read '{rel}': {e}", {"file": item_str})
-                outcomes.append(_folder_outcome(item_str, None, [finding], error=str(e)))
-                continue
-            if is_plain_text:
-                if too_large or data is None:
-                    findings = [
-                        _make(
-                            "AEGIS-X004",
-                            f"not scanned: {rel} exceeds {MAX_REPO_TEXT_BYTES:,} byte repo text limit",
-                            {"file": item_str},
-                        )
-                    ]
-                else:
-                    text_files[rel] = data
-                    findings = check_repo_text_file(rel, data, item_str, include_json_config=False)
-                outcomes.append(_folder_outcome(item_str, text_fmt, findings))
-                continue
-
-        try:
-            outcome = _scan_file(item, thresholds, engine_names)
-        except ScanError as e:
+        outcome, entry_errored, data = _scan_repo_entry(item, rel, thresholds, engine_names)
+        if entry_errored:
             errored = True
-            outcomes.append(_folder_outcome(item_str, None, [], error=str(e)))
-            continue
-        if is_repo_text_file(rel):
-            try:
-                data, too_large = _read_bounded_text(item, MAX_REPO_TEXT_BYTES)
-            except OSError as e:
-                errored = True
-                outcome["findings"] = outcome["findings"] + [
-                    _make("AEGIS-X004", f"could not read '{rel}': {e}", {"file": item_str})
-                ]
-                outcome["error"] = str(e)
-                outcome["verdict"] = file_verdict(item_str, outcome["format"], outcome["findings"], error=str(e))
-            else:
-                if too_large or data is None:
-                    outcome["findings"] = outcome["findings"] + [
-                        _make(
-                            "AEGIS-X004",
-                            f"not scanned: {rel} exceeds {MAX_REPO_TEXT_BYTES:,} byte repo text limit",
-                            {"file": item_str},
-                        )
-                    ]
-                else:
-                    text_files[rel] = data
-                    extra = check_repo_text_file(rel, data, item_str, include_json_config=False)
-                    if extra:
-                        outcome["findings"] = outcome["findings"] + extra
-                        outcome["repo_findings"] = extra
-                outcome["verdict"] = file_verdict(item_str, outcome["format"], outcome["findings"])
+        if data is not None:
+            text_files[rel] = data
         outcomes.append(outcome)
 
     for skip in walk.skips:
@@ -955,6 +967,17 @@ def scan_command(
             continue
         if text and files:
             console.rule()
+        from aegis.repofiles import REPO_TEXT_DIRS, is_repo_text_file
+
+        single_rel = f"{path.parent.name}/{path.name}" if path.parent.name in REPO_TEXT_DIRS else path.name
+        if path.is_file() and is_repo_text_file(single_rel):
+            outcome, entry_errored, _ = _scan_repo_entry(path, single_rel, thresholds, engine_names)
+            if entry_errored:
+                errored = True
+            files.append(outcome)
+            if text:
+                _render_outcome(outcome, thresholds)
+            continue
         try:
             outcome = _scan_file(path, thresholds, engine_names)
         except ScanError as e:
