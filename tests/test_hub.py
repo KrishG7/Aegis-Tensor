@@ -769,3 +769,222 @@ def test_scan_remote_repo_no_model_files_raises(monkeypatch):
     res = runner.invoke(app, ["scan", "hf://test-org/empty-model"])
     assert res.exit_code == 2
     assert "no model files found in this repository" in res.stdout
+
+
+# --- Remote small text files (K16, #106) -------------------------------------------
+
+
+def test_fetch_repo_text_file_returns_bytes_or_findings(monkeypatch):
+    from aegis.hub import fetch_repo_text_file, fetch_repo_text_files
+
+    files = {
+        "config.json": b'{"architectures": ["GPT2LMHeadModel"]}',
+        "empty.yaml": b"",
+        "tokenizer.json": b"x" * 100,
+        "README.md": b"ignored",
+    }
+
+    def fake_get(url, headers=None, limit=None):
+        name = url.rsplit("/resolve/sha1/", 1)[1]
+        if name == "broken.yaml":
+            return 500, b"boom"
+        if name == "empty.yaml" and headers and "Range" in headers:
+            return 416, b""
+        if name not in files:
+            return 404, b""
+        data = files[name]
+        return 200, data[: limit + 1] if limit is not None else data
+
+    monkeypatch.setattr("aegis.hub._http_get", fake_get)
+
+    data, findings = fetch_repo_text_file("org/repo", "sha1", "config.json", max_bytes=64)
+    assert data == files["config.json"] and findings == []
+
+    empty_data, empty_findings = fetch_repo_text_file("org/repo", "sha1", "empty.yaml", max_bytes=64)
+    assert empty_data == b"" and empty_findings == []
+
+    exact_data, exact_findings = fetch_repo_text_file("org/repo", "sha1", "tokenizer.json", max_bytes=100)
+    assert exact_data == files["tokenizer.json"] and exact_findings == []
+
+    big_data, big_findings = fetch_repo_text_file("org/repo", "sha1", "tokenizer.json", max_bytes=64)
+    assert big_data is None
+    assert [f.rule for f in big_findings] == ["AEGIS-X005"]
+    assert big_findings[0].severity == "medium"
+
+    err_data, err_findings = fetch_repo_text_file("org/repo", "sha1", "broken.yaml", max_bytes=64)
+    assert err_data is None
+    assert [f.rule for f in err_findings] == ["AEGIS-H007"]
+
+    monkeypatch.setattr("aegis.hub._http_get", lambda *a, **k: (0, b""))
+    net_data, net_findings = fetch_repo_text_file("org/repo", "sha1", "config.json", max_bytes=64)
+    assert net_data is None
+    assert [f.rule for f in net_findings] == ["AEGIS-H007"]
+    assert "could not reach" in net_findings[0].message
+
+    monkeypatch.setattr("aegis.hub._http_get", fake_get)
+
+    for bad_path in ("../secret.json", "/etc/passwd", "sub\\config.json"):
+        bad_data, bad_findings = fetch_repo_text_file("org/repo", "sha1", bad_path, max_bytes=64)
+        assert bad_data is None
+        assert [f.rule for f in bad_findings] == ["AEGIS-H007"]
+        assert "unsafe" in bad_findings[0].message
+
+    fetched = fetch_repo_text_files(
+        "org/repo", "sha1", ["config.json", "tokenizer.json", "README.md", "model.safetensors"], max_bytes=64
+    )
+    assert set(fetched) == {"config.json", "tokenizer.json"}
+    assert fetched["config.json"][0] == files["config.json"]
+    assert fetched["tokenizer.json"][1][0].rule == "AEGIS-X005"
+
+
+def test_scan_remote_repo_fetches_small_text_files_and_flags_oversized_and_yaml(monkeypatch):
+    st_bytes = struct.pack("<Q", 2) + b"{}"
+    api_payload = {
+        "sha": "abcdef1234567890abcdef1234567890abcdef12",
+        "siblings": [
+            {"rfilename": "model.safetensors"},
+            {"rfilename": "config.json"},
+            {"rfilename": "tokenizer_config.json"},
+            {"rfilename": "tokenizer.json"},
+            {"rfilename": "chat_template.jinja"},
+            {"rfilename": "additional_chat_templates/tool.jinja"},
+            {"rfilename": "MLmodel"},
+            {"rfilename": "model_config.yaml"},
+            {"rfilename": "README.md"},
+        ],
+    }
+    text_bodies = {
+        "config.json": b'{"model_type": "gpt2"}',
+        "tokenizer_config.json": b"{}",
+        "tokenizer.json": b"z" * (hub.MAX_REPO_TEXT_BYTES + 10),
+        "chat_template.jinja": b"{{ messages }}",
+        "additional_chat_templates/tool.jinja": b"{{ messages }}",
+        "MLmodel": b"flavors: {}",
+        "model_config.yaml": b"model:\n  _target_: os.system\n",
+    }
+    requested: list[str] = []
+
+    def fake_get(url, headers=None, limit=None):
+        requested.append(url)
+        if "api/models" in url:
+            return 200, json.dumps(api_payload).encode("utf-8")
+        if url.endswith(".safetensors"):
+            return _range_response(st_bytes, headers)
+        for name, body in text_bodies.items():
+            if url.endswith("/" + name):
+                return 200, body[: limit + 1] if limit is not None else body
+        return 404, b""
+
+    monkeypatch.setattr("aegis.hub._http_get", fake_get)
+    outcomes = scan_remote_repo("hf://test-org/repo-text")
+    by_suffix = {o["path"].split("@" + api_payload["sha"] + "/", 1)[1]: o for o in outcomes}
+    assert set(text_bodies) <= set(by_suffix)
+    assert not any(u.endswith("/README.md") for u in requested)
+    assert [f.rule for f in by_suffix["tokenizer.json"]["findings"]] == ["AEGIS-X005"]
+    assert any(f.rule == "AEGIS-I001" for f in by_suffix["model_config.yaml"]["findings"])
+
+    import aegis.repofiles as repofiles
+    from aegis.findings import _make
+
+    monkeypatch.setattr(
+        repofiles,
+        "REPO_CHECKS",
+        [lambda root, files, texts, label: [_make("AEGIS-X004", "remote repo hook hit", {"file": label})]],
+    )
+    hook_outcomes = scan_remote_repo("hf://test-org/repo-text")
+    assert any(f.message == "remote repo hook hit" for o in hook_outcomes for f in o["findings"])
+
+
+def test_scan_remote_repo_clean_real_shaped_llm_configs_have_no_findings(monkeypatch):
+    """Real-shaped SmolLM2 / Qwen2.5 / Phi-4 configs and tokenizers must not false-positive over hf://."""
+    st_bytes = struct.pack("<Q", 2) + b"{}"
+    sha = "2" * 40
+    api = {
+        "sha": sha,
+        "siblings": [
+            {"rfilename": "model.safetensors"},
+            {"rfilename": "config.json"},
+            {"rfilename": "tokenizer_config.json"},
+            {"rfilename": "tokenizer.json"},
+        ],
+    }
+    bodies = {
+        "config.json": json.dumps(
+            {
+                "architectures": ["LlamaForCausalLM"],
+                "model_type": "llama",
+                "hidden_size": 576,
+                "num_hidden_layers": 30,
+                "vocab_size": 49152,
+                "torch_dtype": "bfloat16",
+            }
+        ).encode("utf-8"),
+        "tokenizer_config.json": json.dumps(
+            {
+                "bos_token": "<|im_start|>",
+                "eos_token": "<|im_end|>",
+                "chat_template": "{% for m in messages %}{{ m.content }}{% endfor %}",
+                "tokenizer_class": "GPT2Tokenizer",
+            }
+        ).encode("utf-8"),
+        "tokenizer.json": json.dumps(
+            {
+                "version": "1.0",
+                "model": {
+                    "type": "BPE",
+                    "vocab": {"<|endoftext|>": 0, "target": 6999, "cls": 11191, "params": 14021},
+                    "merges": [],
+                },
+            }
+        ).encode("utf-8"),
+    }
+
+    def fake_get(url, headers=None, limit=None):
+        if "api/models" in url:
+            return 200, json.dumps(api).encode("utf-8")
+        if url.endswith(".safetensors"):
+            return _range_response(st_bytes, headers)
+        for name, body in bodies.items():
+            if url.endswith("/" + name):
+                return 200, body[: limit + 1] if limit is not None else body
+        return 404, b""
+
+    monkeypatch.setattr("aegis.hub._http_get", fake_get)
+    outcomes = scan_remote_repo("hf://test-org/real-shaped-llm")
+    assert all(o["findings"] == [] for o in outcomes)
+    assert all(o["verdict"]["level"] == "no_known_findings" for o in outcomes)
+
+
+def test_scan_remote_repo_flags_hostile_chat_templates_across_all_sources(monkeypatch):
+    st_bytes = struct.pack("<Q", 2) + b"{}"
+    sha = "3" * 40
+    evil = "{{ ''.__class__.__mro__[1].__subclasses__() }}"
+    bodies = {
+        "tokenizer_config.json": json.dumps({"chat_template": [{"name": "bad", "template": evil}]}).encode("utf-8"),
+        "chat_template.jinja": evil.encode("utf-8"),
+        "additional_chat_templates/tool.jinja": evil.encode("utf-8"),
+        "chat_template.json": json.dumps({"chat_template": evil}).encode("utf-8"),
+    }
+    api = {
+        "sha": sha,
+        "siblings": [{"rfilename": "model.safetensors"}, *({"rfilename": name} for name in bodies)],
+    }
+
+    def fake_get(url, headers=None, limit=None):
+        if "api/models" in url:
+            return 200, json.dumps(api).encode("utf-8")
+        if url.endswith(".safetensors"):
+            return _range_response(st_bytes, headers)
+        for name, body in bodies.items():
+            if url.endswith("/" + name):
+                return 200, body[: limit + 1] if limit is not None else body
+        return 404, b""
+
+    monkeypatch.setattr("aegis.hub._http_get", fake_get)
+    outcomes = scan_remote_repo("hf://test-org/evil-templates")
+    by_suffix = {o["path"].split("@" + sha + "/", 1)[1]: o for o in outcomes}
+    for name in bodies:
+        hits = by_suffix[name]["findings"]
+        assert hits and all(f.rule == "AEGIS-G001" for f in hits), (name, hits)
+    assert all(f.location["entry"] == "chat_template[bad]" for f in by_suffix["tokenizer_config.json"]["findings"])
+    assert all(f.location["entry"] == "chat_template" for f in by_suffix["chat_template.json"]["findings"])

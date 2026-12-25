@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from aegis.findings import (
@@ -96,6 +96,8 @@ MAX_REDIRECTS = 5
 # The repo config files that decide packed formats (aegis.packedformat), and the most read of one.
 PACKED_CONFIGS = ("config.json", "quantize_config.json")
 MAX_CONFIG_BYTES = 16 * 1024 * 1024
+# Most bytes read for a remote small repo text file (K16: config, tokenizer, template, MLmodel, YAML).
+MAX_REPO_TEXT_BYTES = 16 * 1024 * 1024
 
 INSPECTED_EXTENSIONS = (".safetensors", ".gguf")
 PICKLE_EXTENSIONS = (".bin", ".pt", ".pth", ".pkl", ".ckpt")
@@ -1413,6 +1415,68 @@ def parse_hf_target(target: str) -> tuple[str, str]:
     return repo.strip("/"), revision
 
 
+def fetch_repo_text_file(
+    repo: str,
+    sha: str,
+    filename: str,
+    *,
+    max_bytes: int = MAX_REPO_TEXT_BYTES,
+) -> tuple[bytes | None, list[Finding]]:
+    """Fetch a small repository text file whole, up to ``max_bytes``.
+
+    Files past ``max_bytes`` are never silently skipped: they return ``(None, [AEGIS-X005])``.
+    Network or HTTP errors return ``(None, [AEGIS-H007])``.
+    """
+    label = f"hf://{repo}@{sha}/{filename}"
+    norm = filename.replace("\\", "/")
+    if not norm or norm.startswith("/") or "\\" in filename or ".." in PurePosixPath(norm).parts:
+        return None, [_make("AEGIS-H007", f"refusing unsafe repository path {filename!r}", {"file": label})]
+    encoded_repo = urllib.parse.quote(repo, safe="/")
+    encoded_sha = urllib.parse.quote(sha, safe="")
+    encoded_filename = urllib.parse.quote(norm, safe="/")
+    url = f"https://huggingface.co/{encoded_repo}/resolve/{encoded_sha}/{encoded_filename}"
+    status, body = _http_get(
+        url,
+        headers={"User-Agent": "aegis-tensor", "Range": f"bytes=0-{max_bytes}"},
+        limit=max_bytes,
+    )
+    if status == 416:
+        status, body = _http_get(url, headers={"User-Agent": "aegis-tensor"}, limit=max_bytes)
+    if status not in (200, 206):
+        if status == 0:
+            err = body.decode("utf-8", errors="replace")
+            msg = f"could not reach Hugging Face for {filename}: {err}" if err else "could not reach Hugging Face"
+        else:
+            msg = f"could not fetch {filename} (HTTP {status})"
+        return None, [_make("AEGIS-H007", msg, {"file": label})]
+    if len(body) > max_bytes:
+        return None, [
+            _make(
+                "AEGIS-X005",
+                f"{filename} exceeds {format_size(max_bytes)} remote text limit (not scanned)",
+                {"file": label},
+            )
+        ]
+    return body, []
+
+
+def fetch_repo_text_files(
+    repo: str,
+    sha: str,
+    files: list[str],
+    *,
+    max_bytes: int = MAX_REPO_TEXT_BYTES,
+) -> dict[str, tuple[bytes | None, list[Finding]]]:
+    """Fetch every small repo text file listed in ``files`` matching ``is_repo_text_file``."""
+    from aegis.repofiles import is_repo_text_file
+
+    results: dict[str, tuple[bytes | None, list[Finding]]] = {}
+    for filename in files:
+        if is_repo_text_file(filename):
+            results[filename] = fetch_repo_text_file(repo, sha, filename, max_bytes=max_bytes)
+    return results
+
+
 def scan_remote_repo(
     target: str,
     weights: str = "none",
@@ -1533,4 +1597,40 @@ def scan_remote_repo(
                     "verdict": file_verdict(file_path, fmt_name, findings),
                 }
             )
+
+    # Small repo text files (K16): fetch whole up to MAX_REPO_TEXT_BYTES and route checks.
+    from aegis.repofiles import check_repo_text_file, run_repo_checks
+
+    repo_path = f"hf://{hub_info.repo}@{hub_info.sha}"
+    text_results = fetch_repo_text_files(hub_info.repo, hub_info.sha, hub_info.files)
+    fetched_bytes: dict[str, bytes] = {}
+    for filename, (data, fetch_findings) in text_results.items():
+        file_path = f"{repo_path}/{filename}"
+        findings = list(fetch_findings)
+        if data is not None:
+            fetched_bytes[filename] = data
+            findings.extend(check_repo_text_file(filename, data, file_path, include_json_config=True))
+        fmt_name = Path(filename).suffix.lstrip(".").lower() or "text"
+        outcomes.append(
+            {
+                "path": file_path,
+                "format": fmt_name,
+                "kind": "format",
+                "findings": findings,
+                "tensors": [],
+                "verdict": file_verdict(file_path, fmt_name, findings),
+            }
+        )
+    extra_repo_findings = run_repo_checks(None, hub_info.files, fetched_bytes, repo_path)
+    if extra_repo_findings:
+        outcomes.append(
+            {
+                "path": repo_path,
+                "format": None,
+                "kind": "format",
+                "findings": extra_repo_findings,
+                "tensors": [],
+                "verdict": file_verdict(repo_path, None, extra_repo_findings),
+            }
+        )
     return outcomes

@@ -7,6 +7,7 @@ except in the test that proves an unsafe load is refused.
 """
 
 import base64
+import contextlib
 import json
 import os
 import pickle
@@ -1100,4 +1101,78 @@ def test_t75_real_submodule_named_like_a_dangerous_module_is_not_an_attack(tmp_p
     marker = tmp_path / "MARKER"
     attack = f"model:\n  _target_: {real.rsplit('.', 1)[0]}.os.system\n  _args_: ['touch {marker}']\n"
     assert _config_codes(_nemo_archive(tmp_path / "b.nemo", attack)) == [("instantiate_dangerous_target", "CRITICAL")]
+    assert not marker.exists()
+
+
+# --- Folder scan and remote small text files (K16, #106) -----------------------
+
+
+@pytest.mark.claim("C54")
+def test_t70_folder_scan_reports_unscanned_hidden_and_symlink_entries(tmp_path):
+    repo = tmp_path / "model_repo"
+    repo.mkdir()
+    (repo / ".git").mkdir()
+    (repo / ".git" / "config").write_text("hidden", encoding="utf-8")
+    (repo / "config.json").write_text('{"model_type": "gpt2"}', encoding="utf-8")
+    outside = tmp_path / "secret.pkl"
+    outside.write_bytes(b"outside")
+    with contextlib.suppress(OSError):
+        (repo / "escape.pkl").symlink_to(outside)
+    code, doc = runner.invoke(app, ["scan", str(repo), "--format", "json"]), None
+    doc = json.loads(code.stdout)
+    rules = {f["rule"] for entry in doc["files"] for f in entry["findings"]}
+    assert code.exit_code == 1
+    assert "AEGIS-X004" in rules
+    assert any(entry["path"].endswith(".git") for entry in doc["files"])
+
+
+@pytest.mark.claim("C55")
+def test_t71_remote_text_file_past_cap_is_reported_and_yaml_checked(monkeypatch):
+    from aegis import hub
+
+    st_bytes = struct.pack("<Q", 2) + b"{}"
+    sha = "1" * 40
+    api = {
+        "sha": sha,
+        "siblings": [
+            {"rfilename": "model.safetensors"},
+            {"rfilename": "tokenizer.json"},
+            {"rfilename": "model_config.yaml"},
+        ],
+    }
+
+    def fake_get(url, headers=None, limit=None):
+        if "api/models" in url:
+            return 200, json.dumps(api).encode("utf-8")
+        if url.endswith(".safetensors"):
+            rng = headers.get("Range", "bytes=0-7").replace("bytes=", "").split("-")
+            start, end = int(rng[0]), int(rng[1])
+            return 206, st_bytes[start : end + 1]
+        if url.endswith("/tokenizer.json"):
+            return 200, b"a" * ((limit or hub.MAX_REPO_TEXT_BYTES) + 1)
+        if url.endswith("/model_config.yaml"):
+            return 200, b"model:\n  _target_: os.system\n"
+        return 404, b""
+
+    monkeypatch.setattr("aegis.hub._http_get", fake_get)
+    outcomes = hub.scan_remote_repo("hf://org/repo")
+    rules = {f.rule for o in outcomes for f in o["findings"]}
+    assert {"AEGIS-X005", "AEGIS-I001"} <= rules
+
+
+@pytest.mark.claim("C56")
+def test_t72_chat_templates_in_repo_files_are_checked(tmp_path):
+    from aegis.repofiles import check_repo_text_file
+
+    marker = tmp_path / "rendered"
+    evil = "{{ cycler.__init__.__globals__.os.popen('touch " + str(marker) + "').read() }}"
+    sources = {
+        "tokenizer_config.json": json.dumps({"chat_template": [{"name": "evil", "template": evil}]}).encode("utf-8"),
+        "chat_template.jinja": evil.encode("utf-8"),
+        "additional_chat_templates/tool.jinja": evil.encode("utf-8"),
+        "chat_template.json": json.dumps({"chat_template": evil}).encode("utf-8"),
+    }
+    for name, data in sources.items():
+        findings = check_repo_text_file(name, data, name, include_json_config=False)
+        assert any(f.rule == "AEGIS-G001" and f.severity == "critical" for f in findings), (name, findings)
     assert not marker.exists()
