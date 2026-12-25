@@ -95,6 +95,11 @@ def _check_added_tokens(vocab: dict[str, Any], added: Any, label: str) -> tuple[
     if not isinstance(added, list):
         return [], 0
     findings: list[Finding] = []
+    id_to_vocab: dict[int, str] = {
+        vid: tok
+        for tok, vid in vocab.items()
+        if isinstance(tok, str) and not isinstance(vid, bool) and isinstance(vid, int)
+    }
     seen_ids: dict[int, str] = {}
     seen_content: dict[str, int] = {}
     for idx, entry in enumerate(added):
@@ -120,6 +125,16 @@ def _check_added_tokens(vocab: dict[str, Any], added: Any, label: str) -> tuple[
                     evidence={"content": content, "added_id": token_id, "vocab_id": vocab[content]},
                 )
             )
+        elif token_id in id_to_vocab and id_to_vocab[token_id] != content:
+            findings.append(
+                _make(
+                    "AEGIS-V002",
+                    f"added_tokens[{idx}] id {token_id} maps to {content!r}, "
+                    f"but model.vocab assigns it to {id_to_vocab[token_id]!r}",
+                    {"file": label, "entry": f"added_tokens[{idx}]"},
+                    evidence={"content": content, "added_id": token_id, "vocab_token": id_to_vocab[token_id]},
+                )
+            )
         if token_id in seen_ids and seen_ids[token_id] != content:
             findings.append(
                 _make(
@@ -141,20 +156,27 @@ def _check_added_tokens(vocab: dict[str, Any], added: Any, label: str) -> tuple[
     return findings, len(findings)
 
 
-def _check_payload_strings(vocab: dict[str, Any], label: str) -> tuple[list[Finding], int]:
-    hits: list[tuple[str, str]] = []
+def _check_payload_strings(vocab: dict[str, Any], added: Any, label: str) -> tuple[list[Finding], int]:
+    hits: list[tuple[str, str, str]] = []
     for token in vocab:
         if isinstance(token, str):
             kind = _check_payload_token(token)
             if kind is not None:
-                hits.append((kind, token))
+                hits.append(("vocab", kind, token))
+    if isinstance(added, list):
+        for idx, entry in enumerate(added):
+            if isinstance(entry, dict) and isinstance(entry.get("content"), str):
+                kind = _check_payload_token(entry["content"])
+                if kind is not None:
+                    hits.append((f"added_tokens[{idx}]", kind, entry["content"]))
     if not hits:
         return [], 0
-    samples = [f"{kind}: {tok!r}" for kind, tok in hits[:_MAX_SAMPLES]]
+    samples = [f"{where} ({kind}): {tok!r}" for where, kind, tok in hits[:_MAX_SAMPLES]]
+    entry_name = "added_tokens" if all(w != "vocab" for w, _, _ in hits) else "model.vocab"
     finding = _make(
         "AEGIS-V003",
-        f"{len(hits)} vocabulary token(s) match payload patterns ({', '.join(samples)})",
-        {"file": label, "entry": "model.vocab"},
+        f"{len(hits)} token(s) match payload patterns ({', '.join(samples)})",
+        {"file": label, "entry": entry_name},
         evidence={"payload_hits": len(hits), "samples": samples},
     )
     return [finding], len(hits)
@@ -185,8 +207,22 @@ def check_tokenizer_data(data: bytes, label: str) -> tuple[list[Finding], dict[s
             ],
             stats,
         )
+    dup_keys: list[str] = []
+    dup_count = 0
+
+    def _dedup_hook(items: list[tuple[str, Any]]) -> dict[str, Any]:
+        nonlocal dup_count
+        out: dict[str, Any] = {}
+        for k, v in items:
+            if k in out:
+                dup_count += 1
+                if len(dup_keys) < _MAX_SAMPLES:
+                    dup_keys.append(k)
+            out[k] = v
+        return out
+
     try:
-        doc = json.loads(text)
+        doc = json.loads(text, object_pairs_hook=_dedup_hook)
     except (ValueError, RecursionError) as error:
         return (
             [
@@ -204,18 +240,27 @@ def check_tokenizer_data(data: bytes, label: str) -> tuple[list[Finding], dict[s
             stats,
         )
 
+    findings: list[Finding] = []
+    if dup_count:
+        findings.append(
+            _make(
+                "AEGIS-V001",
+                f"tokenizer.json contains {dup_count} duplicate key(s) ({', '.join(repr(k) for k in dup_keys)})",
+                {"file": label},
+                evidence={"duplicate_keys": dup_count, "samples": dup_keys},
+            )
+        )
     model = doc.get("model")
     if not isinstance(model, dict):
-        return [], stats
+        return findings, stats
     stats["model_type"] = model.get("type")
     stats["byte_fallback"] = model.get("byte_fallback")
     vocab = model.get("vocab")
     if not isinstance(vocab, dict):
         # Unigram tokenizers store vocab as a list of [token, score] pairs.
-        return [], stats
+        return findings, stats
     stats["vocab_size"] = len(vocab)
 
-    findings: list[Finding] = []
     merges = model.get("merges")
     if isinstance(merges, list) and merges:
         stats["total_merges"] = len(merges)
@@ -228,7 +273,7 @@ def check_tokenizer_data(data: bytes, label: str) -> tuple[list[Finding], dict[s
     stats["added_mismatches"] = added_count
     findings.extend(added_findings)
 
-    payload_findings, payload_count = _check_payload_strings(vocab, label)
+    payload_findings, payload_count = _check_payload_strings(vocab, doc.get("added_tokens"), label)
     stats["payload_hits"] = payload_count
     findings.extend(payload_findings)
     return findings, stats

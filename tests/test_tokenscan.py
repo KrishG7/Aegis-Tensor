@@ -100,6 +100,7 @@ def test_added_token_mismatches_and_conflicts_flag_v002():
     doc = _bpe_doc()
     doc["added_tokens"] = [
         {"id": 99, "content": "<|endoftext|>", "special": True},  # disagrees with vocab id 0
+        {"id": 12, "content": "<|collide|>", "special": True},  # reverse collision with vocab token "hello" (id 12)
         {"id": 200, "content": "<|a|>", "special": True},
         {"id": 200, "content": "<|b|>", "special": True},  # duplicate id
         {"id": 201, "content": "<|a|>", "special": True},  # duplicate content
@@ -107,8 +108,19 @@ def test_added_token_mismatches_and_conflicts_flag_v002():
     ]
     findings = scan_tokenizer_json(json.dumps(doc).encode("utf-8"), "tokenizer.json")
     v002 = [f for f in findings if f.rule == "AEGIS-V002"]
-    assert len(v002) == 4
+    assert len(v002) == 5
     assert all(f.severity == "medium" for f in v002)
+
+
+def test_added_token_payload_string_flags_v003():
+    doc = _bpe_doc()
+    doc["added_tokens"].append({"id": 500, "content": "https://evil.example/x", "special": False})
+    doc["added_tokens"].append({"id": 501, "content": "rm .env", "special": False})
+    findings = scan_tokenizer_json(json.dumps(doc).encode("utf-8"), "tokenizer.json")
+    v003 = [f for f in findings if f.rule == "AEGIS-V003"]
+    assert len(v003) == 1
+    assert v003[0].location["entry"] == "added_tokens"
+    assert v003[0].evidence["payload_hits"] == 2
 
 
 @pytest.mark.parametrize(
@@ -132,7 +144,7 @@ def test_payload_string_patterns_flag_v003(token):
     assert any(f.rule == "AEGIS-V003" and f.severity == "medium" for f in findings), findings
 
 
-@pytest.mark.parametrize("token", ["$(", ";x", "https://", "rm", "arguments", "target", "cls", "params"])
+@pytest.mark.parametrize("token", ["$(", ";x", "https://", "rm", "arguments", "target", "cls", "params", "\u0120"])
 def test_noisy_and_ordinary_tokens_do_not_flag_v003(token):
     doc = _bpe_doc()
     doc["model"]["vocab"][token] = 999
@@ -143,6 +155,10 @@ def test_duplicate_keys_invalid_json_and_non_utf8_never_pass_silently():
     assert any(f.rule == "AEGIS-V001" for f in scan_tokenizer_json(b"{broken", "tokenizer.json"))
     assert any(f.rule == "AEGIS-V001" for f in scan_tokenizer_json(b"\xff\xfe", "tokenizer.json"))
     assert any(f.rule == "AEGIS-V001" for f in scan_tokenizer_json(b"[1, 2, 3]", "tokenizer.json"))
+    assert scan_tokenizer_json(b'{"version": "1.0"}', "tokenizer.json") == []
+    dup_vocab = b'{"model": {"vocab": {"a": 0, "a": 1}, "merges": []}}'
+    dup_findings = scan_tokenizer_json(dup_vocab, "tokenizer.json")
+    assert any(f.rule == "AEGIS-V001" and "duplicate" in f.message for f in dup_findings)
 
 
 def test_random_tokenizer_json_never_crashes_or_hangs():
